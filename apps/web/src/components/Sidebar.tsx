@@ -52,6 +52,7 @@ import {
   THREAD_LIST_SETTLED_INITIAL_COUNT,
   THREAD_LIST_SETTLED_PAGE_COUNT,
 } from "@t3tools/client-runtime/state/thread-list";
+import { resolveThreadListRowStatus } from "@t3tools/client-runtime/state/thread-status";
 import { activeSortKeys, sortSettledThreads } from "@t3tools/client-runtime/state/thread-sort";
 import {
   pinnedThreadsByGroup,
@@ -192,6 +193,7 @@ import {
   resolveThreadRouteTarget,
 } from "../threadRoutes";
 import type { SidebarThreadSummary } from "../types";
+import { sortSidebarNeeds, threadWaitsOnUser } from "./sidebar/SidebarThreadAsk.logic";
 import { resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
 import { cn } from "~/lib/utils";
 import {
@@ -309,6 +311,7 @@ import {
 } from "./sidebar/SidebarProjectFolderHeader";
 import {
   SidebarDragBoundary,
+  SidebarNeedsHeader,
   SidebarSectionHeader,
   SidebarSectionPlaceholder,
 } from "./sidebar/SidebarListMarkers";
@@ -612,8 +615,21 @@ function useSidebarThreads(input: {
     clockKey: `${snoozeWakeClock}:${inboxReturnsVersion}`,
   });
 
-  const { pinnedThreads, activeThreads, workingThreads, snoozedThreads, settledThreads } =
-    partition;
+  const { snoozedThreads, settledThreads } = partition;
+  // A thread group stays whole, and project folders keep their own threads.
+  const needsUser = (thread: EnvironmentThreadShell) =>
+    folderGroups === null && !thread.group && threadWaitsOnUser(thread);
+  const needsThreads = sortSidebarNeeds(
+    [...partition.pinnedThreads, ...partition.activeThreads, ...partition.workingThreads].filter(
+      needsUser,
+    ),
+  );
+  const [pinnedThreads, activeThreads, workingThreads] =
+    needsThreads.length === 0
+      ? [partition.pinnedThreads, partition.activeThreads, partition.workingThreads]
+      : [partition.pinnedThreads, partition.activeThreads, partition.workingThreads].map((list) =>
+          list.filter((thread) => !needsUser(thread)),
+        );
   // Older settled threads load in pages; the shelf lists them only as far as they are loaded.
   const olderSettledShelf = useOlderSettledShelf({
     scopes: resolveOlderSettledScopes({
@@ -675,6 +691,7 @@ function useSidebarThreads(input: {
           };
         });
   const orderedThreads = [
+    ...needsThreads,
     ...pinnedThreads,
     ...(projectFolders === null
       ? activeThreads
@@ -685,6 +702,7 @@ function useSidebarThreads(input: {
   ];
   const sectionByThreadKey = new Map<string, SidebarSection>();
   for (const [list, section] of [
+    [needsThreads, "active"],
     [pinnedThreads, "pinned"],
     [activeThreads, "active"],
     [workingThreads, "working"],
@@ -695,12 +713,17 @@ function useSidebarThreads(input: {
   }
   return {
     ...partition,
+    needsThreads,
+    pinnedThreads,
+    activeThreads,
+    workingThreads,
     workingShelfEnabled,
     threads,
     searchableThreads:
       optimisticDrop === null
         ? partition.searchableThreads
         : [
+            ...needsThreads,
             ...pinnedThreads,
             ...activeThreads,
             ...workingThreads,
@@ -1454,6 +1477,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   );
 
   const {
+    needsThreads,
     pinnedThreads,
     draggableThreadKeys,
     activeThreads,
@@ -2478,7 +2502,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     showThreadList &&
     draftIds.length === 0 &&
     !hasProjectFolders &&
-    pinnedThreads.length + activeThreads.length + workingThreads.length + snoozedThreads.length ===
+    needsThreads.length +
+      pinnedThreads.length +
+      activeThreads.length +
+      workingThreads.length +
+      snoozedThreads.length ===
       0 &&
     (settledCount === 0 || scopedProjectGroups.length > 0);
   const showEmptyState = useComposerDraftStore(
@@ -2602,6 +2630,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       )
       .join("\n") ?? "",
     draftIds.join("\n"),
+    needsThreads.map(threadShellKey).join("\n"),
   ].join("\0");
   const listMotionAnimate = dragState === null && sidebarListItems.length + draftIds.length > 0;
   // Cache on both fields so layout-key changes trigger the effect even when animate is unchanged.
@@ -4041,6 +4070,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       section: SidebarSection,
                       // The tree row of the project folder this row sits in.
                       folderRow?: string,
+                      fixedInPlace = false,
                     ) => {
                       const threadKey = scopedThreadKey(
                         scopeThreadRef(thread.environmentId, thread.id),
@@ -4055,7 +4085,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             ? "folder-multiline"
                             : "folder"
                           : isCard
-                            ? "card"
+                            ? resolveThreadListRowStatus(thread) === "ready"
+                              ? "line"
+                              : "card"
                             : "slim";
                       return (
                         <MemoSortableThreadRow
@@ -4063,6 +4095,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           sortableId={threadKey}
                           contextDrag={isContextDrag}
                           sortableDisabled={
+                            fixedInPlace ||
                             renamingThreadKey === threadKey ||
                             !draggableThreadKeys.has(threadKey) ||
                             optimisticDrop !== null
@@ -4183,6 +4216,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         onFileDropDraft={handleFileDrop}
                       />,
                     ];
+                    if (needsThreads.length > 0) {
+                      items.push(
+                        <SidebarNeedsHeader key="needs-header" count={needsThreads.length} />,
+                        ...needsThreads.map((thread) =>
+                          renderThreadRow(thread, "active", undefined, true),
+                        ),
+                      );
+                    }
                     for (const item of sidebarListItems) {
                       if (item.kind === "group") {
                         const outline = groupOutlines.get(item.key);

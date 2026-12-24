@@ -1331,16 +1331,15 @@ describe("sidebar thread card layout", () => {
               ? null
               : "fix/login",
         pinnedAt: state === "pinned" ? "2026-01-01T00:00:00.000Z" : null,
-        ...(state === "working" && {
-          runtime: {
-            status: "running" as const,
-            activeRunId: null,
-            providerInstanceId: ProviderInstanceId.make("codex"),
-            providerName: "Codex",
-            lastError: null,
-            updatedAt: "2026-01-01T00:00:00.000Z",
-          },
-        }),
+        // A finished thread is a one-line row, so the threads at rest are failed ones.
+        runtime: {
+          status: state === "working" ? ("running" as const) : ("failed" as const),
+          activeRunId: null,
+          providerInstanceId: ProviderInstanceId.make("codex"),
+          providerName: "Codex",
+          lastError: state === "working" ? null : "Stopped",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        },
         ...(state === "linked" && {
           pullRequests: [
             {

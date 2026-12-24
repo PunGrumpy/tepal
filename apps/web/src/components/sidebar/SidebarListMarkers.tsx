@@ -1,6 +1,7 @@
 import { CollapsibleSectionHeader } from "../ui/collapsible-section-header";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { T } from "gt-react";
 import { type ReactNode, useLayoutEffect } from "react";
 import { cn } from "~/lib/utils";
 import {
@@ -143,5 +144,19 @@ export function SidebarSectionHeader(props: {
         {props.label}
       </CollapsibleSectionHeader>
     </SortableSidebarMarker>
+  );
+}
+
+/** Sits outside the sortable list: a waiting thread's place is set by when it asked. */
+export function SidebarNeedsHeader({ count }: { count: number }) {
+  return (
+    <li
+      className="mx-0.5 flex h-8 list-none items-center gap-2 px-2 text-xs font-medium text-ask-foreground"
+      data-thread-selection-safe
+      data-testid="sidebar-needs-header"
+    >
+      <T>Needs you</T>
+      <span className="ms-auto font-normal tabular-nums">{count}</span>
+    </li>
   );
 }
