@@ -406,6 +406,8 @@ function resolveEnvironmentIdentificationMode(input: {
   paletteThemeAllowsArtwork?: boolean;
 }): EnvironmentIdentificationMode {
   if (!input.settingsHydrated) return "none";
+  // Channel art would put a second color above the list; artwork picked by name still shows.
+  if (input.mode === "artwork") return "pill";
   const isArtwork = input.mode !== "pill" && input.mode !== "none";
   return input.paletteThemeActive && !input.paletteThemeAllowsArtwork && isArtwork
     ? "pill"

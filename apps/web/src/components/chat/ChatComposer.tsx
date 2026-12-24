@@ -5158,6 +5158,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               "in-data-[thread-context-over]:bg-accent/45 in-data-[thread-context-over]:ring-1 in-data-[thread-context-over]:ring-inset in-data-[thread-context-over]:ring-primary/70",
               isDragOverComposer ? "bg-accent/45 ring-1 ring-inset ring-primary/70" : null,
               projectSelectionRequired ? "opacity-75" : null,
+              isComposerApprovalState || showComposerTopDrawer ? "ring-2 ring-ask/60" : null,
               composerProviderState.composerSurfaceClassName,
             )}
           >
