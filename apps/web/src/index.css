@@ -660,7 +660,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
       rgb(0 0 0 / 96%) 82%,
       black 100%
     ),
-    linear-gradient(black, black), linear-gradient(black, black);
+    var(--composer-fade-mask, linear-gradient(black, black)), linear-gradient(black, black);
   -webkit-mask-position:
     0 var(--topbar-fade-offset, 0px),
     bottom,
@@ -681,7 +681,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
       rgb(0 0 0 / 96%) 82%,
       black 100%
     ),
-    linear-gradient(black, black), linear-gradient(black, black);
+    var(--composer-fade-mask, linear-gradient(black, black)), linear-gradient(black, black);
   mask-position:
     0 var(--topbar-fade-offset, 0px),
     bottom,
@@ -702,6 +702,31 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   height: calc(100% + var(--chat-header-height, 0px));
   margin-top: calc(-1 * var(--chat-header-height, 0px));
   scroll-padding-top: var(--chat-header-height, 0px);
+}
+
+/* The composer floats too, so messages fade out before it. Behind its glass a bright picture
+   turned the card into a patchy slab and showed around its corners. The timeline publishes how
+   much the composer covers; a read-only timeline covers nothing and keeps its last line whole. */
+.messages-timeline-scroll {
+  --composer-fade-mask: linear-gradient(
+    to top,
+    transparent var(--composer-fade-offset, 0px),
+    rgb(0 0 0 / 8%) calc(var(--composer-fade-offset, 0px) + var(--composer-fade-height) * 0.2),
+    rgb(0 0 0 / 30%) calc(var(--composer-fade-offset, 0px) + var(--composer-fade-height) * 0.42),
+    rgb(0 0 0 / 60%) calc(var(--composer-fade-offset, 0px) + var(--composer-fade-height) * 0.62),
+    rgb(0 0 0 / 86%) calc(var(--composer-fade-offset, 0px) + var(--composer-fade-height) * 0.8),
+    black calc(var(--composer-fade-offset, 0px) + var(--composer-fade-height))
+  );
+  --composer-fade-height: min(1.5rem, var(--composer-fade-offset, 0px));
+
+  &:not(.topbar-scroll-fade) {
+    -webkit-mask:
+      var(--composer-fade-mask),
+      linear-gradient(black, black) right / var(--app-scrollbar-width) 100% no-repeat;
+    mask:
+      var(--composer-fade-mask),
+      linear-gradient(black, black) right / var(--app-scrollbar-width) 100% no-repeat;
+  }
 }
 
 [data-chat-header] {

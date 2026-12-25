@@ -100,7 +100,8 @@ export function IssueCommentComposer({
     speech.preparing || (body.trim().length === 0 && !speech.blocksSubmission) || locked;
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-3">
+    // Comments fade out before the box, so nothing shows through its glass or around its corners.
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-3 before:absolute before:start-0 before:end-(--app-scrollbar-width) before:bottom-full before:h-6 before:bg-linear-to-t before:from-background before:to-transparent after:absolute after:inset-y-0 after:start-0 after:end-(--app-scrollbar-width) after:-z-1 after:bg-background">
       <ComposerSurface.Shell className="pointer-events-auto">
         <ComposerSurface.Host
           className={audiences && audience === "internal" ? "bg-warning-surface" : undefined}
