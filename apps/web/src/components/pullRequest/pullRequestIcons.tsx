@@ -1,6 +1,6 @@
 import {
   GitMergeIcon,
-  GitPullRequestArrowIcon,
+  GitPullRequestIcon,
   GitPullRequestClosedIcon,
   GitPullRequestDraftIcon,
   LayersIcon,
@@ -13,8 +13,8 @@ import { msg } from "gt-react";
 import type { Unresolved } from "~/i18n/messages";
 
 export const PullRequestGlyph = {
-  pullRequest: GitPullRequestArrowIcon,
-  reopen: GitPullRequestArrowIcon,
+  pullRequest: GitPullRequestIcon,
+  reopen: GitPullRequestIcon,
   draft: GitPullRequestDraftIcon,
   closed: GitPullRequestClosedIcon,
   merged: GitMergeIcon,

@@ -1,6 +1,7 @@
 // Icons follow the few Grok Bot shows: a plain line, with one part solid where that part says what the icon is (the
-// side a panel opens on, the head of a microphone). Vite resolves "lucide-react" to this file, so every import gets
-// them, and any icon not listed here stays lucide's own.
+// side a panel opens on, the head of a microphone). The solid part is a surface, never a small dot on a line: at 16px
+// those turn into blobs, so git and graph icons keep lucide's open rings. Vite resolves "lucide-react" to this file, so
+// every import gets them, and any icon not listed here stays lucide's own.
 import type { IconNode } from "lucide-react";
 import { createLucideIcon } from "lucide-react/dist/esm/lucide-react.js";
 import { __iconNode as archiveNode } from "lucide-react/dist/esm/icons/archive.js";
@@ -11,16 +12,6 @@ import { __iconNode as circleStopNode } from "lucide-react/dist/esm/icons/circle
 import { __iconNode as clipboardCopyNode } from "lucide-react/dist/esm/icons/clipboard-copy.js";
 import { __iconNode as cpuNode } from "lucide-react/dist/esm/icons/cpu.js";
 import { __iconNode as eyeNode } from "lucide-react/dist/esm/icons/eye.js";
-import { __iconNode as folderGitNode } from "lucide-react/dist/esm/icons/folder-git.js";
-import { __iconNode as folderGit2Node } from "lucide-react/dist/esm/icons/folder-git-2.js";
-import { __iconNode as gitBranchNode } from "lucide-react/dist/esm/icons/git-branch.js";
-import { __iconNode as gitBranchPlusNode } from "lucide-react/dist/esm/icons/git-branch-plus.js";
-import { __iconNode as gitCommitHorizontalNode } from "lucide-react/dist/esm/icons/git-commit-horizontal.js";
-import { __iconNode as gitForkNode } from "lucide-react/dist/esm/icons/git-fork.js";
-import { __iconNode as gitMergeNode } from "lucide-react/dist/esm/icons/git-merge.js";
-import { __iconNode as gitPullRequestArrowNode } from "lucide-react/dist/esm/icons/git-pull-request-arrow.js";
-import { __iconNode as gitPullRequestClosedNode } from "lucide-react/dist/esm/icons/git-pull-request-closed.js";
-import { __iconNode as gitPullRequestDraftNode } from "lucide-react/dist/esm/icons/git-pull-request-draft.js";
 import { __iconNode as imageNode } from "lucide-react/dist/esm/icons/image.js";
 import { __iconNode as layersNode } from "lucide-react/dist/esm/icons/layers.js";
 import { __iconNode as layoutGridNode } from "lucide-react/dist/esm/icons/layout-grid.js";
@@ -32,19 +23,14 @@ import { __iconNode as pauseNode } from "lucide-react/dist/esm/icons/pause.js";
 import { __iconNode as pictureInPicture2Node } from "lucide-react/dist/esm/icons/picture-in-picture-2.js";
 import { __iconNode as playNode } from "lucide-react/dist/esm/icons/play.js";
 import { __iconNode as radioTowerNode } from "lucide-react/dist/esm/icons/radio-tower.js";
-import { __iconNode as routeNode } from "lucide-react/dist/esm/icons/route.js";
-import { __iconNode as settings2Node } from "lucide-react/dist/esm/icons/settings-2.js";
-import { __iconNode as squarePenNode } from "lucide-react/dist/esm/icons/square-pen.js";
 import { __iconNode as targetNode } from "lucide-react/dist/esm/icons/target.js";
 import { __iconNode as userLockNode } from "lucide-react/dist/esm/icons/user-lock.js";
 import { __iconNode as volume2Node } from "lucide-react/dist/esm/icons/volume-2.js";
 import { __iconNode as volumeXNode } from "lucide-react/dist/esm/icons/volume-x.js";
-import { __iconNode as workflowNode } from "lucide-react/dist/esm/icons/workflow.js";
 import { __iconNode as calendarNode } from "lucide-react/dist/esm/icons/calendar.js";
 import { __iconNode as calendarClockNode } from "lucide-react/dist/esm/icons/calendar-clock.js";
 import { __iconNode as flaskConicalNode } from "lucide-react/dist/esm/icons/flask-conical.js";
 import { __iconNode as circleDotNode } from "lucide-react/dist/esm/icons/circle-dot.js";
-import { __iconNode as chartNoAxesColumnNode } from "lucide-react/dist/esm/icons/chart-no-axes-column.js";
 
 export * from "lucide-react/dist/esm/lucide-react.js";
 
@@ -127,46 +113,6 @@ export const Cpu = /* @__PURE__ */ accent("cpu", cpuNode, [13]);
 export { Cpu as CpuIcon };
 export const Eye = /* @__PURE__ */ accent("eye", eyeNode, [1]);
 export { Eye as EyeIcon };
-export const FolderGit = /* @__PURE__ */ accent("folder-git", folderGitNode, [0]);
-export { FolderGit as FolderGitIcon };
-export const FolderGit2 = /* @__PURE__ */ accent("folder-git-2", folderGit2Node, [2, 3]);
-export { FolderGit2 as FolderGit2Icon };
-export const GitBranch = /* @__PURE__ */ accent("git-branch", gitBranchNode, [1, 2]);
-export { GitBranch as GitBranchIcon };
-export const GitBranchPlus = /* @__PURE__ */ accent("git-branch-plus", gitBranchPlusNode, [1, 2]);
-export { GitBranchPlus as GitBranchPlusIcon };
-export const GitCommit = /* @__PURE__ */ accent(
-  "git-commit-horizontal",
-  gitCommitHorizontalNode,
-  [0],
-);
-export {
-  GitCommit as GitCommitIcon,
-  GitCommit as GitCommitHorizontal,
-  GitCommit as GitCommitHorizontalIcon,
-};
-export const GitFork = /* @__PURE__ */ accent("git-fork", gitForkNode, [0, 1, 2]);
-export { GitFork as GitForkIcon };
-export const GitMerge = /* @__PURE__ */ accent("git-merge", gitMergeNode, [0, 1]);
-export { GitMerge as GitMergeIcon };
-export const GitPullRequestArrow = /* @__PURE__ */ accent(
-  "git-pull-request-arrow",
-  gitPullRequestArrowNode,
-  [0, 2],
-);
-export { GitPullRequestArrow as GitPullRequestArrowIcon };
-export const GitPullRequestClosed = /* @__PURE__ */ accent(
-  "git-pull-request-closed",
-  gitPullRequestClosedNode,
-  [0, 5],
-);
-export { GitPullRequestClosed as GitPullRequestClosedIcon };
-export const GitPullRequestDraft = /* @__PURE__ */ accent(
-  "git-pull-request-draft",
-  gitPullRequestDraftNode,
-  [0, 1],
-);
-export { GitPullRequestDraft as GitPullRequestDraftIcon };
 export const Image = /* @__PURE__ */ accent("image", imageNode, [1]);
 export { Image as ImageIcon };
 export const Layers = /* @__PURE__ */ accent("layers", layersNode, [0]);
@@ -197,11 +143,20 @@ export const Play = /* @__PURE__ */ accent("play", playNode, [0]);
 export { Play as PlayIcon };
 export const RadioTower = /* @__PURE__ */ accent("radio-tower", radioTowerNode, [2]);
 export { RadioTower as RadioTowerIcon };
-export const Route = /* @__PURE__ */ accent("route", routeNode, [0, 2]);
-export { Route as RouteIcon };
-export const Settings2 = /* @__PURE__ */ accent("settings-2", settings2Node, [2, 3]);
-export { Settings2 as Settings2Icon };
-export const SquarePen = /* @__PURE__ */ accent("square-pen", squarePenNode, [1]);
+export const Target = /* @__PURE__ */ accent("target", targetNode, [2]);
+export { Target as TargetIcon };
+export const UserLock = /* @__PURE__ */ accent("user-lock", userLockNode, [3]);
+export { UserLock as UserLockIcon };
+export const Volume2 = /* @__PURE__ */ accent("volume-2", volume2Node, [0]);
+export { Volume2 as Volume2Icon };
+export const VolumeX = /* @__PURE__ */ accent("volume-x", volumeXNode, [0]);
+export { VolumeX as VolumeXIcon };
+// Lucide's pencil is an outline as heavy as its box, and filled it turns into a blob at 16px.
+export const SquarePen = /* @__PURE__ */ added(
+  "square-pen",
+  [["path", { d: "M12 3H7a4 4 0 0 0-4 4v10a4 4 0 0 0 4 4h10a4 4 0 0 0 4-4v-5", key: "box" }]],
+  "M19.2 2.7a1.5 1.5 0 0 1 2.1 2.1L12.6 13.7c-.2.2-.4.3-.6.4l-2.6 1c-.3.1-.6-.2-.5-.5l1-2.6c.1-.2.2-.4.4-.6z",
+);
 export {
   SquarePen as SquarePenIcon,
   SquarePen as Edit,
@@ -211,20 +166,14 @@ export {
   SquarePen as PenSquare,
   SquarePen as PenSquareIcon,
 };
-export const Target = /* @__PURE__ */ accent("target", targetNode, [2]);
-export { Target as TargetIcon };
-export const UserLock = /* @__PURE__ */ accent("user-lock", userLockNode, [3]);
-export { UserLock as UserLockIcon };
-export const Volume2 = /* @__PURE__ */ accent("volume-2", volume2Node, [0]);
-export { Volume2 as Volume2Icon };
-export const VolumeX = /* @__PURE__ */ accent("volume-x", volumeXNode, [0]);
-export { VolumeX as VolumeXIcon };
-export const Workflow = /* @__PURE__ */ accent("workflow", workflowNode, [0]);
-export { Workflow as WorkflowIcon };
-// Three bare strokes read thinner than an outlined shape, so the bars are heavier.
+// Lucide draws the bars as three hairlines.
 export const ChartNoAxesColumn = /* @__PURE__ */ createLucideIcon(
   "chart-no-axes-column",
-  chartNoAxesColumnNode.map(([tag, attrs]) => [tag, { ...attrs, strokeWidth: "3.5" }]),
+  [
+    { x: "3", y: "13", height: "8" },
+    { x: "10", y: "3", height: "18" },
+    { x: "17", y: "8", height: "13" },
+  ].map((bar) => ["rect", { ...bar, ...SOLID, width: "4", rx: "1.25", key: bar.x }]),
 );
 export {
   ChartNoAxesColumn as ChartNoAxesColumnIcon,
