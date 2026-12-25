@@ -29,6 +29,7 @@ import {
   AtSignIcon,
   CalendarArrowDownIcon,
   CircleCheckIcon,
+  CircleDotIcon,
   ClockIcon,
   LayersIcon,
   PenLineIcon,
@@ -134,7 +135,7 @@ export interface IssuesSearch extends IssueListPreferences {
 }
 
 const STATE_TABS = [
-  { value: "open", label: msg({ context: "issue state" })`Open`, Icon: IssueGlyph.issue },
+  { value: "open", label: msg({ context: "issue state" })`Open`, Icon: CircleDotIcon },
   { value: "closed", label: msg({ context: "issue state" })`Closed`, Icon: CircleCheckIcon },
   { value: "all", label: msg({ context: "issue filter" })`All`, Icon: LayersIcon },
 ] as const satisfies ReadonlyArray<Unresolved<PullRequestFilterOption<IssueListState>>>;

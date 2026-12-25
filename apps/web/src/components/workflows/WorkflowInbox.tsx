@@ -29,7 +29,6 @@ import { useMessages, part, plural, T, useGT, Var } from "gt-react";
 import {
   ArrowLeftIcon,
   CheckIcon,
-  CircleDotIcon,
   ExternalLinkIcon,
   Maximize2Icon,
   PanelsTopLeftIcon,
@@ -55,6 +54,7 @@ import { threadShortcutContext } from "../Sidebar.logic";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Kbd } from "../ui/kbd";
+import { IssueGlyph } from "../issue/issuePresentation";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { ScrollArea } from "../ui/scroll-area";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
@@ -1435,7 +1435,11 @@ export function WorkflowInbox({
 
 function ItemGlyph({ item }: { readonly item: WorkflowInboxRow["item"] }) {
   const Icon =
-    item === "pr" ? PullRequestGlyph.pullRequest : item === "issue" ? CircleDotIcon : WorkflowIcon;
+    item === "pr"
+      ? PullRequestGlyph.pullRequest
+      : item === "issue"
+        ? IssueGlyph.issue
+        : WorkflowIcon;
   return <Icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />;
 }
 
