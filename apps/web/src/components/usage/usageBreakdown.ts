@@ -10,7 +10,13 @@ import { formatDateTimeShort, formatHourShort } from "@t3tools/shared/usageForma
 
 import { msg } from "gt-react";
 
+import { cn } from "../../lib/utils";
 import type { ShareSegment } from "./UsageShareBar";
+
+/** Dims a figure that is still loading; the delay keeps quick refreshes from flickering. */
+export function figureClass(loading: boolean) {
+  return cn("transition-opacity", loading && "opacity-40 delay-150");
+}
 
 // A 24-hour window across spring-forward opens and closes on the same wall hour; date those two rows.
 export function breakdownHourLabel(

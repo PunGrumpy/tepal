@@ -94,6 +94,28 @@ export function formatUsd(value: number, locale?: string): string {
   return numberFormatter(formatLocale(locale), true).format(value);
 }
 
+const usdTickFormatters = new Map<string, Intl.NumberFormat>();
+
+/** An axis label: cents only when the axis steps by less than a dollar, thousands shortened. */
+export function formatUsdTick(value: number, step: number, locale?: string): string {
+  const resolved = formatLocale(locale);
+  const digits = step < 1 ? 2 : 0;
+  const compact = step >= 1000;
+  const key = `${resolved}:${digits}:${compact}`;
+  let formatter = usdTickFormatters.get(key);
+  if (formatter === undefined) {
+    formatter = new Intl.NumberFormat(resolved, {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+      ...(compact ? { notation: "compact", maximumFractionDigits: 1 } : {}),
+    });
+    usdTickFormatters.set(key, formatter);
+  }
+  return formatter.format(value);
+}
+
 export function formatCount(value: number, locale?: string): string {
   return numberFormatter(formatLocale(locale), false).format(Math.round(value));
 }

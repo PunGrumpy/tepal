@@ -45,17 +45,18 @@ import { formatResetsIn, resetCreditChoices } from "@t3tools/shared/usageLimitsC
 import { PROVIDER_PRESENTATION } from "./usageProviders";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
-const PACE: Record<LimitPace, { readonly label: string; readonly icon: typeof GaugeIcon }> = {
-  ahead: {
-    label: msg("Ahead of pace: spending faster than the window elapses"),
-    icon: TrendingUpIcon,
-  },
-  on: { label: msg("On pace with the window"), icon: GaugeIcon },
-  under: {
-    label: msg("Under pace: headroom left for the rest of the window"),
-    icon: TrendingDownIcon,
-  },
-};
+export const PACE: Record<LimitPace, { readonly label: string; readonly icon: typeof GaugeIcon }> =
+  {
+    ahead: {
+      label: msg("Ahead of pace: spending faster than the window elapses"),
+      icon: TrendingUpIcon,
+    },
+    on: { label: msg("On pace with the window"), icon: GaugeIcon },
+    under: {
+      label: msg("Under pace: headroom left for the rest of the window"),
+      icon: TrendingDownIcon,
+    },
+  };
 
 export function barColor(driver: ServerProvider["driver"]): string {
   const presentation = Object.values(PROVIDER_PRESENTATION).find(
@@ -119,6 +120,39 @@ export function usePaceMark(timeLeft: number | null) {
     return observeResize(bar, measure);
   }, [bar]);
   return [setBar, roomy ? paceMarkStyles(timeLeft) : null] as const;
+}
+
+/** The track, fill and pace tick; the positioned parent sets the height and holds the pace ref. */
+export function LimitBarFill({
+  displayed,
+  color,
+  paceMark,
+}: {
+  readonly displayed: number;
+  readonly color: string;
+  readonly paceMark: ReturnType<typeof usePaceMark>[1];
+}) {
+  return (
+    <>
+      {/* Clip both layers so the gap exposes even a translucent composer surface. */}
+      <div className="absolute inset-0" style={paceMark?.gap}>
+        <div className="absolute inset-x-0 inset-y-1.5 rounded-full bg-muted" />
+        {displayed > 0 ? (
+          <div
+            className="absolute inset-y-1.5 left-0 rounded-full"
+            style={{ width: `${displayed}%`, backgroundColor: color }}
+          />
+        ) : null}
+      </div>
+      {paceMark ? (
+        <span
+          aria-hidden
+          className="absolute inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-foreground"
+          style={paceMark.tick}
+        />
+      ) : null}
+    </>
+  );
 }
 
 function WindowBar({
@@ -200,23 +234,7 @@ function WindowBar({
         </>
       }
     >
-      {/* Clip both layers so the gap exposes even a translucent composer surface. */}
-      <div className="absolute inset-0" style={paceMark?.gap}>
-        <div className="absolute inset-x-0 inset-y-1.5 rounded-full bg-muted" />
-        {displayed > 0 ? (
-          <div
-            className="absolute inset-y-1.5 left-0 rounded-full"
-            style={{ width: `${displayed}%`, backgroundColor: color }}
-          />
-        ) : null}
-      </div>
-      {paceMark ? (
-        <span
-          aria-hidden
-          className="absolute inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-foreground"
-          style={paceMark.tick}
-        />
-      ) : null}
+      <LimitBarFill displayed={displayed} color={color} paceMark={paceMark} />
     </SharedTooltipTrigger>
   );
 }
