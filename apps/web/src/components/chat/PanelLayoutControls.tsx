@@ -67,7 +67,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       aria-label={gt`Toggle thread details panel`}
       variant="floating"
     >
-      <ThreadDetailsIcon className="size-4.5" />
+      <ThreadDetailsIcon className="size-4" />
     </Toggle>
   );
   const threadPanelControl = (
@@ -116,7 +116,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
             variant="floating"
             disabled={!terminalAvailable}
           >
-            <TerminalDrawerIcon className="size-4.5" />
+            <TerminalDrawerIcon className="size-4" />
           </Toggle>
         </SharedTooltipTrigger>
       ) : null}
@@ -155,7 +155,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
             variant="floating"
             disabled={!rightPanelAvailable}
           >
-            <RightPanelIcon className="size-4.5" />
+            <RightPanelIcon className="size-4" />
           </Toggle>
         </SharedTooltipTrigger>
       ) : null}
@@ -189,11 +189,7 @@ export const RightPanelMaximizeControl = memo(function RightPanelMaximizeControl
           aria-label={label}
           variant="floating"
         >
-          {maximized ? (
-            <Minimize2Icon className="size-4.5" />
-          ) : (
-            <Maximize2Icon className="size-4.5" />
-          )}
+          {maximized ? <Minimize2Icon className="size-4" /> : <Maximize2Icon className="size-4" />}
         </Toggle>
       }
       label={tooltipLabel}
