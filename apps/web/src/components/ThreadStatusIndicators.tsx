@@ -270,7 +270,7 @@ export interface ThreadPullRequestBadgePresentation {
   readonly Icon: PullRequestGlyphIcon;
   readonly toneClassName: string;
   readonly label: string;
-  readonly text: string | number;
+  readonly text: string | number | null;
   /** Links folded into the badge beyond the one it names: stack layers or unrelated links. */
   readonly more: number;
 }
@@ -554,6 +554,7 @@ export function ThreadPullRequestBadgeControl({
   onOpenList,
   onOpenPullRequest,
   side,
+  hidesNumber = false,
 }: {
   render: ReactElement<{ render?: useRender.RenderProp }>;
   badge: ThreadPullRequestBadge | null;
@@ -566,6 +567,8 @@ export function ThreadPullRequestBadgeControl({
   onOpenList: () => void;
   onOpenPullRequest: (event: MouseEvent<HTMLElement>, url?: string) => void;
   side?: ThreadLinkBadgeSide | undefined;
+  /** Shows a single pull request as its icon alone. A count of several still shows. */
+  hidesNumber?: boolean | undefined;
 }) {
   const m = useMessages();
   const presentation = resolveThreadPullRequestBadgePresentation({ badge, number, url, status }, m);
@@ -573,7 +576,9 @@ export function ThreadPullRequestBadgeControl({
   return (
     <PullRequestBadge
       render={render}
-      presentation={presentation}
+      presentation={
+        hidesNumber && presentation.more === 0 ? { ...presentation, text: null } : presentation
+      }
       opensList={badge !== null && (badge.kind === "stack" || badge.others > 0)}
       url={url}
       number={number}
@@ -685,7 +690,7 @@ function ThreadLinkBadge({
   control: ReactElement;
   Icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   toneClassName: string;
-  text: string | number;
+  text: string | number | null;
   /** Issue keys show in full; they are what tells neighbouring issues apart. */
   capText?: boolean | undefined;
   side?: ThreadLinkBadgeSide | undefined;
@@ -709,7 +714,9 @@ function ThreadLinkBadge({
     >
       <span className={cn("contents font-normal text-xs tabular-nums", toneClassName)}>
         <Icon aria-hidden className="size-3 shrink-0" />
-        <span className={cn("truncate", capText && "max-w-16")}>{text}</span>
+        {text === null ? null : (
+          <span className={cn("truncate", capText && "max-w-16")}>{text}</span>
+        )}
       </span>
     </SharedTooltipTrigger>
   );

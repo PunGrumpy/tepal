@@ -1145,13 +1145,13 @@ describe("sidebar thread row layout", () => {
   const RUNNING_TERMINALS = ["term-1"];
   // Every state shares one height, so a thread that starts or stops working never moves the list.
   it.each([
-    { name: "default", layout: {}, height: 54 },
+    { name: "default", layout: {}, height: 48 },
     // Heights are measured back at the 16px default, so the row must scale with its contents.
     {
       name: "default, 20px interface font",
       layout: {},
       fontSize: 20,
-      height: 54,
+      height: 48,
     },
     {
       name: "everything on one line",
@@ -1172,7 +1172,7 @@ describe("sidebar thread row layout", () => {
         bottom: [],
         hidden: ["environment"],
       },
-      height: 54,
+      height: 48,
     },
     {
       name: "fixed height",
@@ -1183,7 +1183,7 @@ describe("sidebar thread row layout", () => {
         // An older layout that kept only one line still means a fixed height.
         keep: ["bottom"],
       },
-      height: 54,
+      height: 48,
     },
     {
       name: "fixed height, title on top, empty middle",
@@ -1194,7 +1194,7 @@ describe("sidebar thread row layout", () => {
         hidden: ["projectName", "terminals", "issues"],
         keep: ["middle", "bottom"],
       },
-      height: 54,
+      height: 48,
     },
     {
       name: "fixed height with only the title",
@@ -1215,7 +1215,7 @@ describe("sidebar thread row layout", () => {
         ],
         keep: ["middle", "bottom"],
       },
-      height: 36,
+      height: 32,
     },
     {
       name: "fixed height with only agents under the title",
@@ -1226,7 +1226,7 @@ describe("sidebar thread row layout", () => {
         hidden: ["branch", "terminals", "pullRequest", "issues", "time"],
         keep: ["middle", "bottom"],
       },
-      height: 54,
+      height: 48,
     },
     {
       // A row keeps the time beside its title, whichever line the layout gives it.
@@ -1236,18 +1236,18 @@ describe("sidebar thread row layout", () => {
         middle: ["title"],
         bottom: ["branch", "spacer", "time"],
       },
-      height: 54,
+      height: 48,
     },
     {
       // Hover controls narrow the title, so it reserves both lines to not jump.
       name: "title wrapping onto two lines",
       layout: { middle: ["title:wrap"] },
-      height: 70,
+      height: 68,
     },
     {
       name: "title wrapping, same height",
       layout: { middle: ["title:wrap"], keep: ["middle", "bottom"] },
-      height: 70,
+      height: 68,
     },
     {
       name: "title wrapping on the top line",
@@ -1257,7 +1257,7 @@ describe("sidebar thread row layout", () => {
         bottom: ["environment:wide", "spacer", "pullRequest", "agents"],
         hidden: ["projectName"],
       },
-      height: 70,
+      height: 68,
     },
     {
       // With the time hidden, a status still shows in its place.
@@ -1268,7 +1268,7 @@ describe("sidebar thread row layout", () => {
         bottom: ["branch", "spacer", "terminals", "pullRequest", "issues", "agents"],
         hidden: ["time"],
       },
-      height: 54,
+      height: 48,
     },
     {
       name: "title on top, agents folding into its line",
@@ -1278,7 +1278,7 @@ describe("sidebar thread row layout", () => {
         bottom: ["branch", "agents"],
         hidden: ["projectName", "terminals", "pullRequest", "issues", "environment"],
       },
-      height: 54,
+      height: 48,
     },
     {
       name: "compact forms",
@@ -1287,7 +1287,7 @@ describe("sidebar thread row layout", () => {
         middle: ["title", "environment:compact"],
         bottom: ["terminals", "pullRequest", "issues", "spacer", "agents"],
       },
-      height: 54,
+      height: 48,
     },
     {
       name: "empty middle, title on the bottom line",
@@ -1296,7 +1296,7 @@ describe("sidebar thread row layout", () => {
         middle: [],
         bottom: ["title", "branch", "pullRequest", "issues", "agents"],
       },
-      height: 54,
+      height: 48,
     },
     // Threads on two machines show the environment; the long thread lives on the second one.
     {
@@ -1306,7 +1306,7 @@ describe("sidebar thread row layout", () => {
         middle: ["title"],
         bottom: ["environment:wide", "branch", "spacer", "pullRequest", "issues", "agents"],
       },
-      height: 54,
+      height: 48,
       environments: 2,
     },
     {
@@ -1316,7 +1316,7 @@ describe("sidebar thread row layout", () => {
         middle: [],
         bottom: ["branch", "spacer", "pullRequest", "agents"],
       },
-      height: 54,
+      height: 48,
       environments: 2,
     },
   ])("$name: every row fits the height it reserves", async (row) => {

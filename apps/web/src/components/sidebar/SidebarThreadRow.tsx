@@ -250,7 +250,13 @@ function WorkingDurationLabel(props: { environmentId: EnvironmentId; startedMs: 
   const clock = visibleClock(secondTick, useOwnerWindow());
   const shownMs = useSyncExternalStore(clock.subscribe, readShownMs, readShownMs);
   const messages = useMessages();
-  return <span className="tabular-nums">{formatWorkingDurationLabel(shownMs, messages)}</span>;
+  // Past an hour the minutes cost the title more room than they are worth.
+  const hours = Math.floor(shownMs / 3_600_000);
+  return (
+    <span className="tabular-nums">
+      {hours > 0 ? messages(msg`${{ hours }}h`) : formatWorkingDurationLabel(shownMs, messages)}
+    </span>
+  );
 }
 
 function terminalProcessLabel(count: number, resolve: MessageResolver): string {
@@ -1501,6 +1507,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         onOpenList={openLinkedItems}
         onOpenPullRequest={handlePrClick}
         side="right"
+        hidesNumber={variant === "outline"}
       />
     ) : null;
   // The line folds on rows with no issues, so the badge must stay null outside the component.
@@ -1598,7 +1605,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     <ProjectFavicon
       project={props.project}
       fallbackProjects={projectIconFallbacks}
-      className={cn(marked ? "size-6 shrink-0" : "size-4 shrink-0")}
+      className={cn(marked ? "size-5 shrink-0" : "size-4 shrink-0")}
     />
   ) : null;
   const compactEnvironment =
@@ -1843,19 +1850,30 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           ...outlineEnd,
         ]
       : joinedLine;
+  // In a group, a line holding nothing but the row's end items folds into the title's line, so a
+  // linked pull request does not make the row taller.
+  const endFolds =
+    variant === "outline" &&
+    props.layout.keepLines.length === 0 &&
+    !joinedLine.some(
+      (token) => token.id !== "spacer" && !endsOutline(token) && nodeFor(token) !== null,
+    );
   const resolvedLines = resolveSidebarRowLines(
     inFolderVariant
       ? {
           lines: {
             top: [],
-            middle: withoutFolderItems(props.layout[titleLine]),
-            bottom: underTitleLine,
+            middle: [
+              ...withoutFolderItems(props.layout[titleLine]),
+              ...(endFolds ? outlineEnd : []),
+            ],
+            bottom: endFolds ? [] : underTitleLine,
           },
           titleLine: "middle",
           // The merged line keeps whenever any of the card's lines is kept. Marked rows keep it
           // when an end item draws, so the provider icon stays under the title.
           keepLines:
-            props.layout.keepLines.length > 0 || (marked && endLead !== undefined)
+            props.layout.keepLines.length > 0 || (marked && !endFolds && endLead !== undefined)
               ? ["bottom"]
               : [],
           hasContent: (token) => nodeFor(token) !== null,
@@ -1883,7 +1901,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     <div
       className={cn(
         // A kept line holds its height with nothing on it.
-        "mt-0.5 flex min-h-4 min-w-0 items-center gap-1.5 overflow-x-clip text-secondary-label text-xs",
+        "flex min-h-4 min-w-0 items-center gap-1.5 overflow-x-clip text-secondary-label text-xs",
+        variant === "card" && "mt-0.5",
         // Clipped across only: the line can be shorter than the badge's reach below the icon.
         LINE_BADGE_ROOM_CLASS_NAME,
         titleLine === "bottom" &&
@@ -1930,18 +1949,18 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       metaLine !== null && multiline
         ? outline
           ? titleWraps
-            ? "[contain-intrinsic-size:auto_--spacing(14.5)]"
-            : "[contain-intrinsic-size:auto_--spacing(10.5)]"
+            ? "[contain-intrinsic-size:auto_--spacing(14)]"
+            : "[contain-intrinsic-size:auto_--spacing(9)]"
           : titleWraps
-            ? "[contain-intrinsic-size:auto_--spacing(17.5)]"
-            : "[contain-intrinsic-size:auto_--spacing(13.5)]"
+            ? "[contain-intrinsic-size:auto_--spacing(17)]"
+            : "[contain-intrinsic-size:auto_--spacing(12)]"
         : outline
           ? titleWraps
             ? "[contain-intrinsic-size:auto_--spacing(10)]"
-            : "[contain-intrinsic-size:auto_--spacing(6)]"
+            : "[contain-intrinsic-size:auto_--spacing(5)]"
           : titleWraps
             ? "[contain-intrinsic-size:auto_--spacing(13)]"
-            : "[contain-intrinsic-size:auto_--spacing(9)]",
+            : "[contain-intrinsic-size:auto_--spacing(8)]",
     );
     // Beside a title with room for two lines, everything else keeps to the first.
     const besideTitleClassName = titleWraps
@@ -2011,10 +2030,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 rowSurfaceClassName,
                 outline && skipOffscreenClassName,
                 marked
-                  ? "flex items-center gap-2.5 px-2.5 py-1.5"
+                  ? "flex items-center gap-2 px-2.5 py-1.5"
                   : multiline
                     ? "flex flex-col justify-center px-2.5 py-1.5"
-                    : "flex h-9 items-center gap-2.5 px-2.5",
+                    : "flex h-8 items-center gap-2 px-2.5",
                 // Lines titles up with the folder name, past its chevron and icon.
                 outline ? "px-1.5" : inFolder && "ps-9",
               )}
@@ -2033,14 +2052,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             <span
               aria-hidden
               className={cn(
-                "flex size-6 shrink-0 items-center justify-center",
+                "flex size-5 shrink-0 items-center justify-center",
                 variantAction === "unsettle" &&
                   "opacity-60 transition-opacity group-hover/sidebar-row:opacity-100",
               )}
             >
               {props.iconInHeading
                 ? null
-                : (projectFavicon ?? <SquareDashedIcon className="size-5 text-icon-muted" />)}
+                : (projectFavicon ?? <SquareDashedIcon className="size-4 text-icon-muted" />)}
             </span>
           ) : null}
           <div className={marked ? "min-w-0 flex-1" : "contents"}>
@@ -2048,7 +2067,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             <div
               className={cn(
                 multiline ? "flex min-w-0 gap-2.5" : "contents",
-                multiline && (titleWraps ? "h-10 items-start" : "h-6 items-center"),
+                multiline && (titleWraps ? "h-10 items-start" : "h-5 items-center"),
               )}
             >
               {marked || inFolder || !shows("projectIcon") ? null : (
@@ -2095,7 +2114,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 <span
                   className={cn(
                     "relative flex shrink-0 items-center justify-end",
-                    titleWraps ? "h-5" : "h-6",
+                    multiline || titleWraps ? "h-5" : "h-6",
                     outline ? "-ml-2.5 *:not-empty:ml-2.5" : "ml-auto min-w-8",
                     props.sweepAction !== null && "hidden",
                     jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
@@ -2245,9 +2264,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         </ThreadHoverCardTrigger>
         {/* Lines the request up with the title above it. */}
         {ask ? (
-          <div className={outline ? "ps-7.5 pe-1" : hasProjectIcon ? "ps-8.5" : undefined}>
-            {ask}
-          </div>
+          <div className={outline ? "ps-6 pe-1" : hasProjectIcon ? "ps-7" : undefined}>{ask}</div>
         ) : null}
       </li>
     );

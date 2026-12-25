@@ -395,8 +395,8 @@ export function SidebarThreadGroup(props: {
         "group/thread-group relative isolate flex shrink-0 list-none items-center px-1 pt-1 before:absolute before:inset-x-0 before:top-0 before:-z-10 before:rounded-t-xl",
         // A collapsed group still lists the open thread, so its tray closes under that row.
         collapsed && !active
-          ? "h-13 pb-3 before:bottom-2 before:rounded-b-xl"
-          : "h-10 before:bottom-0",
+          ? "h-12 pb-3 before:bottom-2 before:rounded-b-xl"
+          : "h-9 before:bottom-0",
         props.tint ? projectIconTintClassName(props.tint) : "before:bg-sidebar-group",
         dragging && "z-20 rounded-xl bg-sidebar shadow-lg",
       )}
@@ -436,14 +436,14 @@ export function SidebarThreadGroup(props: {
             aria-expanded={!collapsed}
             onClick={props.onToggle}
             // The count ends where the rows' status words end. A touch screen shows the menu button beside it.
-            className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-lg px-1.5 any-pointer-coarse:pe-9 text-left text-sm font-semibold text-sidebar-foreground outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-1.5 any-pointer-coarse:pe-9 text-left text-sm font-semibold text-sidebar-foreground outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           />
         }
       >
-        <span aria-hidden className="relative flex size-6 shrink-0 items-center justify-center">
+        <span aria-hidden className="relative flex size-5 shrink-0 items-center justify-center">
           <span className="flex group-any-hover/thread-group:opacity-0 group-has-focus-visible/thread-group:opacity-0">
             {group.icon || !props.projectIcon ? (
-              <ThreadGroupIcon icon={group.icon} className="size-5 shrink-0 text-icon-muted" />
+              <ThreadGroupIcon icon={group.icon} className="size-4 shrink-0 text-icon-muted" />
             ) : (
               props.projectIcon
             )}
