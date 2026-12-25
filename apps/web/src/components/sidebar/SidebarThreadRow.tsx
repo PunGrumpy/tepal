@@ -1333,7 +1333,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     asksInCard || surfaceHoldsAsk
       ? "text-sidebar-foreground"
       : props.isActive
-        ? "bg-sidebar-row-active text-sidebar-foreground light:shadow-lift forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2"
+        ? "bg-sidebar-row-active text-sidebar-foreground light:shadow-rest forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2"
         : isSelected || props.sweepAction !== null
           ? "bg-sidebar-row-selected text-sidebar-foreground light:ring-1 light:ring-inset light:ring-sidebar-border/70"
           : hasUnsentDraft
@@ -1960,7 +1960,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         className={cn(
           "list-none",
           !outline && skipOffscreenClassName,
-          asksInCard && "my-1 rounded-xl bg-ask-card shadow-lift",
+          asksInCard && "my-1 rounded-xl bg-ask-card shadow-rest",
           asksInCard &&
             (props.isActive || isSelected || props.sweepAction !== null) &&
             "outline-1 outline-foreground/40",
@@ -1977,7 +1977,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             ),
           surfaceHoldsAsk &&
             cn(
-              "after:absolute after:inset-x-1 after:top-0 after:-z-10 after:rounded-lg after:bg-sidebar-row-active light:after:shadow-lift",
+              "after:absolute after:inset-x-1 after:top-0 after:-z-10 after:rounded-lg after:bg-sidebar-row-active light:after:shadow-rest",
               props.lastInGroup ? "after:bottom-3" : "after:bottom-0",
             ),
         )}
@@ -2252,7 +2252,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       // that have not rendered yet, so a hint off by a pixel lands it a pixel short per row above.
       className={cn(
         "list-none [content-visibility:auto]",
-        asksInCard ? "my-1 rounded-xl bg-ask-card shadow-lift" : "py-0.5",
+        asksInCard ? "my-1 rounded-xl bg-ask-card shadow-rest" : "py-0.5",
         asksInCard &&
           (props.isActive || isSelected || props.sweepAction !== null) &&
           "outline-1 outline-foreground/40",

@@ -236,7 +236,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   /* The composer's elevation: a soft drop pulled in under the surface, shared
      by the composer, its context strip and attached banners. */
-  --shadow-composer: 0 1px 1px rgb(0 0 0 / 4%), 0 8px 24px -12px rgb(0 0 0 / 16%);
+  --shadow-composer: 0 0 1px rgb(0 0 0 / 12%), 0 4px 20px rgb(0 0 0 / 8%);
   --shadow-composer-dark: 0 14px 32px -18px rgb(0 0 0 / 75%);
   /* Overlap the lower toolbar backdrop by one pixel to cover the composer seam. */
   --spacing-composer-seam: calc(var(--spacing) * 4 - 1px);
@@ -289,6 +289,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --color-ask-surface: var(--ask-surface);
   --color-ask-card: var(--ask-card);
   --shadow-lift: var(--lift);
+  --shadow-rest: var(--rest);
   --color-sidebar-group: var(--sidebar-group);
   --color-update-foreground: var(--update-foreground);
   --color-update: var(--update);
@@ -652,9 +653,9 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   -webkit-mask-image:
     linear-gradient(
       to bottom,
-      transparent 0%,
-      rgb(0 0 0 / 10%) 10%,
-      rgb(0 0 0 / 30%) 24%,
+      transparent 10%,
+      rgb(0 0 0 / 10%) 18%,
+      rgb(0 0 0 / 30%) 28%,
       rgb(0 0 0 / 58%) 42%,
       rgb(0 0 0 / 82%) 62%,
       rgb(0 0 0 / 96%) 82%,
@@ -670,9 +671,9 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   mask-image:
     linear-gradient(
       to bottom,
-      transparent 0%,
-      rgb(0 0 0 / 10%) 10%,
-      rgb(0 0 0 / 30%) 24%,
+      transparent 10%,
+      rgb(0 0 0 / 10%) 18%,
+      rgb(0 0 0 / 30%) 28%,
       rgb(0 0 0 / 58%) 42%,
       rgb(0 0 0 / 82%) 62%,
       rgb(0 0 0 / 96%) 82%,
@@ -1405,9 +1406,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --ask-foreground: var(--foreground);
   --ask-surface: var(--muted);
   --ask-card: #fff;
-  --lift:
-    0 0 0 0.5px --alpha(#0d0d0d / 12%), 0 1px 2px --alpha(#0d0d0d / 5%),
-    0 8px 24px -8px --alpha(#0d0d0d / 10%);
+  /* Floats over content: no outline, only a wide soft shadow. */
+  --lift: 0 0 1px --alpha(#0d0d0d / 12%), 0 4px 16px --alpha(#0d0d0d / 9%);
+  /* Lies on its ground; tight enough not to be cut by a scroll container. */
+  --rest: 0 0 0 0.5px --alpha(#0d0d0d / 8%), 0 1px 2px --alpha(#0d0d0d / 4%);
   --update: var(--primary);
   --update-foreground: var(--primary);
   /* Keep every sidebar primitive on the same light surface hierarchy, including
@@ -1467,7 +1469,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     --warning-foreground: var(--color-amber-400);
     --warning-surface: color-mix(in srgb, var(--warning) 16%, transparent);
     --ask-card: #1e1e1e;
-    --lift: 0 0 0 0.5px --alpha(#fcfcfc / 14%), 0 8px 24px -8px rgb(0 0 0 / 60%);
+    --lift: 0 0 0 0.5px --alpha(#fcfcfc / 8%), 0 4px 20px rgb(0 0 0 / 50%);
+    --rest: 0 0 0 0.5px --alpha(#fcfcfc / 10%);
     --update-foreground: var(--primary);
     --sidebar: #0d0d0d;
     --sidebar-control-surface: var(--muted);
@@ -2001,11 +2004,11 @@ body {
   font-variant-ligatures: none;
 }
 
-/* Lighter default icon stroke. In the base layer so stroke-* utilities still win; any
+/* Icons carry the weight of the 500 and 600 text beside them. In the base layer so stroke-* utilities still win; any
    CSS beats lucide's stroke-width="2" attribute. */
 @layer base {
   :where(svg.lucide[stroke-width="2"]) {
-    stroke-width: 1.75;
+    stroke-width: 2.25;
   }
 
   /* Chromium 151-153 reshapes edited text from a reused prefix, so ligatures
