@@ -44,7 +44,21 @@ export const mcpFailuresByEnvironmentAtom = createMcpFailuresAtom({
   providersByEnvironmentAtom: providersByEnvironmentIgnoringCheckedAtAtom,
 });
 
-export const hasMcpFailuresAtom = Atom.make((get) => get(mcpFailuresByEnvironmentAtom).length > 0);
+type McpFailures = Atom.Type<typeof mcpFailuresByEnvironmentAtom>[number]["failures"];
+
+/** Several agents can report one failing server. */
+export function failingMcpServerCount(failures: McpFailures): number {
+  return new Set(
+    failures.map(({ definedBy, projectId, name }) => JSON.stringify([definedBy, projectId, name])),
+  ).size;
+}
+
+export const failingMcpServerCountAtom = Atom.make((get) =>
+  get(mcpFailuresByEnvironmentAtom).reduce(
+    (total, { failures }) => total + failingMcpServerCount(failures),
+    0,
+  ),
+);
 
 // Host telemetry replaces the config on every sample. Only pressure widgets read the samples.
 export const environmentHostPressureAtom = Atom.make((get) => {

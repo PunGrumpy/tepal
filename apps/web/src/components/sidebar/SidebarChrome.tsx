@@ -1,6 +1,6 @@
 import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { T, useGT } from "gt-react";
+import { part, plural, T, useGT } from "gt-react";
 import { memo } from "react";
 import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 
@@ -14,7 +14,7 @@ import {
   useCanNavigateHistory,
   type HistoryDirection,
 } from "../../navigationHistory";
-import { hasMcpFailuresAtom } from "../../state/presentation";
+import { failingMcpServerCountAtom } from "../../state/presentation";
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { cn } from "../../lib/utils";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
@@ -250,7 +250,14 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const gt = useGT();
   const { isMobile, setOpenMobile } = useSidebarMobile();
   const pathname = useLocation({ select: (location) => location.pathname });
-  const hasMcpFailures = useAtomValue(hasMcpFailuresAtom);
+  const count = useAtomValue(failingMcpServerCountAtom);
+  const mcpNotice = gt`${plural(
+    { count },
+    {
+      one: part`${{ count }} MCP server needs attention`,
+      other: part`${{ count }} MCP servers need attention`,
+    },
+  )}`;
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
   const [hiddenEntries] = useHiddenNavigationEntries();
@@ -294,7 +301,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
         icon={
           <>
             <SettingsIcon />
-            {hasMcpFailures ? (
+            {count > 0 ? (
               <span
                 aria-hidden
                 className="absolute right-1 top-1 size-2 rounded-full bg-warning ring-2 ring-sidebar"
@@ -302,7 +309,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             ) : null}
           </>
         }
-        label={gt`Settings`}
+        label={count > 0 ? `${gt`Settings`} (${mcpNotice})` : gt`Settings`}
         onClick={handleSettingsClick}
       />
       {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (

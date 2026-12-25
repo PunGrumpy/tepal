@@ -22,3 +22,9 @@ export const ThreadDetailsIcon = createLucideIcon("thread-details", [
     },
   ],
 ]);
+
+export const MachineWarningIcon = createLucideIcon("machine-warning", [
+  ["rect", { x: "2", y: "3", width: "20", height: "14", rx: "3", key: "screen" }],
+  ["path", { d: "M8 21h8M12 17v4", key: "stand" }],
+  ["path", { d: "M12 6.7v3.6M12 13.3h.01", strokeWidth: "2.4", key: "mark" }],
+]);

@@ -41,7 +41,7 @@ import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useAtomValue } from "@effect/atom-react";
 import { T, useGT, useMessages, part, plural } from "gt-react";
 
-import { mcpFailuresByEnvironmentAtom } from "../../state/presentation";
+import { failingMcpServerCount, mcpFailuresByEnvironmentAtom } from "../../state/presentation";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
@@ -467,11 +467,7 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                 )}
                 <div onKeyDown={handleSettingsSectionKeyDown} className="flex flex-col gap-4">
                   {mcpIssues.map(({ environmentId, label, failures }) => {
-                    const count = new Set(
-                      failures.map(({ definedBy, projectId, name }) =>
-                        JSON.stringify([definedBy, projectId, name]),
-                      ),
-                    ).size;
+                    const count = failingMcpServerCount(failures);
                     const message = gt`${plural(
                       { count },
                       {

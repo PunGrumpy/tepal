@@ -22,7 +22,7 @@ import {
 } from "@t3tools/contracts/resourceTelemetry";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT, useMessages, plural, part } from "gt-react";
-import { CalendarClockIcon, CircleCheckIcon, ClockIcon, TriangleAlertIcon } from "lucide-react";
+import { CalendarClockIcon, CircleCheckIcon, ClockIcon } from "lucide-react";
 import { memo, useId } from "react";
 
 import { useLocalStorage } from "../../hooks/useLocalStorage";
@@ -38,6 +38,7 @@ import { Button, InlineButton } from "../ui/button";
 import { Popover, PopoverClose, PopoverPopup, PopoverTitle, PopoverTrigger } from "../ui/popover";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { SidebarMenuButton, SidebarMenuItem } from "../ui/sidebar";
+import { MachineWarningIcon } from "../WorkspaceIcons";
 
 type GT = ReturnType<typeof useGT>;
 type Strained = {
@@ -98,7 +99,7 @@ export const SidebarHostPressureWarning = memo(function SidebarHostPressureWarni
           label={fullTitle}
         >
           <span className="inline-flex text-warning-foreground">
-            <TriangleAlertIcon className="size-4" />
+            <MachineWarningIcon className="size-4" />
           </span>
         </SharedTooltipTrigger>
         <PopoverPopup side="top" align="end" padding="compact" width="md">
