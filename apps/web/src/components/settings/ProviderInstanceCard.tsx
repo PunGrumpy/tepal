@@ -39,7 +39,6 @@ import { Spinner } from "~/components/ui/spinner";
 import {
   AlertTriangleIcon,
   CheckIcon,
-  ArrowUpCircleIcon,
   CopyIcon,
   DownloadIcon,
   ExternalLinkIcon,
@@ -686,7 +685,7 @@ export function ProviderInstanceCard({
     compatibility.status !== "supported" &&
     compatibility.status !== "unknown";
   const VersionAdvisoryIcon =
-    hasCompatibilityWarning || isReinstall ? AlertTriangleIcon : ArrowUpCircleIcon;
+    hasCompatibilityWarning || isReinstall ? AlertTriangleIcon : DownloadIcon;
   const onRunVersionAction =
     readOnly || versionAction === null || onRunUpdate === undefined
       ? undefined
