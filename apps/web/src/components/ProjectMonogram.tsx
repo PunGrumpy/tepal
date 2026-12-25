@@ -64,7 +64,7 @@ export function ProjectMonogram({
         className={cn(
           "size-full text-white select-none",
           shape === undefined &&
-            cn("overflow-hidden rounded-[25%]", projectIconTileClassName(color)),
+            cn("overflow-hidden rounded-full", projectIconTileClassName(color)),
         )}
       >
         {shape === undefined ? null : (
