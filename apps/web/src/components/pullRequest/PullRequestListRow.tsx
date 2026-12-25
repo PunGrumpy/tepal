@@ -23,7 +23,8 @@ export const PULL_REQUEST_ROW_CLASS =
 export const PULL_REQUEST_PAGE_ROW_CLASS =
   "min-w-0 flex-1 cursor-pointer gap-3 rounded-xl px-3 py-2.5 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring";
 
-export const PULL_REQUEST_ROW_NUMBER_CLASS = "shrink-0 text-xs tabular-nums text-muted-foreground";
+export const PULL_REQUEST_ROW_NUMBER_CLASS =
+  "shrink-0 font-mono text-xs tabular-nums text-muted-foreground";
 
 export function PullRequestRowGlyph({
   state,

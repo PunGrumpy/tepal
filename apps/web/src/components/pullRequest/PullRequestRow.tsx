@@ -294,7 +294,7 @@ function PullRequestRowImpl({
                 }}
                 additions={entry.additions}
                 deletions={entry.deletions}
-                className="text-xs tabular-nums"
+                className="font-mono"
               />
             </>
           }
