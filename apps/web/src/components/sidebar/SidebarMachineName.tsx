@@ -8,7 +8,6 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 export function SidebarMachineName(props: {
   label: string;
   kind: EnvironmentMachineKind;
-  tooltipDisabled?: boolean | undefined;
   className?: string | undefined;
 }) {
   return (
@@ -24,7 +23,6 @@ export function SidebarMachineName(props: {
         />
       }
       label={props.label}
-      disabled={props.tooltipDisabled}
     >
       <EnvironmentMachineIcon
         aria-hidden

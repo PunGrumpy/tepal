@@ -24,7 +24,6 @@ import * as Schema from "effect/Schema";
 import { type ReactNode, useLayoutEffect, useState } from "react";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useDeadlinePassed } from "../../hooks/useDeadline";
-import { observeResize } from "~/lib/observeResize";
 import { useUiStateStore } from "../../uiStateStore";
 import { pickSnoozePreset, resolveSnoozePresets, type SnoozePreset } from "../Sidebar.snooze";
 import { requestCustomSnooze } from "../customSnoozeDialogStore";
@@ -47,7 +46,8 @@ import {
 } from "lucide-react";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
-import { SidebarMachineName } from "./SidebarMachineName";
+import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
+import { ThreadHoverCard, ThreadHoverCardTrigger } from "../ThreadHoverCard";
 import { ThreadGroupIcon } from "../ProjectFavicon";
 import { projectIconTintClassName } from "../../projectIconColors";
 import {
@@ -65,7 +65,6 @@ import {
   resolveThreadStatusPresentation,
 } from "./SidebarThreadRow";
 import { Button } from "../ui/button";
-import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import {
   Menu,
@@ -275,7 +274,7 @@ export function SidebarThreadGroup(props: {
   /** The icon of the project every member is in, or null when they differ or the rows hide it. */
   projectIcon: ReactNode;
   /** The provider every member uses, or null when they differ or the rows hide it. */
-  provider: ReactNode;
+  provider: { label: string; icon: ReactNode } | null;
 }) {
   const gt = useGT();
   const { group, active, collapsed, members, id, section } = props.outline;
@@ -340,7 +339,6 @@ export function SidebarThreadGroup(props: {
     disabled: props.draggable ? SIDEBAR_SORTABLE_DRAG_ENABLED : SIDEBAR_SORTABLE_DRAG_DISABLED,
     animateLayoutChanges: animateSidebarLayoutChanges,
   });
-  const [cutOffName, setCutOffName] = useState<string | null>(null);
   const dragging = isDragging && !props.contextDrag;
   const offset = dragging ? (transform?.y ?? 0) : null;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes the lifted heading's offset to its member rows, so they move in the same frame
@@ -357,6 +355,38 @@ export function SidebarThreadGroup(props: {
       else row.style.setProperty(SIDEBAR_GROUP_DRAG_OFFSET, `${offset}px`);
     }
   }, [members, node, offset]);
+  const card = (
+    <ThreadHoverCard title={group.name}>
+      {props.environment ? (
+        <div className="flex min-w-0 items-center gap-2">
+          <EnvironmentMachineIcon
+            kind={props.environment.kind}
+            className="size-3 shrink-0 stroke-muted-foreground"
+          />
+          <div
+            className="min-w-0 truncate text-foreground/75"
+            dir={textDirection(props.environment.label)}
+          >
+            {props.environment.label}
+          </div>
+        </div>
+      ) : null}
+      {props.provider ? (
+        <div className="flex min-w-0 items-center gap-2">
+          {props.provider.icon}
+          <div className="min-w-0 truncate text-foreground/75">{props.provider.label}</div>
+        </div>
+      ) : null}
+      {pullRequestCount > 0 ? (
+        <div className="flex min-w-0 items-center gap-2">
+          <PullRequestGlyph.pullRequest aria-hidden className="size-3 shrink-0" />
+          <div className="min-w-0 truncate text-foreground/75">
+            {gt`Pull requests: ${{ count: pullRequestLabel }}`}
+          </div>
+        </div>
+      ) : null}
+    </ThreadHoverCard>
+  );
   return (
     <li
       ref={setNodeRef}
@@ -393,75 +423,58 @@ export function SidebarThreadGroup(props: {
         setMenuOpen(true);
       }}
     >
-      <button
-        type="button"
-        data-sidebar-row={id}
-        data-sidebar-parent={
-          section === "active" || section === "pinned" ? undefined : `shelf:${section}`
-        }
-        aria-expanded={!collapsed}
-        onClick={props.onToggle}
-        className={cn(
-          // The count ends where the rows' status icons end. A touch screen shows the menu button beside it.
-          "flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-lg px-1.5 any-pointer-coarse:pe-9 text-left text-sm font-semibold text-sidebar-foreground outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-        )}
-      >
-        <span aria-hidden className="flex size-6 shrink-0 items-center justify-center">
-          {group.icon || !props.projectIcon ? (
-            <ThreadGroupIcon icon={group.icon} className="size-5 shrink-0 text-icon-muted" />
-          ) : (
-            props.projectIcon
-          )}
-        </span>
-        <SharedTooltipTrigger
-          render={
-            <span
-              ref={(name) => {
-                if (name === null) return;
-                return observeResize(name, () =>
-                  setCutOffName(name.scrollWidth > name.clientWidth ? group.name : null),
-                );
-              }}
-              className="min-w-0 truncate"
-              dir={textDirection(group.name)}
-            />
-          }
-          label={group.name}
-          align="start"
-          disabled={cutOffName !== group.name || isDragging || menuOpen}
-        >
-          {group.name}
-        </SharedTooltipTrigger>
-        <ChevronDownIcon
-          className={cn(
-            "-ms-1.5 me-auto size-3.5 shrink-0 text-icon-muted",
-            collapsed && "-rotate-90",
-          )}
-        />
-        {props.environment ? (
-          <SidebarMachineName
-            {...props.environment}
-            tooltipDisabled={isDragging || menuOpen}
-            className="min-w-3.5 shrink-9999 justify-end"
+      <ThreadHoverCardTrigger
+        card={card}
+        disabled={isDragging || menuOpen}
+        render={
+          <button
+            type="button"
+            data-sidebar-row={id}
+            data-sidebar-parent={
+              section === "active" || section === "pinned" ? undefined : `shelf:${section}`
+            }
+            aria-expanded={!collapsed}
+            onClick={props.onToggle}
+            // The count ends where the rows' status words end. A touch screen shows the menu button beside it.
+            className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-lg px-1.5 any-pointer-coarse:pe-9 text-left text-sm font-semibold text-sidebar-foreground outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           />
-        ) : null}
-        {props.provider}
+        }
+      >
+        <span aria-hidden className="relative flex size-6 shrink-0 items-center justify-center">
+          <span className="flex group-any-hover/thread-group:opacity-0 group-has-focus-visible/thread-group:opacity-0">
+            {group.icon || !props.projectIcon ? (
+              <ThreadGroupIcon icon={group.icon} className="size-5 shrink-0 text-icon-muted" />
+            ) : (
+              props.projectIcon
+            )}
+          </span>
+          {/* Takes the icon's place, so it sits at the same spot however long the name is. */}
+          <ChevronDownIcon
+            className={cn(
+              "absolute size-4 text-icon-muted opacity-0 group-any-hover/thread-group:opacity-100 group-has-focus-visible/thread-group:opacity-100",
+              collapsed && "-rotate-90 rtl:rotate-90",
+            )}
+          />
+        </span>
+        <span className="flex min-w-0 flex-1">
+          <span className="min-w-0 truncate" dir={textDirection(group.name)}>
+            {group.name}
+          </span>
+        </span>
+        <span className="sr-only">
+          {props.environment?.label} {props.provider?.label}{" "}
+          {pullRequestCount > 0 ? gt`Pull requests: ${{ count: pullRequestLabel }}` : null}
+        </span>
         {sharedWake ? (
           <span className="flex shrink-0 items-center gap-1 text-xs font-normal text-info-foreground">
             <ClockIcon className="size-3" />
             <SnoozeWakeLabel snoozedUntil={sharedWake} />
           </span>
         ) : null}
-        {pullRequestCount > 0 ? (
-          <span className="flex shrink-0 items-center gap-0.5 text-xs font-normal text-secondary-label tabular-nums">
-            <PullRequestGlyph.pullRequest aria-hidden className="size-3" />
-            <span aria-hidden>{pullRequestLabel}</span>
-            <span className="sr-only">{gt`Pull requests: ${{ count: pullRequestLabel }}`}</span>
-          </span>
-        ) : null}
+        {/* Keeps the menu button's room when it is empty. An open group shows its rows, so it needs no count. */}
         <span
           className={cn(
-            "flex min-w-3 justify-center text-xs font-normal text-secondary-label tabular-nums not-any-pointer-coarse:group-has-[[data-sidebar-action-for]:focus-visible]/thread-group:opacity-0 not-any-pointer-coarse:group-any-hover/thread-group:opacity-0",
+            "flex min-w-5 shrink-0 justify-end text-xs font-normal text-secondary-label tabular-nums not-any-pointer-coarse:group-has-[[data-sidebar-action-for]:focus-visible]/thread-group:opacity-0 not-any-pointer-coarse:group-any-hover/thread-group:opacity-0",
             menuOpen && "not-any-pointer-coarse:opacity-0",
           )}
         >
@@ -473,14 +486,14 @@ export function SidebarThreadGroup(props: {
               />
               <span className="sr-only">{status.label}</span>
             </>
-          ) : (
+          ) : collapsed || props.outline.partial ? (
             <>
               {members.length}
               {props.outline.partial ? "+" : null}
             </>
-          )}
+          ) : null}
         </span>
-      </button>
+      </ThreadHoverCardTrigger>
       <Menu
         open={menuOpen}
         onOpenChange={(open) => {

@@ -70,6 +70,7 @@ import {
 import { foldSearchQuery, rankMessageMatches } from "@t3tools/shared/paletteSearch";
 import { findForMessageMatch, openThreadFindOnQuery } from "./chat/threadFindStore";
 import {
+  resolveThreadProviderStack,
   threadRuntimeCanArchive,
   type EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/models";
@@ -4101,6 +4102,23 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         ? null
                         : { label, kind: environmentMachineById.get(environmentId) ?? "server" };
                     };
+                    const groupProvider = (member: EnvironmentThreadShell) => {
+                      const entries =
+                        providerEntriesByEnvironment.get(member.environmentId) ??
+                        EMPTY_PROVIDER_ENTRIES;
+                      const entry = entries.get(resolveThreadProviderStack(member).at(-1)!);
+                      return entry === undefined
+                        ? null
+                        : {
+                            label: entry.displayName,
+                            icon: (
+                              <SidebarProviderStack
+                                thread={member}
+                                providerEntryByInstanceId={entries}
+                              />
+                            ),
+                          };
+                    };
                     const iconInHeading = (outline: GroupOutline) =>
                       !outline.differences.project && !rowHides("projectIcon");
                     const groupProjectIcon = ({ members: [member] }: GroupOutline) => {
@@ -4296,16 +4314,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 : groupEnvironment(outline.members[0]!.environmentId)
                             }
                             provider={
-                              outline.differences.provider || rowHides("agents") ? null : (
-                                <SidebarProviderStack
-                                  thread={outline.members[0]!}
-                                  providerEntryByInstanceId={
-                                    providerEntriesByEnvironment.get(
-                                      outline.members[0]!.environmentId,
-                                    ) ?? EMPTY_PROVIDER_ENTRIES
-                                  }
-                                />
-                              )
+                              outline.differences.provider || rowHides("agents")
+                                ? null
+                                : groupProvider(outline.members[0]!)
                             }
                             projectIcon={iconInHeading(outline) ? groupProjectIcon(outline) : null}
                             canEdit={canOperateThreads(outline.members)}
