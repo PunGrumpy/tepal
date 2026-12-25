@@ -1139,6 +1139,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const showsAsk = variantAction === "settle" && !props.preview && threadWaitsOnUser(thread);
   // The list item is the card then, so it carries the open and selected states for both halves.
   const asksInCard = showsAsk && variant === "line";
+  const asksInTray = showsAsk && variant === "outline";
   const shouldRecede =
     !asksInCard &&
     shouldRecedeThreadListRow({
@@ -1320,12 +1321,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const groupTint =
     variant === "outline" && props.dragInGroup == null ? props.groupTint : undefined;
   const marked = variant === "line" || variant === "outline";
+  // The open thread's surface has to hold its question too, so the list item draws it.
+  const surfaceHoldsAsk =
+    asksInTray && (props.isActive || isSelected || props.sweepAction !== null);
   const rowSurfaceClassName = cn(
-    "group/sidebar-row relative w-full cursor-pointer overflow-hidden rounded-lg text-left outline-none select-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+    variant === "outline" ? "rounded-lg" : "rounded-xl",
+    "group/sidebar-row relative w-full cursor-pointer overflow-hidden text-left outline-none select-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
     variantAction === "unsettle" &&
       !props.isActive &&
       "[&:not(:hover):not(:focus-within)_*:not(.live-activity-focus_*)]:text-secondary-label",
-    asksInCard
+    asksInCard || surfaceHoldsAsk
       ? "text-sidebar-foreground"
       : props.isActive
         ? "bg-sidebar-row-active text-sidebar-foreground light:shadow-lift forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2"
@@ -1955,7 +1960,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         className={cn(
           "list-none",
           !outline && skipOffscreenClassName,
-          asksInCard && "my-1 rounded-lg bg-ask-card shadow-lift",
+          asksInCard && "my-1 rounded-xl bg-ask-card shadow-lift",
           asksInCard &&
             (props.isActive || isSelected || props.sweepAction !== null) &&
             "outline-1 outline-foreground/40",
@@ -1969,6 +1974,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               // Padding, not a margin: the drag preview sums row heights.
               props.lastInGroup ? "pb-3 before:bottom-2 before:rounded-b-xl" : "before:bottom-0",
               groupTint ? projectIconTintClassName(groupTint) : "before:bg-sidebar-group",
+            ),
+          surfaceHoldsAsk &&
+            cn(
+              "after:absolute after:inset-x-1 after:top-0 after:-z-10 after:rounded-lg after:bg-sidebar-row-active light:after:shadow-lift",
+              props.lastInGroup ? "after:bottom-3" : "after:bottom-0",
             ),
         )}
       >
@@ -2242,7 +2252,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       // that have not rendered yet, so a hint off by a pixel lands it a pixel short per row above.
       className={cn(
         "list-none [content-visibility:auto]",
-        asksInCard ? "my-1 rounded-lg bg-ask-card shadow-lift" : "py-0.5",
+        asksInCard ? "my-1 rounded-xl bg-ask-card shadow-lift" : "py-0.5",
         asksInCard &&
           (props.isActive || isSelected || props.sweepAction !== null) &&
           "outline-1 outline-foreground/40",
@@ -2589,7 +2599,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
               );
             }}
             className={cn(
-              "group/sidebar-row flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-1 text-left text-sm outline-none",
+              "group/sidebar-row flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-1 text-left text-sm outline-none",
               props.isHighlighted || props.isRouteActive
                 ? "bg-sidebar-row-active text-sidebar-foreground"
                 : "text-sidebar-muted-foreground/75 hover:bg-sidebar-row-hover hover:text-sidebar-foreground",

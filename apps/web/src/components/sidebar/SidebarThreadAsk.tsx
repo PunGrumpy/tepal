@@ -94,7 +94,7 @@ function ApprovalAsk({
           </T>
         </p>
       ) : null}
-      <div className="rounded-md bg-ask-surface px-2 py-1.5">
+      <div className="rounded-lg bg-ask-surface px-2 py-1.5">
         <ApprovalRequestDetails
           approval={approval}
           notLiveNotice={<T>The agent stopped. Open the thread to restart it.</T>}

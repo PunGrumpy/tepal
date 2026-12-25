@@ -63,8 +63,8 @@ export function SidebarThreadHeader({
     : gt`New thread`;
 
   return (
-    <div className="isolate flex items-center gap-1">
-      <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg bg-sidebar-control-surface px-2.5 py-1.5 text-sm font-medium text-sidebar-muted-foreground hover:text-sidebar-foreground focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/70">
+    <div className="isolate flex items-center gap-1.5">
+      <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-(--control-radius) bg-sidebar-control-surface px-3 py-1.5 text-sm font-medium text-sidebar-muted-foreground hover:text-sidebar-foreground focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/70">
         <SearchIcon className="size-4 shrink-0 text-(--sidebar-icon-color)" />
         <SidebarSearchInput
           inputRef={searchInputRef}
@@ -183,6 +183,7 @@ export function SidebarHeaderIconButton({
       render={
         <SidebarMenuButton
           size="icon"
+          variant="raised"
           type="button"
           aria-label={label}
           {...rest}

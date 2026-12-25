@@ -368,7 +368,7 @@ export function SidebarThreadGroup(props: {
           ? "h-13 pb-3 before:bottom-2 before:rounded-b-xl"
           : "h-10 before:bottom-0",
         props.tint ? projectIconTintClassName(props.tint) : "before:bg-sidebar-group",
-        dragging && "z-20 rounded-md bg-sidebar shadow-lg",
+        dragging && "z-20 rounded-xl bg-sidebar shadow-lg",
       )}
       style={{
         transform: props.contextDrag ? undefined : CSS.Translate.toString(transform),
