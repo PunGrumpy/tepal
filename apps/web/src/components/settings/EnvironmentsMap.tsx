@@ -2272,7 +2272,7 @@ const FleetScene = memo(function FleetScene({
                 )}
                 {...handleProps(node.id)}
               >
-                <PlusIcon aria-hidden className="size-3" strokeWidth={2.5} />
+                <PlusIcon aria-hidden className="size-3" />
               </button>
             ) : null}
           </div>

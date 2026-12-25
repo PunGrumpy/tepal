@@ -1444,7 +1444,7 @@ function TerminalSessionViewport({
 
   return (
     <div
-      className="relative h-full w-full"
+      className="relative h-full w-full bg-(--terminal-background) ps-3 pt-2"
       onKeyDown={(event) => {
         const native = event.nativeEvent;
         if (event.defaultPrevented || native.isComposing || native.keyCode === 229) return;
