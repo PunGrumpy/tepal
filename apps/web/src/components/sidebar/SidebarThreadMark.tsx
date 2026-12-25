@@ -30,8 +30,19 @@ export function SidebarThreadMark(props: {
   children: ReactNode;
   status: { readonly icon: TopStatusIconName; readonly className: string } | null;
   dimmed: boolean;
+  /** The group heading already shows the icon, so the row keeps only the mark in its place. */
+  markOnly: boolean;
 }) {
   const { status } = props;
+  if (props.markOnly) {
+    return (
+      <span aria-hidden className="flex size-6 shrink-0 items-center justify-center">
+        {status ? (
+          <span className={cn("size-2", MARK_SHAPES[status.icon], status.className)} />
+        ) : null}
+      </span>
+    );
+  }
   return (
     <span aria-hidden className="relative size-6 shrink-0">
       <span

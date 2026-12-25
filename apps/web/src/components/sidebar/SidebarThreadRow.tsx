@@ -891,12 +891,13 @@ type SidebarThreadRowProps = {
   variant: "card" | "line" | "slim" | "folder" | "folder-multiline" | "outline";
   /** Outline rows: the last row ends the group's connector line. */
   lastInGroup?: boolean | undefined;
+  /** The group heading shows the project icon that all its rows share. */
+  iconInHeading?: boolean | undefined;
   /** The heading of this row's group is being dragged, and the row moves with it. */
   followsGroupDrag?: boolean | undefined;
   /** While this row is dragged: whether the drop puts it in a group. Null when it is not dragged. */
   dragInGroup?: boolean | null | undefined;
   /** Outline rows: the open thread is in this group. */
-  activeGroup?: boolean | undefined;
   /** Outline rows: the group's color, drawn behind the row. */
   groupTint?: ProjectIconColor | undefined;
   layout: SidebarRowLayout;
@@ -1318,15 +1319,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   // A thread dragged on its own can land in another group, so it drops its tint.
   const groupTint =
     variant === "outline" && props.dragInGroup == null ? props.groupTint : undefined;
+  const marked = variant === "line" || variant === "outline";
   const rowSurfaceClassName = cn(
-    "group/sidebar-row relative w-full cursor-pointer overflow-hidden rounded-md text-left outline-none select-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+    "group/sidebar-row relative w-full cursor-pointer overflow-hidden rounded-lg text-left outline-none select-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
     variantAction === "unsettle" &&
       !props.isActive &&
       "[&:not(:hover):not(:focus-within)_*:not(.live-activity-focus_*)]:text-secondary-label",
     asksInCard
       ? "text-sidebar-foreground"
       : props.isActive
-        ? "bg-sidebar-row-active text-sidebar-foreground light:ring-1 light:ring-inset light:ring-sidebar-border/70 forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2"
+        ? "bg-sidebar-row-active text-sidebar-foreground light:shadow-lift forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2"
         : isSelected || props.sweepAction !== null
           ? "bg-sidebar-row-selected text-sidebar-foreground light:ring-1 light:ring-inset light:ring-sidebar-border/70"
           : hasUnsentDraft
@@ -1338,6 +1340,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               ? "text-sidebar-muted-foreground/75 hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
               : "bg-transparent text-sidebar-foreground hover:bg-sidebar-row-hover",
     shouldRecede &&
+      !marked &&
       (status === "preparing" || status === "working") &&
       "opacity-70 transition-opacity hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none",
     isFileDragOver && "ring-1 ring-inset ring-primary/70",
@@ -1394,7 +1397,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         props.layout[line].some((token) => token.id === "title") &&
         props.layout[line].some((token) => token.id === "spacer"),
     );
-  const marked = variant === "line" || variant === "outline";
   // Cards and marked rows can let a long title wrap onto a second line; slim and folder rows stay
   // one line.
   const titleWraps =
@@ -1421,14 +1423,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       className={cn(
         "min-w-0 text-start text-sm transition-opacity motion-reduce:transition-none",
         sidebarRowItemFlexClassName({ id: "title", form: null, key: "title" }, titleStretches),
-        shouldRecede ? "font-normal" : "font-medium",
+        shouldRecede ? "font-normal" : marked ? "font-semibold" : "font-medium",
         isRegeneratingTitle
           ? "relative truncate text-muted-foreground"
           : variant !== "slim"
             ? cn(
                 titleWraps ? "line-clamp-2 break-words whitespace-normal" : "truncate",
                 shouldRecede
-                  ? "text-sidebar-foreground/75 group-hover/sidebar-row:text-sidebar-foreground group-focus-visible/sidebar-row:text-sidebar-foreground"
+                  ? marked
+                    ? "text-sidebar-foreground"
+                    : "text-sidebar-foreground/75 group-hover/sidebar-row:text-sidebar-foreground group-focus-visible/sidebar-row:text-sidebar-foreground"
                   : status === "failed" && !isUnread && !isWoke
                     ? "text-sidebar-foreground/95"
                     : "text-sidebar-foreground",
@@ -1958,30 +1962,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           sortable?.isDragging && "relative z-20",
           props.followsGroupDrag && "z-20 bg-sidebar",
           // A dragged row sits at the depth the drop gives it.
-          (props.dragInGroup ?? outline) && "ps-5",
-          outline && "relative",
-          groupTint &&
+          (props.dragInGroup ?? outline) && "px-1",
+          outline &&
             cn(
-              "isolate before:absolute before:inset-x-0 before:-top-px before:bottom-0 before:-z-10",
-              props.lastInGroup && "before:rounded-b-md",
-              projectIconTintClassName(groupTint),
+              "relative isolate before:absolute before:inset-x-0 before:-top-px before:-z-10",
+              // Padding, not a margin: the drag preview sums row heights.
+              props.lastInGroup ? "pb-3 before:bottom-2 before:rounded-b-xl" : "before:bottom-0",
+              groupTint ? projectIconTintClassName(groupTint) : "before:bg-sidebar-group",
             ),
         )}
       >
-        {outline && props.dragInGroup !== false ? (
-          // One opacity group: the rail and the branch share pixels where they meet, and two
-          // translucent lines add up there. It ends at the row surface.
-          <span
-            aria-hidden
-            className={cn(
-              "pointer-events-none absolute start-3 -top-px bottom-0 w-2",
-              "text-sidebar-foreground",
-              props.activeGroup ? "opacity-40" : "opacity-20",
-            )}
-          >
-            <span className="absolute inset-y-0 start-0 border-s border-current" />
-          </span>
-        ) : null}
         <ThreadHoverCardTrigger
           card={detailsTooltip}
           disabled={isRenaming || snoozeMenuOpen || sortable?.isDragging || props.preview}
@@ -2013,7 +2003,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     ? "flex flex-col justify-center px-2.5 py-1.5"
                     : "flex h-9 items-center gap-2.5 px-2.5",
                 // Lines titles up with the folder name, past its chevron and icon.
-                outline ? "ps-3" : inFolder && "ps-9",
+                outline ? "px-1.5" : inFolder && "ps-9",
               )}
               onClick={handleClick}
               onPointerEnter={intentPrefetch.onPointerEnter}
@@ -2026,7 +2016,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           }
         >
           {hasMark ? (
-            <SidebarThreadMark status={topStatus} dimmed={variantAction === "unsettle"}>
+            <SidebarThreadMark
+              status={topStatus}
+              dimmed={variantAction === "unsettle"}
+              markOnly={props.iconInHeading === true}
+            >
               {projectFavicon}
             </SidebarThreadMark>
           ) : null}
@@ -2232,7 +2226,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         </ThreadHoverCardTrigger>
         {/* Lines the request up with the title above it. */}
         {ask ? (
-          <div className={outline ? "ps-9" : hasMark ? "ps-8.5" : undefined}>{ask}</div>
+          <div className={outline ? "ps-7.5 pe-1" : hasMark ? "ps-8.5" : undefined}>{ask}</div>
         ) : null}
       </li>
     );

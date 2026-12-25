@@ -135,11 +135,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --control-radius: 0.5rem;
   --sidebar-content-inset: 0.5rem;
   --sidebar-control-gap: 0.5rem;
-  --sidebar-icon-color: color-mix(
-    in srgb,
-    var(--contrast-sidebar-muted-foreground) 85%,
-    var(--sidebar)
-  );
+  --sidebar-icon-color: color-mix(in srgb, var(--contrast-sidebar-foreground) 80%, var(--sidebar));
   --sidebar-row-content-inset: 0.625rem;
   --command-shell-inset: 0.5rem;
   --command-content-inset: 1rem;
@@ -292,6 +288,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --color-ask-surface: var(--ask-surface);
   --color-ask-card: var(--ask-card);
   --shadow-lift: var(--lift);
+  --color-sidebar-group: var(--sidebar-group);
   --color-update-foreground: var(--update-foreground);
   --color-update: var(--update);
   --color-success-foreground: var(--success-foreground);
@@ -1421,6 +1418,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     --secondary: --alpha(#fcfcfc / 5%);
     --secondary-foreground: #f2f2f2;
     --muted: --alpha(#fcfcfc / 5%);
+    --sidebar-group: --alpha(#0d0d0d / 3.5%);
     --muted-foreground: #a6a6a6;
     --accent: --alpha(#fcfcfc / 7%);
     --accent-foreground: #f2f2f2;
@@ -1473,6 +1471,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --sidebar-foreground: #0d0d0d;
   --sidebar-muted-foreground: #5e5e5e;
   --sidebar-control-surface: --alpha(#0d0d0d / 5%);
+  --sidebar-group: --alpha(#fcfcfc / 5%);
   --sidebar-row-hover: --alpha(#0d0d0d / 5%);
   --sidebar-row-active: #fff;
   --sidebar-row-selected: #fff;

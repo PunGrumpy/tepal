@@ -273,6 +273,7 @@ import {
   SidebarThreadGroup,
   useSidebarOutlines,
 } from "./sidebar/SidebarThreadGroup";
+import { ProjectFavicon } from "./ProjectFavicon";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
@@ -376,6 +377,8 @@ export const sidebarProviderEntriesAtom = Atom.make((get) => {
 
 // Most sidebar renders, such as each environment's reconnect, leave a row's props unchanged.
 const MemoSortableThreadRow = memo(SortableThreadRow);
+
+type GroupOutline = Parameters<typeof SidebarThreadGroup>[0]["outline"];
 
 // A hook's result is read-only to React Compiler. Resolved in the sidebar body, the layout was
 // rebuilt on each render once the list passed it to a helper, and every row rendered again.
@@ -1575,7 +1578,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       loadedThreads: threads,
     });
   const pinnedByGroup = pinnedThreadsByGroup(threads);
-  const groupPinTargets = (outline: Parameters<typeof SidebarThreadGroup>[0]["outline"]) =>
+  const groupPinTargets = (outline: GroupOutline) =>
     threadGroupPinTargets(
       { section: outline.section, groupId: outline.group.id },
       outline.members,
@@ -4098,6 +4101,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         ? null
                         : { label, kind: environmentMachineById.get(environmentId) ?? "server" };
                     };
+                    const iconInHeading = (outline: GroupOutline) =>
+                      !outline.differences.project && !rowHides("projectIcon");
+                    const groupProjectIcon = ({ members: [member] }: GroupOutline) => {
+                      if (!member) return null;
+                      const key = `${member.environmentId}:${member.projectId}` as const;
+                      const project = projectByKey.get(key);
+                      return project ? (
+                        <ProjectFavicon
+                          project={project}
+                          fallbackProjects={projectIconFallbacksByKey.get(key) ?? []}
+                          className="size-6"
+                        />
+                      ) : null;
+                    };
                     const renderThreadRow = (
                       thread: EnvironmentThreadShell,
                       section: SidebarSection,
@@ -4143,13 +4160,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 dragState.targetGroup !== null
                               : null
                           }
-                          activeGroup={outline?.active}
+                          iconInHeading={outline !== undefined && iconInHeading(outline)}
                           groupTint={
                             groupTintEnabled ? groupIconColor(outline?.group.icon) : undefined
                           }
                           layout={
                             outline
-                              ? rowLayoutWithoutShared(rowLayout, outline.differences)
+                              ? rowLayoutWithoutShared(rowLayout, {
+                                  ...outline.differences,
+                                  // The icon already tells a group's projects apart.
+                                  project: outline.differences.project && rowHides("projectIcon"),
+                                })
                               : rowLayout
                           }
                           section={section}
@@ -4286,6 +4307,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 />
                               )
                             }
+                            projectIcon={iconInHeading(outline) ? groupProjectIcon(outline) : null}
                             canEdit={canOperateThreads(outline.members)}
                             canSettle={canOperateThreads(outline.members, true)}
                             canPin={

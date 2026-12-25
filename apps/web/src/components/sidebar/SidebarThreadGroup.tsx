@@ -272,6 +272,8 @@ export function SidebarThreadGroup(props: {
   tint: ProjectIconColor | undefined;
   /** The machine every member runs on, or null when they differ or the rows hide it. */
   environment: { label: string; kind: EnvironmentMachineKind } | null;
+  /** The icon of the project every member is in, or null when they differ or the rows hide it. */
+  projectIcon: ReactNode;
   /** The provider every member uses, or null when they differ or the rows hide it. */
   provider: ReactNode;
 }) {
@@ -360,13 +362,12 @@ export function SidebarThreadGroup(props: {
       ref={setNodeRef}
       // The gap above is padding: the drag preview sums row heights and ignores margins.
       className={cn(
-        "group/thread-group relative flex h-9 shrink-0 list-none items-center pt-1",
-        props.tint &&
-          cn(
-            "isolate before:absolute before:inset-x-0 before:top-1 before:bottom-0 before:-z-10 before:rounded-t-md",
-            collapsed && "before:rounded-b-md",
-            projectIconTintClassName(props.tint),
-          ),
+        "group/thread-group relative isolate flex shrink-0 list-none items-center px-1 pt-1 before:absolute before:inset-x-0 before:top-0 before:-z-10 before:rounded-t-xl",
+        // A collapsed group still lists the open thread, so its tray closes under that row.
+        collapsed && !active
+          ? "h-13 pb-3 before:bottom-2 before:rounded-b-xl"
+          : "h-10 before:bottom-0",
+        props.tint ? projectIconTintClassName(props.tint) : "before:bg-sidebar-group",
         dragging && "z-20 rounded-md bg-sidebar shadow-lg",
       )}
       style={{
@@ -402,16 +403,16 @@ export function SidebarThreadGroup(props: {
         onClick={props.onToggle}
         className={cn(
           // The count ends where the rows' status icons end. A touch screen shows the menu button beside it.
-          "flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md ps-1.5 pe-2.5 any-pointer-coarse:pe-9 text-left text-sm font-medium outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-          active
-            ? "text-sidebar-foreground"
-            : "text-sidebar-foreground/75 hover:text-sidebar-foreground",
+          "flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-lg px-1.5 any-pointer-coarse:pe-9 text-left text-sm font-semibold text-sidebar-foreground outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
         )}
       >
-        <ChevronDownIcon
-          className={cn("size-3 shrink-0 text-icon-muted", collapsed && "-rotate-90")}
-        />
-        {group.icon ? <ThreadGroupIcon icon={group.icon} className="size-4 shrink-0" /> : null}
+        <span aria-hidden className="flex size-6 shrink-0 items-center justify-center">
+          {group.icon || !props.projectIcon ? (
+            <ThreadGroupIcon icon={group.icon} className="size-5 shrink-0 text-icon-muted" />
+          ) : (
+            props.projectIcon
+          )}
+        </span>
         <SharedTooltipTrigger
           render={
             <span
@@ -421,7 +422,7 @@ export function SidebarThreadGroup(props: {
                   setCutOffName(name.scrollWidth > name.clientWidth ? group.name : null),
                 );
               }}
-              className="min-w-0 flex-1 truncate"
+              className="min-w-0 truncate"
               dir={textDirection(group.name)}
             />
           }
@@ -431,6 +432,12 @@ export function SidebarThreadGroup(props: {
         >
           {group.name}
         </SharedTooltipTrigger>
+        <ChevronDownIcon
+          className={cn(
+            "-ms-1.5 me-auto size-3.5 shrink-0 text-icon-muted",
+            collapsed && "-rotate-90",
+          )}
+        />
         {props.environment ? (
           <span className="flex max-w-[45%] min-w-0 items-center gap-1 text-xs font-normal text-secondary-label">
             <EnvironmentMachineIcon
@@ -492,7 +499,7 @@ export function SidebarThreadGroup(props: {
         {/* Sits over the count, which hides while this shows. The open menu takes the hover. */}
         <span
           className={cn(
-            "absolute top-1 right-0.5 bottom-0 flex items-center opacity-0 group-any-hover/thread-group:opacity-100 has-[:focus-visible]:opacity-100 any-pointer-coarse:opacity-100 sm:right-1",
+            "absolute right-1.5 flex h-6 items-center opacity-0 group-any-hover/thread-group:opacity-100 has-[:focus-visible]:opacity-100 any-pointer-coarse:opacity-100",
             menuOpen && "opacity-100",
           )}
         >
