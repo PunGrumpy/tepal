@@ -157,10 +157,7 @@ function ThemeLibraryCard({
     <SharedTooltipTrigger
       render={
         <div
-          className={cn(
-            "cursor-pointer overflow-hidden rounded-xl border border-border/70 bg-card/60 transition-colors hover:bg-accent/10",
-            isActive && "bg-accent/30",
-          )}
+          className="cursor-pointer overflow-hidden rounded-2xl bg-card shadow-rest transition-colors hover:bg-card/70"
           data-theme-library-card={theme.id}
           onClick={onUse}
           style={isActive ? { boxShadow: "inset 0 0 0 1px var(--ring)" } : undefined}
@@ -733,10 +730,10 @@ export function ThemeLibrary({
             aria-pressed={isActive}
             className={cn(
               // The accent ring marks the picked tile; focus is a neutral ring set inside it with a gap.
-              "flex cursor-pointer flex-col items-stretch gap-1.5 rounded-xl border p-2 outline-none transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-7 focus-visible:outline-foreground/60",
+              "flex cursor-pointer flex-col items-stretch gap-1.5 rounded-2xl p-2 outline-none transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-7 focus-visible:outline-foreground/60",
               isActive
-                ? "border-transparent bg-accent/30 ring-2 ring-inset ring-ring forced-colors:bg-[Highlight]"
-                : "border-border/70 bg-card/60 hover:bg-accent/10",
+                ? "bg-card ring-2 ring-inset ring-ring forced-colors:bg-[Highlight]"
+                : "bg-card shadow-rest hover:bg-card/70",
             )}
             key={mode}
             onClick={() => setMode(mode)}

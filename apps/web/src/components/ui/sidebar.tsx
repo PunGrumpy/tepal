@@ -903,7 +903,7 @@ const sidebarMenuButtonVariants = cva(
         sm: "h-7 rounded-[var(--control-radius)] px-[var(--sidebar-row-content-inset)] py-2 text-xs",
       },
       variant: {
-        default: "font-medium text-sidebar-muted-foreground/80",
+        default: "font-medium text-(--sidebar-icon-color)",
         outline: "bg-sidebar-control-surface ring-1 ring-sidebar-border",
         raised:
           "bg-card font-medium text-sidebar-foreground shadow-lift [&>svg]:text-sidebar-foreground",

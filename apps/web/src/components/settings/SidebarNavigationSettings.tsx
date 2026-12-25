@@ -59,7 +59,7 @@ export function SidebarNavigationSettings() {
             <T>
               <Var>{visibleCount}</Var> of <Var>{OPTIONAL_NAVIGATION_ENTRIES.length}</Var> on
             </T>
-            <ChevronDownIcon aria-hidden />
+            <ChevronDownIcon aria-hidden className="-me-1 size-3.5 opacity-70" />
           </MenuTrigger>
           <MenuPopup align="end">
             {OPTIONAL_NAVIGATION_ENTRIES.map((entry) => {
