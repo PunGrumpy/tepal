@@ -661,11 +661,14 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
       black 100%
     ),
     linear-gradient(black, black), linear-gradient(black, black);
-  -webkit-mask-position: top, bottom, right;
+  -webkit-mask-position:
+    0 var(--topbar-fade-offset, 0px),
+    bottom,
+    right;
   -webkit-mask-repeat: no-repeat;
   -webkit-mask-size:
     100% calc(var(--workspace-titlebar-scroll-fade-height) + 1px),
-    100% calc(100% - var(--workspace-titlebar-scroll-fade-height)),
+    100% calc(100% - var(--topbar-fade-offset, 0px) - var(--workspace-titlebar-scroll-fade-height)),
     var(--app-scrollbar-width) 100%;
   mask-image:
     linear-gradient(
@@ -679,18 +682,23 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
       black 100%
     ),
     linear-gradient(black, black), linear-gradient(black, black);
-  mask-position: top, bottom, right;
+  mask-position:
+    0 var(--topbar-fade-offset, 0px),
+    bottom,
+    right;
   mask-repeat: no-repeat;
   mask-size:
     100% calc(var(--workspace-titlebar-scroll-fade-height) + 1px),
-    100% calc(100% - var(--workspace-titlebar-scroll-fade-height)),
+    100% calc(100% - var(--topbar-fade-offset, 0px) - var(--workspace-titlebar-scroll-fade-height)),
     var(--app-scrollbar-width) 100%;
 }
 
 /* The title and panel buttons float over the conversation instead of sitting in a bar, so
-   messages scroll to the top of the window. scroll-padding-top records how much they cover,
-   and every scroll target in the timeline reads it from there. */
+   messages scroll under them and fade out there: text beside the title would read as part of it.
+   scroll-padding-top records how much they cover, and every scroll target in the timeline reads
+   it from there. */
 .messages-timeline-scroll.topbar-scroll-fade {
+  --topbar-fade-offset: max(0px, var(--chat-header-height, 0px) - 1rem);
   height: calc(100% + var(--chat-header-height, 0px));
   margin-top: calc(-1 * var(--chat-header-height, 0px));
   scroll-padding-top: var(--chat-header-height, 0px);
@@ -711,6 +719,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 }
 
 @utility under-topbar {
+  --topbar-fade-offset: calc(var(--workspace-topbar-height) - 1rem);
   margin-top: calc(-1 * var(--workspace-topbar-height));
   padding-top: var(--workspace-topbar-height);
   scroll-padding-top: var(--workspace-topbar-height);
