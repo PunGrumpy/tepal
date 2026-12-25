@@ -11,12 +11,14 @@ import {
   WorkspaceBreadcrumb,
   WorkspaceBreadcrumbItem,
   WorkspaceBreadcrumbSeparator,
+  WorkspacePageTitle,
 } from "../WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "../WorkspacePageContainer";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
 import { PullRequestCompactFilterMenu } from "./PullRequestCompactFilterMenu";
 import type { PullRequestFilterOption } from "./PullRequestListFilters";
+import { PullRequestGlyph } from "./pullRequestIcons";
 import { isPullRequestSearchShortcut } from "./pullRequestList.logic";
 import { INVOLVEMENT_TABS, resolveFilterOptions, STATE_TABS } from "./pullRequestListOptions";
 
@@ -221,13 +223,9 @@ export function PullRequestsColumn({
             </WorkspaceBreadcrumbItem>
           </WorkspaceBreadcrumb>
         ) : (
-          <WorkspaceBreadcrumb ariaLabel={gt`Pull requests breadcrumb`}>
-            <WorkspaceBreadcrumbItem current>
-              <h1 className="truncate">
-                <T>Pull requests</T>
-              </h1>
-            </WorkspaceBreadcrumbItem>
-          </WorkspaceBreadcrumb>
+          <WorkspacePageTitle icon={<PullRequestGlyph.pullRequest />}>
+            <T>Pull requests</T>
+          </WorkspacePageTitle>
         )}
         <div className="min-w-0 flex-1" />
         {condensed ? (
@@ -251,7 +249,7 @@ export function PullRequestsColumn({
         ref={scrollRef}
         className="topbar-scroll-fade scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto"
       >
-        <WorkspacePageContainer width="expanded" className="min-h-full gap-4">
+        <WorkspacePageContainer width="expanded" className="min-h-full gap-5 pt-3">
           <div className="flex flex-col gap-3">
             <div ref={inFlowSearchRef} className="flex flex-wrap items-center gap-2">
               <div className="min-w-0 basis-full @lg/pr-list:min-w-48 @lg/pr-list:basis-0 @lg/pr-list:flex-1">
@@ -266,7 +264,7 @@ export function PullRequestsColumn({
                   outlined
                   iconOnly={host !== undefined}
                   triggerIcon={<Plug2Icon aria-hidden className="size-4" />}
-                  triggerLabel={gt({ context: "all providers" })`All`}
+                  triggerLabel={gt`All providers`}
                   value={host ?? ""}
                   options={hostMenuOptions}
                   onChange={(next) => onHost(next === "" ? undefined : next)}

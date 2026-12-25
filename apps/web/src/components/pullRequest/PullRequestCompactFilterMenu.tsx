@@ -58,7 +58,9 @@ export function PullRequestCompactFilterMenu<Value extends string>({
         ) : triggerLabel ? (
           <>
             {triggerIcon}
-            <span>{triggerLabel}</span>
+            <span className="@max-md/issue-list:sr-only @max-md/pr-list:sr-only">
+              {triggerLabel}
+            </span>
           </>
         ) : (
           <>

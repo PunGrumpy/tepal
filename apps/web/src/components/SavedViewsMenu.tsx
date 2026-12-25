@@ -161,7 +161,7 @@ export function SavedViewsMenu<Preferences extends Stored, Stored, Encoded>({
         >
           <BookmarkIcon aria-hidden className="size-4" />
           <span
-            className="max-w-40 truncate"
+            className="max-w-40 truncate @max-md/issue-list:sr-only @max-md/pr-list:sr-only"
             dir={selectedView ? textDirection(selectedView.name) : undefined}
           >
             {selectedView?.name ?? gt({ context: "saved filter views menu" })`Views`}

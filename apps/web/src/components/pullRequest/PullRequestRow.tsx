@@ -25,7 +25,7 @@ import {
   PULL_REQUEST_ROW_NUMBER_CLASS,
   PullRequestRowAuthor,
   PullRequestRowGlyph,
-  PullRequestRowLines,
+  PullRequestPageRowLines,
 } from "./PullRequestListRow";
 import { PullRequestPrivateMark } from "./PullRequestDetailLayout";
 import {
@@ -216,7 +216,7 @@ function PullRequestRowImpl({
       data-pull-request-stats-key={statsKey}
       data-pull-request-key={statsKey}
       className={cn(
-        "flex items-center rounded-md [content-visibility:auto] [contain-intrinsic-block-size:56.5px]",
+        "flex items-center rounded-xl [content-visibility:auto] [contain-intrinsic-block-size:58px]",
         selected
           ? "bg-accent forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2"
           : "hover:bg-accent/60",
@@ -243,7 +243,7 @@ function PullRequestRowImpl({
           baseBranch={entry.baseBranch}
           className="mt-0.75 self-start"
         />
-        <PullRequestRowLines
+        <PullRequestPageRowLines
           number={
             <span
               className={PULL_REQUEST_ROW_NUMBER_CLASS}
@@ -267,7 +267,7 @@ function PullRequestRowImpl({
               <PullRequestPrivateMark className="size-3 text-muted-foreground" />
             ) : null
           }
-          status={
+          stats={
             <>
               {entry.stack ? (
                 <PullRequestStackPopover
@@ -294,7 +294,7 @@ function PullRequestRowImpl({
                 }}
                 additions={entry.additions}
                 deletions={entry.deletions}
-                className="font-mono"
+                className="text-xs tabular-nums"
               />
             </>
           }
@@ -343,9 +343,8 @@ function PullRequestRowImpl({
               {entry.labels.length > 0 ? <PullRequestRowLabels labels={entry.labels} /> : null}
             </>
           }
-          metaStatus={pullRequestRowStatus(entry, resolve)}
+          status={pullRequestRowStatus(entry, resolve)}
           updatedAt={entry.updatedAt}
-          layout="page"
         />
       </button>
       {hostActions.size > 0 ? (

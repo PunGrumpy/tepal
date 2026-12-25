@@ -6873,7 +6873,6 @@
   "ee07a37a7d4fa36f": "Die nächste Seite konnte nicht geladen werden.",
   "2efc3a752cd1f1d3": [["count", "plural", { "one": [["count"], " Projekt"], "other": [["count"], " Projekte"] }]],
   "66f919cd9fe92841": "Dieser Tracker kann gerade nicht gelesen werden.",
-  "487e4bdd845ad99f": "Issue-Pfad",
   "d1e2a4e443e39c86": "Wähle zuerst ein Issue aus",
   "e680f3baa388d993": "Issues durchsuchen",
   "259ecde6f0782070": "Issues sortieren",
@@ -7859,9 +7858,7 @@
   "4414a8cc89aee2a4": "Nach Status filtern",
   "f2fd6e03515d9abc": "Nach Beteiligung filtern",
   "e6ba20b59a594ac7": "Nach Host filtern",
-  "47d7e9df6c3317f4": "Pull-Request-Pfad",
   "d30468c73618914d": "Nach Anbieter filtern",
-  "ab01f9bb26df7457": "Alle",
   "b665a3402d3b6132": "Pull Requests aktualisieren",
   "3e68dc9ebf575f54": "Pull Requests",
   "0105dde41a49394c": [

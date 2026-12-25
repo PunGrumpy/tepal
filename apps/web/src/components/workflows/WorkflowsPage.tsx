@@ -4,7 +4,7 @@ import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { WorkflowRunSubject } from "@t3tools/contracts/workflow";
 import { Link, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
-import { FileCode2Icon } from "lucide-react";
+import { FileCode2Icon, WorkflowIcon } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent } from "react";
 
 import { isElectron } from "~/env";
@@ -32,6 +32,7 @@ import {
   WorkspaceBreadcrumbItem,
   WorkspaceBreadcrumbSeparator,
   WorkspaceBreadcrumbText,
+  WorkspacePageTitle,
 } from "../WorkspaceBreadcrumb";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { WorkflowsEmpty } from "./WorkflowsEmpty";
@@ -241,10 +242,10 @@ export function WorkflowsPage() {
     >
       <div className="flex min-h-0 min-w-0 flex-1">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
-          <WorkspacePageHeader electron={isElectron} className="border-b">
-            <WorkspaceBreadcrumb ariaLabel={gt`Workflows breadcrumb`} className="flex-1">
-              <WorkspaceBreadcrumbItem current={!editing}>
-                {editing ? (
+          <WorkspacePageHeader electron={isElectron}>
+            {editing ? (
+              <WorkspaceBreadcrumb ariaLabel={gt`Workflows breadcrumb`} className="flex-1">
+                <WorkspaceBreadcrumbItem>
                   <button
                     type="button"
                     onClick={() => go({ ...env, ...run })}
@@ -254,51 +255,50 @@ export function WorkflowsPage() {
                       <T>Workflows</T>
                     </WorkspaceBreadcrumbText>
                   </button>
-                ) : (
-                  <h1 className="truncate">
-                    <T>Workflows</T>
-                  </h1>
-                )}
-              </WorkspaceBreadcrumbItem>
-              {editing ? (
-                <>
-                  <WorkspaceBreadcrumbSeparator>
-                    <WorkspaceBreadcrumbText>/</WorkspaceBreadcrumbText>
-                  </WorkspaceBreadcrumbSeparator>
-                  <WorkspaceBreadcrumbItem current={search.file === undefined}>
-                    {search.file === undefined ? (
-                      <h1 className="truncate">
-                        <T context="workflow definition files">Definitions</T>
-                      </h1>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => openDefinitions(null)}
-                        className="inline-flex min-w-0 max-w-full cursor-pointer items-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                      >
-                        <WorkspaceBreadcrumbText>
-                          <T context="workflow definition files">Definitions</T>
-                        </WorkspaceBreadcrumbText>
-                      </button>
-                    )}
-                  </WorkspaceBreadcrumbItem>
-                </>
-              ) : null}
-              {search.file === undefined ? null : (
-                <>
-                  <WorkspaceBreadcrumbSeparator>
-                    <WorkspaceBreadcrumbText>/</WorkspaceBreadcrumbText>
-                  </WorkspaceBreadcrumbSeparator>
-                  <WorkspaceBreadcrumbItem current className="min-w-10 flex-1">
-                    <h1 className="min-w-0" onContextMenu={showFileMenu}>
-                      <WorkspaceBreadcrumbText className="font-mono">
-                        {search.file}
-                      </WorkspaceBreadcrumbText>
+                </WorkspaceBreadcrumbItem>
+                <WorkspaceBreadcrumbSeparator>
+                  <WorkspaceBreadcrumbText>/</WorkspaceBreadcrumbText>
+                </WorkspaceBreadcrumbSeparator>
+                <WorkspaceBreadcrumbItem current={search.file === undefined}>
+                  {search.file === undefined ? (
+                    <h1 className="truncate">
+                      <T context="workflow definition files">Definitions</T>
                     </h1>
-                  </WorkspaceBreadcrumbItem>
-                </>
-              )}
-            </WorkspaceBreadcrumb>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => openDefinitions(null)}
+                      className="inline-flex min-w-0 max-w-full cursor-pointer items-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                    >
+                      <WorkspaceBreadcrumbText>
+                        <T context="workflow definition files">Definitions</T>
+                      </WorkspaceBreadcrumbText>
+                    </button>
+                  )}
+                </WorkspaceBreadcrumbItem>
+                {search.file === undefined ? null : (
+                  <>
+                    <WorkspaceBreadcrumbSeparator>
+                      <WorkspaceBreadcrumbText>/</WorkspaceBreadcrumbText>
+                    </WorkspaceBreadcrumbSeparator>
+                    <WorkspaceBreadcrumbItem current className="min-w-10 flex-1">
+                      <h1 className="min-w-0" onContextMenu={showFileMenu}>
+                        <WorkspaceBreadcrumbText className="font-mono">
+                          {search.file}
+                        </WorkspaceBreadcrumbText>
+                      </h1>
+                    </WorkspaceBreadcrumbItem>
+                  </>
+                )}
+              </WorkspaceBreadcrumb>
+            ) : (
+              <>
+                <WorkspacePageTitle icon={<WorkflowIcon />}>
+                  <T>Workflows</T>
+                </WorkspacePageTitle>
+                <div className="flex-1" />
+              </>
+            )}
             {(allServers && connected.length > 0) ||
             (connected.length > 1 && environmentId !== null) ||
             ((away !== null || turnedOff) && connected.length > 0) ? (

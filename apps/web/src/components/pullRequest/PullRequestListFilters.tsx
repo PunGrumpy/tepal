@@ -659,7 +659,7 @@ export function PullRequestFiltersMenu({
     <Menu onOpenChange={onOpenChange}>
       <MenuTrigger render={<Button variant="outline" />}>
         <ListFilterIcon className="size-4" />
-        <span>
+        <span className="@max-md/issue-list:sr-only @max-md/pr-list:sr-only">
           <T>Filters</T>
         </span>
         {filterCount > 0 ? (

@@ -60,9 +60,15 @@ export function PullRequestDetailHeaderBody({
           {author}
           {updated}
         </PullRequestMetaLine>
-        {checkout}
+        <span className="ml-auto inline-flex shrink-0 items-baseline justify-end gap-2">
+          <span className="inline-flex min-w-16 items-baseline justify-end gap-1.5 tabular-nums">
+            <FileDiffIcon aria-hidden className="size-3.5 self-center" />
+            {files}
+          </span>
+          {diffStat}
+        </span>
       </div>
-      <div className="mt-4 flex min-h-5 min-w-0 items-center gap-2 text-xs text-muted-foreground">
+      <div className="mt-1 flex min-h-5 min-w-0 items-center gap-2 text-xs text-muted-foreground">
         <span className="flex min-w-0 flex-1 items-center gap-1.5 font-mono text-xs text-muted-foreground/70">
           {base}
           <ArrowLeftIcon
@@ -74,13 +80,7 @@ export function PullRequestDetailHeaderBody({
           />
           {head}
         </span>
-        <span className="ml-auto inline-flex shrink-0 items-baseline justify-end gap-2">
-          <span className="inline-flex min-w-16 items-baseline justify-end gap-1.5 tabular-nums">
-            <FileDiffIcon aria-hidden className="size-3.5 self-center" />
-            {files}
-          </span>
-          {diffStat}
-        </span>
+        {checkout}
       </div>
     </div>
   );
@@ -114,7 +114,7 @@ export function PullRequestDetailTabBar<Tab extends string>({
   useEffect(() => () => clearTimeout(pointerIntent.current), []);
   return (
     <nav
-      className="col-span-2 flex min-w-0 flex-wrap items-center gap-2 border-t border-border/60 px-4 py-2"
+      className="col-span-2 flex min-w-0 flex-wrap items-center gap-2 px-4 pb-2.5"
       aria-label={gt`Pull request tabs`}
       inert={inert}
     >

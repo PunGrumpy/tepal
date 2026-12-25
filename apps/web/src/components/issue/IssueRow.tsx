@@ -11,7 +11,7 @@ import {
   PULL_REQUEST_ROW_CLASS,
   PULL_REQUEST_ROW_NUMBER_CLASS,
   PullRequestRowAuthor,
-  PullRequestRowLines,
+  PullRequestPageRowLines,
 } from "../pullRequest/PullRequestListRow";
 import {
   PullRequestLabelChip,
@@ -50,7 +50,7 @@ function IssueRowImpl({
   return (
     <div
       className={cn(
-        "flex items-center rounded-md [content-visibility:auto] [contain-intrinsic-block-size:56.5px]",
+        "flex items-center rounded-xl [content-visibility:auto] [contain-intrinsic-block-size:58px]",
         // The browser anchors scrolling on the selected row; a write that moves it to the top
         // would drag the list there with it.
         selected
@@ -76,11 +76,13 @@ function IssueRowImpl({
           "@container/issue-row-meta",
         )}
       >
-        <IssueStateGlyph state={entry.state} />
-        <PullRequestRowLines
+        <span className="mt-0.75 inline-flex shrink-0 self-start">
+          <IssueStateGlyph state={entry.state} />
+        </span>
+        <PullRequestPageRowLines
           number={<span className={PULL_REQUEST_ROW_NUMBER_CLASS}>{entry.displayKey}</span>}
           title={entry.title}
-          status={
+          stats={
             <>
               {entry.assignees.length > 0 ? (
                 <span className="flex items-center -space-x-1">
@@ -130,7 +132,6 @@ function IssueRowImpl({
             </>
           }
           updatedAt={entry.updatedAt}
-          layout="page"
         />
       </button>
     </div>

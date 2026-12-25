@@ -79,12 +79,11 @@ import { SavedViewsMenu } from "~/components/SavedViewsMenu";
 import { PullRequestCompactFilterMenu } from "../pullRequest/PullRequestCompactFilterMenu";
 import { PullRequestsUnavailableState } from "~/components/pullRequest/PullRequestsUnavailableState";
 import { RightPanelTabs, type RightPanelTabsHandle } from "~/components/RightPanelTabs";
-import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
+import { WorkspacePageTitle } from "~/components/WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { PanelLayoutControls } from "~/components/chat/PanelLayoutControls";
 import { Button } from "~/components/ui/button";
-import { Separator } from "~/components/ui/separator";
 import {
   Empty,
   EmptyContent,
@@ -679,8 +678,8 @@ export function IssuesPage() {
         const presentation = issueTrackerPresentation(group.tracker.tracker);
         const showScope = new Set(group.rows.map((row) => row.scope.toLowerCase())).size > 1;
         return (
-          <section key={issueTrackerKey(group.tracker)} className="flex flex-col gap-1">
-            <h2 className="flex min-w-0 items-center gap-1.5 whitespace-nowrap px-3 text-xs font-medium text-muted-foreground">
+          <section key={issueTrackerKey(group.tracker)} className="flex flex-col">
+            <h2 className="flex min-w-0 items-center gap-1.5 whitespace-nowrap px-3 pb-1.5 text-xs font-medium text-muted-foreground">
               <presentation.Icon aria-hidden className="size-3.5 shrink-0" />
               <span className="shrink-0">{presentation.providerName}</span>
               <span className="min-w-0 truncate font-normal">
@@ -721,22 +720,20 @@ export function IssuesPage() {
                 )}
               </p>
             ) : null}
-            {group.rows.map((row, index) => {
+            {group.rows.map((row) => {
               return (
-                <Fragment key={`${row.environmentId}:${issueEntryKey(row)}`}>
-                  {index > 0 ? <Separator /> : null}
-                  <IssueRow
-                    entry={row}
-                    selected={row === panelListEntry}
-                    showScope={showScope}
-                    showTracker={showTracker}
-                    {...(capableEnvironments.length > 1 && environmentLabels.has(row.environmentId)
-                      ? { environmentLabel: environmentLabels.get(row.environmentId) }
-                      : {})}
-                    onSelect={selectEntry}
-                    onIntent={prefetchEntry}
-                  />
-                </Fragment>
+                <IssueRow
+                  key={`${row.environmentId}:${issueEntryKey(row)}`}
+                  entry={row}
+                  selected={row === panelListEntry}
+                  showScope={showScope}
+                  showTracker={showTracker}
+                  {...(capableEnvironments.length > 1 && environmentLabels.has(row.environmentId)
+                    ? { environmentLabel: environmentLabels.get(row.environmentId) }
+                    : {})}
+                  onSelect={selectEntry}
+                  onIntent={prefetchEntry}
+                />
               );
             })}
             {group.more.map((environmentId) => {
@@ -783,13 +780,9 @@ export function IssuesPage() {
             reserveNativeControls={!rightPanelState.isOpen}
             className="relative bg-background"
           >
-            <WorkspaceBreadcrumb ariaLabel={gt`Issues breadcrumb`}>
-              <WorkspaceBreadcrumbItem current>
-                <h1 className="truncate">
-                  <T context="page title, list of issues">Issues</T>
-                </h1>
-              </WorkspaceBreadcrumbItem>
-            </WorkspaceBreadcrumb>
+            <WorkspacePageTitle icon={<IssueGlyph.issue />}>
+              <T context="page title, list of issues">Issues</T>
+            </WorkspacePageTitle>
             <div className="min-w-0 flex-1" />
             <div
               className="flex items-center gap-1 [-webkit-app-region:no-drag]"
@@ -816,7 +809,7 @@ export function IssuesPage() {
           </WorkspacePageHeader>
 
           <div className="topbar-scroll-fade scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto">
-            <WorkspacePageContainer width="expanded" className="min-h-full gap-4">
+            <WorkspacePageContainer width="expanded" className="min-h-full gap-5 pt-3">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="min-w-0 basis-full @lg/issue-list:min-w-48 @lg/issue-list:basis-0 @lg/issue-list:flex-1">
                   <PullRequestSearchInput
@@ -1032,7 +1025,9 @@ function FilterMenu<Value extends string>({
     <Menu>
       <MenuTrigger aria-label={`${label}: ${current.label}`} render={<Button variant="outline" />}>
         <PullRequestFilterOptionIcon option={current} />
-        <span className="truncate">{current.label}</span>
+        <span className="truncate @max-md/issue-list:sr-only @max-md/pr-list:sr-only">
+          {current.label}
+        </span>
       </MenuTrigger>
       <MenuPopup align="start">
         <MenuRadioGroup value={value} onValueChange={(next) => onChange(next as Value)}>
