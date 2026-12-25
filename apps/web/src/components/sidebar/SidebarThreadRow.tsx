@@ -993,7 +993,11 @@ function ThreadRenameInput(props: {
       dir="auto"
       aria-label={gt`Thread title`}
       onChange={(event) => props.onTitleChange(event.target.value)}
-      onFocus={(event) => event.currentTarget.select()}
+      onFocus={({ currentTarget: input }) => {
+        input.select();
+        // Focus puts the caret at the end, which scrolls the start of a long title out of view.
+        input.scrollLeft = 0;
+      }}
       onKeyDown={handleKeyDown}
       onBlur={() => {
         if (!settledRef.current) props.onCommit();
@@ -1001,7 +1005,7 @@ function ThreadRenameInput(props: {
       onClick={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
       className={cn(
-        "min-w-0 flex-1 rounded-sm bg-card px-1 text-sm font-medium text-card-foreground outline-none ring-1 ring-inset ring-input focus:ring-foreground",
+        "-ms-1.5 min-w-0 flex-1 rounded-md bg-card px-1.5 text-sm font-medium text-card-foreground outline-none ring-1 ring-inset ring-input focus:ring-foreground",
         props.className,
       )}
     />

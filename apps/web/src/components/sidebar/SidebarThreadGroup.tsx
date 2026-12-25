@@ -439,7 +439,7 @@ export function SidebarThreadGroup(props: {
           )}
         />
         {props.environment ? (
-          <span className="flex max-w-[45%] min-w-0 items-center gap-1 text-xs font-normal text-secondary-label">
+          <span className="flex max-w-[45%] min-w-3.5 shrink-9999 items-center gap-1 overflow-hidden text-xs font-normal text-secondary-label">
             <EnvironmentMachineIcon
               aria-hidden
               kind={props.environment.kind}
