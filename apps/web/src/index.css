@@ -710,30 +710,6 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   mask-image: radial-gradient(circle at 21px 21px, transparent 6px, black 6.5px);
 }
 
-/* The user's bubble is the page's opposite, so everything inside it takes the opposite tones. */
-@utility message-ink {
-  --message-muted: color-mix(in srgb, var(--message-foreground) 68%, var(--message-surface));
-  --message-wash: color-mix(in srgb, var(--message-foreground) 12%, transparent);
-  color-scheme: dark;
-  --foreground: var(--message-foreground);
-  --contrast-foreground: var(--message-foreground);
-  --muted-foreground: var(--message-muted);
-  --contrast-muted-foreground: var(--message-muted);
-  --contrast-secondary-label: var(--message-muted);
-  --contrast-icon-muted: var(--message-muted);
-  --contrast-border: color-mix(in srgb, var(--message-foreground) 20%, transparent);
-  --contrast-ring: var(--message-foreground);
-  --contrast-accent: var(--message-wash);
-  --contrast-accent-foreground: var(--message-foreground);
-  --muted: var(--message-wash);
-  --secondary: var(--message-wash);
-  --contrast-secondary-foreground: var(--message-foreground);
-  --primary: var(--message-foreground);
-  @variant dark {
-    color-scheme: light;
-  }
-}
-
 /* Stage-channel art needs a mask and pseudo-element gradient, so keep the
    behavior composable without tying it to the global components layer. */
 @utility sidebar-stage-backdrop {
@@ -1367,9 +1343,9 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --placeholder: var(--muted-foreground);
   --secondary-label: var(--muted-foreground);
   --icon-muted: var(--muted-foreground);
-  /* Ink: what you said is the strongest thing in the conversation. */
-  --message-surface: #0d0d0d;
-  --message-foreground: #fcfcfc;
+  /* The sidebar's tray gray, so a user turn is a step off the page and not a black block. */
+  --message-surface: #ededed;
+  --message-foreground: var(--foreground);
   --message-action: var(--primary);
   --message-action-foreground: var(--primary-foreground);
   --message-action-hover: color-mix(in srgb, var(--primary) 90%, var(--background));
@@ -1448,8 +1424,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     --muted-foreground: #a6a6a6;
     --accent: --alpha(#fcfcfc / 7%);
     --accent-foreground: #f2f2f2;
-    --message-surface: #ededed;
-    --message-foreground: #0d0d0d;
+    --message-surface: #2a2a2a;
     --error: color-mix(in srgb, var(--color-red-500) 90%, var(--color-white));
     --error-foreground: var(--color-red-400);
     --tool-error-icon: #fca5a5;
