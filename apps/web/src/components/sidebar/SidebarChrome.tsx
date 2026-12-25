@@ -215,10 +215,12 @@ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
 function SidebarUtilityItem({
   icon,
   label,
+  active = false,
   onClick,
 }: {
   icon: ReactNode;
   label: string;
+  active?: boolean;
   onClick: () => void;
 }) {
   return (
@@ -226,7 +228,13 @@ function SidebarUtilityItem({
     <SidebarMenuItem className="min-w-0 *:max-w-full">
       <SharedTooltipTrigger
         render={
-          <SidebarMenuButton aria-label={label} onClick={onClick} size="icon">
+          <SidebarMenuButton
+            aria-label={label}
+            aria-current={active ? "page" : undefined}
+            isActive={active}
+            onClick={onClick}
+            size="icon"
+          >
             {icon}
           </SidebarMenuButton>
         }
@@ -241,9 +249,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const navigateToMainApp = useNavigateToMainApp();
   const gt = useGT();
   const { isMobile, setOpenMobile } = useSidebarMobile();
-  const isOnUtilityPage = useLocation({
-    select: (location) => isSidebarUtilityPage(location.pathname),
-  });
+  const pathname = useLocation({ select: (location) => location.pathname });
   const hasMcpFailures = useAtomValue(hasMcpFailuresAtom);
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
@@ -284,8 +290,47 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   return (
     // Keep room for undo and updates at the minimum sidebar width.
     <SidebarMenu className="flex-row items-center @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6">
-      {isOnUtilityPage ? (
-        <SidebarMenuItem className="min-w-0 flex-1">
+      <SidebarUtilityItem
+        icon={
+          <>
+            <SettingsIcon />
+            {hasMcpFailures ? (
+              <span
+                aria-hidden
+                className="absolute right-1 top-1 size-2 rounded-full bg-warning ring-2 ring-sidebar"
+              />
+            ) : null}
+          </>
+        }
+        label={gt`Settings`}
+        onClick={handleSettingsClick}
+      />
+      {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
+        <SidebarUtilityItem
+          icon={<PullRequestGlyph.pullRequest />}
+          label={gt`Pull requests`}
+          active={/^\/pull-requests\/?$/.test(pathname)}
+          onClick={handlePullRequestsClick}
+        />
+      ) : null}
+      {issuesSupported && !hiddenEntries.includes("issues") ? (
+        <SidebarUtilityItem
+          icon={<IssueGlyph.issue />}
+          label={gt({ context: "sidebar link to the list of issues" })`Issues`}
+          active={/^\/issues\/?$/.test(pathname)}
+          onClick={handleIssuesClick}
+        />
+      ) : null}
+      {!hiddenEntries.includes("usage") ? (
+        <SidebarUtilityItem
+          icon={<ChartNoAxesColumnIcon />}
+          label={gt`Usage`}
+          onClick={handleUsageClick}
+        />
+      ) : null}
+      {/* Last, so the page icons keep their places when it appears. */}
+      {isSidebarUtilityPage(pathname) ? (
+        <SidebarMenuItem className="min-w-0">
           <SidebarMenuButton onClick={handleBackClick}>
             <ArrowLeftIcon />
             <span>
@@ -293,46 +338,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             </span>
           </SidebarMenuButton>
         </SidebarMenuItem>
-      ) : (
-        <>
-          <SidebarUtilityItem
-            icon={
-              <>
-                <SettingsIcon />
-                {hasMcpFailures ? (
-                  <span
-                    aria-hidden
-                    className="absolute right-1 top-1 size-2 rounded-full bg-warning ring-2 ring-sidebar"
-                  />
-                ) : null}
-              </>
-            }
-            label={gt`Settings`}
-            onClick={handleSettingsClick}
-          />
-          {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
-            <SidebarUtilityItem
-              icon={<PullRequestGlyph.pullRequest />}
-              label={gt`Pull requests`}
-              onClick={handlePullRequestsClick}
-            />
-          ) : null}
-          {issuesSupported && !hiddenEntries.includes("issues") ? (
-            <SidebarUtilityItem
-              icon={<IssueGlyph.issue />}
-              label={gt({ context: "sidebar link to the list of issues" })`Issues`}
-              onClick={handleIssuesClick}
-            />
-          ) : null}
-          {!hiddenEntries.includes("usage") ? (
-            <SidebarUtilityItem
-              icon={<ChartNoAxesColumnIcon />}
-              label={gt`Usage`}
-              onClick={handleUsageClick}
-            />
-          ) : null}
-        </>
-      )}
+      ) : null}
       <SidebarThreadUndoNotice />
       <SidebarHostPressureWarning />
       <SidebarUpdatePill />
