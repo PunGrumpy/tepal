@@ -16,18 +16,13 @@ import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/base
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { TaskFolder } from "@t3tools/contracts/workspaceFolders";
 import { useAtomValue } from "@effect/atom-react";
-import {
-  ChevronDownIcon,
-  ChevronRightIcon,
-  FolderGitIcon,
-  PinOffIcon,
-  PlusIcon,
-} from "lucide-react";
-import { useMessages, msg, T, useGT } from "gt-react";
+import { ChevronDownIcon, ChevronUpIcon, FolderGitIcon, PinOffIcon, PlusIcon } from "lucide-react";
+import { useMessages, msg, part, plural, T, useGT } from "gt-react";
 import { memo, useState } from "react";
 
+import { openRepositoryChanges } from "~/diffPanelStore";
+import { useRightPanelStore } from "~/rightPanelStore";
 import { textDirection } from "~/textDirection";
-import { cn } from "~/lib/utils";
 import { useQuietThreadProjection } from "~/state/entities";
 import { filesystemEnvironment, useFilesystemReadAccess } from "~/state/filesystem";
 import { useEnvironmentQuery } from "~/state/query";
@@ -40,11 +35,15 @@ import { Menu, MenuItem, MenuItemLabel, MenuPopup, MenuTrigger } from "../ui/men
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { useDiffTotalFormat } from "./DiffStatLabel";
+import { Spinner } from "../ui/spinner";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
+import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import {
   THREAD_DETAILS_PANEL_CHEVRON_CLASS,
   THREAD_DETAILS_PANEL_ICON_CLASS,
   THREAD_DETAILS_PANEL_LABEL_CLASS,
+  THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS,
+  THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS,
 } from "./threadDetailsPanelStyles";
 
 interface ThreadRepositorySectionsProps {
@@ -62,8 +61,6 @@ interface ThreadRepositorySectionsProps {
   /** False when the thread reaches no tracked repository: it lists only what it changed. */
   reachesTracked: boolean;
   onTaskFolderChange: () => void;
-  /** Says so when no repository is listed, instead of leaving the section blank. */
-  explainsEmpty: boolean;
   showActions: boolean;
 }
 
@@ -91,7 +88,6 @@ const RepositorySection = memo(function RepositorySection(props: {
   const summary = repositorySectionSummary(status.data);
   const expandable = props.showActions || props.removable;
   const expanded = props.expanded && expandable;
-  const Chevron = expanded ? ChevronDownIcon : ChevronRightIcon;
   const bodyId = `thread-repository-${props.sectionKey}`;
   const gt = useGT();
   const formatDiffTotal = useDiffTotalFormat();
@@ -102,6 +98,17 @@ const RepositorySection = memo(function RepositorySection(props: {
         ? gt`Not a Git repository`
         : (summary.branch ?? gt`Detached HEAD`);
   const detailDir = summary?.isRepository && summary.branch !== null ? "ltr" : "auto";
+  const opensChanges = summary?.isRepository !== false;
+  const hasLineTotals = summary !== null && summary.insertions + summary.deletions > 0;
+  const openChanges = () => {
+    // A repository the thread already committed has nothing uncommitted to show.
+    openRepositoryChanges(
+      props.threadRef,
+      props.sectionKey,
+      summary !== null && summary.changedFiles > 0 ? "unstaged" : "branch",
+    );
+    useRightPanelStore.getState().open(props.threadRef, "diff");
+  };
 
   return (
     <div
@@ -110,83 +117,123 @@ const RepositorySection = memo(function RepositorySection(props: {
       data-thread-details-repository-overflow={props.overflow || undefined}
       className="flex flex-col"
     >
-      <SharedTooltipTrigger
-        side="left"
-        // Rows sit 8px inside the card; clear its edge instead of overlapping it.
-        sideOffset={16}
-        render={
-          <ThreadDetailsControl
-            size="sm"
-            variant="ghost"
-            part="row"
-            {...(expandable
-              ? {
-                  "aria-expanded": expanded,
-                  "aria-controls": expanded ? bodyId : undefined,
-                  onClick: () => props.onToggle(props.sectionKey),
-                }
-              : {
-                  role: "group",
-                  "aria-label": detail
-                    ? gt`${{ label: props.name }}: ${{ value: detail }}`
-                    : props.name,
-                  className: "cursor-default [&:active:not([aria-haspopup])]:scale-100",
-                  render: <div tabIndex={0} />,
-                })}
-          />
-        }
-        label={
-          <div className="flex flex-col gap-0.5">
-            <span dir={textDirection(props.name)} className="font-medium">
+      <div className={THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS}>
+        <SharedTooltipTrigger
+          side="left"
+          // Rows sit 8px inside the card; clear its edge instead of overlapping it.
+          sideOffset={16}
+          render={
+            <ThreadDetailsControl
+              size="sm"
+              variant="ghost"
+              part={expandable ? "primary" : "row"}
+              {...(opensChanges
+                ? { onClick: openChanges }
+                : {
+                    role: "group",
+                    "aria-label": gt`${{ label: props.name }}: ${{ value: detail }}`,
+                    className: "cursor-default [&:active:not([aria-haspopup])]:scale-100",
+                    render: <div tabIndex={0} />,
+                  })}
+            />
+          }
+          label={
+            <div className="flex flex-col gap-0.5">
+              <span dir={textDirection(props.name)} className="font-medium">
+                {props.name}
+              </span>
+              {detail ? (
+                <span dir={detailDir} className="text-muted-foreground">
+                  {detail}
+                </span>
+              ) : null}
+            </div>
+          }
+        >
+          <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
+            <span dir={textDirection(props.name)} className="min-w-0 truncate">
               {props.name}
             </span>
-            {detail ? (
-              <span dir={detailDir} className="text-muted-foreground">
+            {/* The default branch is the expected one, so only another branch takes up the row. */}
+            {detail && !(summary?.isRepository && status.data?.isDefaultRef) ? (
+              <span
+                dir={detailDir}
+                className="min-w-14 flex-1 truncate font-normal text-muted-foreground"
+              >
                 {detail}
               </span>
             ) : null}
-          </div>
-        }
-      >
-        <Chevron
-          className={cn(THREAD_DETAILS_PANEL_CHEVRON_CLASS, !expandable && "invisible")}
-          aria-hidden
-        />
-        <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
-          <span dir={textDirection(props.name)} className="min-w-0 max-w-2/3 truncate">
-            {props.name}
-          </span>
-          <span
-            dir={detailDir}
-            className="min-w-0 flex-1 truncate font-normal text-muted-foreground"
-          >
-            {detail}
-          </span>
-          {summary?.isRepository ? (
-            <span className="ml-auto flex shrink-0 items-baseline gap-2 ps-2 font-mono tabular-nums">
-              {summary.pullRequest ? (
-                <span className="font-sans font-normal text-muted-foreground">
-                  #{summary.pullRequest.number}
-                </span>
-              ) : null}
-              {summary.changedFiles > 0 ? (
-                <span
-                  role="group"
-                  aria-label={gt`${{ additions: summary.insertions }} additions, ${{ deletions: summary.deletions }} deletions`}
-                  className="flex items-baseline gap-2"
-                >
-                  <span aria-hidden="true" className="text-diff-addition-foreground">
-                    +{formatDiffTotal(summary.insertions)}
+            {summary?.isRepository ? (
+              <span className="ml-auto flex shrink-0 items-baseline gap-2 ps-2 font-mono tabular-nums">
+                {summary.pullRequest ? (
+                  <span className="font-sans font-normal text-muted-foreground">
+                    #{summary.pullRequest.number}
                   </span>
-                  <span aria-hidden="true" className="text-diff-deletion-foreground">
-                    -{formatDiffTotal(summary.deletions)}
+                ) : null}
+                {hasLineTotals ? (
+                  <span
+                    role="group"
+                    aria-label={gt`${{ additions: summary.insertions }} additions, ${{ deletions: summary.deletions }} deletions`}
+                    className="flex items-baseline gap-2"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={
+                        summary.insertions
+                          ? "text-diff-addition-foreground"
+                          : "text-muted-foreground"
+                      }
+                    >
+                      +{formatDiffTotal(summary.insertions)}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={
+                        summary.deletions
+                          ? "text-diff-deletion-foreground"
+                          : "text-muted-foreground"
+                      }
+                    >
+                      -{formatDiffTotal(summary.deletions)}
+                    </span>
                   </span>
-                </span>
-              ) : null}
-            </span>
-          ) : null}
-        </span>
-      </SharedTooltipTrigger>
+                ) : summary.changedFiles > 0 ? (
+                  // Git counts no lines in a binary, renamed or empty file.
+                  <span className="font-sans font-normal text-muted-foreground">
+                    {gt`${plural(
+                      { count: summary.changedFiles },
+                      {
+                        one: part`${{ count: summary.changedFiles }} file`,
+                        other: part`${{ count: summary.changedFiles }} files`,
+                      },
+                    )}`}
+                  </span>
+                ) : null}
+              </span>
+            ) : null}
+          </span>
+        </SharedTooltipTrigger>
+        {expandable ? (
+          <>
+            <span aria-hidden="true" className={THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS} />
+            <ThreadDetailsControl
+              size="sm"
+              variant="ghost"
+              part="secondary"
+              aria-label={gt`Git actions for ${{ name: props.name }}`}
+              aria-expanded={expanded}
+              aria-controls={expanded ? bodyId : undefined}
+              onClick={() => props.onToggle(props.sectionKey)}
+            >
+              {expanded ? (
+                <ChevronUpIcon className={THREAD_DETAILS_PANEL_CHEVRON_CLASS} aria-hidden />
+              ) : (
+                <ChevronDownIcon className={THREAD_DETAILS_PANEL_CHEVRON_CLASS} aria-hidden />
+              )}
+            </ThreadDetailsControl>
+          </>
+        ) : null}
+      </div>
       {expanded ? (
         <div id={bodyId} className="flex flex-col ps-4">
           {props.showActions ? (
@@ -351,69 +398,98 @@ export function ThreadRepositorySections(props: ThreadRepositorySectionsProps) {
     />
   );
 
+  const listed = sections.visible.length > 0;
+  // Until the thread loads, its changed repositories are unknown, not absent.
+  if (!listed && (!props.reachesTracked || (props.isServerThread && structure === null)))
+    return null;
+  const canAdd =
+    props.reachesTracked &&
+    canReadFiles &&
+    (taskFolder === null || (props.isServerThread && canAddWorktree));
+  const addLabel =
+    addingName === null
+      ? gt`Other repositories...`
+      : gt`Adding a worktree of ${{ name: addingName }}...`;
+
   return (
-    <>
-      {sections.visible.length === 0 && props.explainsEmpty && props.reachesTracked ? (
-        <p className="px-2.5 py-2 text-xs/5 text-muted-foreground">
-          {taskFolder === null
-            ? gt`Repositories appear here once this thread changes them.`
-            : gt`This thread has no repository worktrees yet.`}
-        </p>
-      ) : null}
-      {sections.visible.map(renderSection)}
-      {sections.hidden.length > 0 ||
-      (showAll && sections.visible.length > THREAD_REPOSITORY_SECTIONS_VISIBLE) ? (
-        <ThreadDetailsControl
-          size="sm"
-          variant="ghost"
-          part="row"
-          tone="muted"
-          aria-expanded={showAll}
-          onClick={() => setShowAll((current) => !current)}
-        >
-          <span className={cn("ms-6.5", THREAD_DETAILS_PANEL_LABEL_CLASS)}>
-            {showAll ? gt`Show fewer` : gt`Show ${{ count: sections.hidden.length }} more`}
-          </span>
-        </ThreadDetailsControl>
-      ) : null}
-      {props.reachesTracked &&
-      canReadFiles &&
-      (taskFolder === null || (props.isServerThread && canAddWorktree)) ? (
-        <Menu open={isPickerOpen} onOpenChange={setIsPickerOpen}>
-          <MenuTrigger
-            render={<ThreadDetailsControl size="sm" variant="ghost" part="row" tone="muted" />}
-            disabled={addingName !== null}
-          >
-            <PlusIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
-            <span className={THREAD_DETAILS_PANEL_LABEL_CLASS}>
-              {addingName === null
-                ? gt`Other repositories...`
-                : gt`Adding a worktree of ${{ name: addingName }}...`}
-            </span>
-          </MenuTrigger>
-          <MenuPopup align="start">
-            {isPickerOpen ? (
-              <OtherRepositoryItems
-                environmentId={props.environmentId}
-                projectId={props.projectId}
-                threadCwd={props.threadCwd}
-                taskFolder={taskFolder}
-                sections={sections}
-                onPick={(repository) => {
-                  if (taskFolder !== null) {
-                    void addWorktree(repository);
-                    return;
+    <ThreadDetailsSection
+      headingId="thread-details-repositories-heading"
+      title={gt`Repositories`}
+      actions={
+        canAdd ? (
+          <Menu open={isPickerOpen} onOpenChange={setIsPickerOpen}>
+            <SharedTooltipTrigger
+              render={
+                <MenuTrigger
+                  render={
+                    <ThreadDetailsControl
+                      size="icon-xs"
+                      variant="ghost"
+                      part="icon"
+                      aria-label={addLabel}
+                    />
                   }
-                  pin(threadRef, repository);
-                  // Pins beyond the visible few would land folded away, out of sight.
-                  if (pinned.length >= THREAD_REPOSITORY_SECTIONS_VISIBLE) setShowAll(true);
-                  setExpandedKey(repository.repositoryPath);
-                }}
-              />
-            ) : null}
-          </MenuPopup>
-        </Menu>
-      ) : null}
-    </>
+                  disabled={addingName !== null}
+                />
+              }
+              label={addLabel}
+            >
+              {addingName === null ? (
+                <PlusIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
+              ) : (
+                <Spinner size="xs" />
+              )}
+            </SharedTooltipTrigger>
+            <MenuPopup align="end">
+              {isPickerOpen ? (
+                <OtherRepositoryItems
+                  environmentId={props.environmentId}
+                  projectId={props.projectId}
+                  threadCwd={props.threadCwd}
+                  taskFolder={taskFolder}
+                  sections={sections}
+                  onPick={(repository) => {
+                    if (taskFolder !== null) {
+                      void addWorktree(repository);
+                      return;
+                    }
+                    pin(threadRef, repository);
+                    // Pins beyond the visible few would land folded away, out of sight.
+                    if (pinned.length >= THREAD_REPOSITORY_SECTIONS_VISIBLE) setShowAll(true);
+                    setExpandedKey(repository.repositoryPath);
+                  }}
+                />
+              ) : null}
+            </MenuPopup>
+          </Menu>
+        ) : null
+      }
+    >
+      <div className="flex flex-col">
+        {listed ? null : (
+          <p className="px-2.5 pb-1 text-xs/5 text-muted-foreground">
+            {taskFolder === null
+              ? gt`Repositories appear here once this thread changes them.`
+              : gt`This thread has no repository worktrees yet.`}
+          </p>
+        )}
+        {sections.visible.map(renderSection)}
+        {sections.hidden.length > 0 ||
+        (showAll && sections.visible.length > THREAD_REPOSITORY_SECTIONS_VISIBLE) ? (
+          <ThreadDetailsControl
+            size="sm"
+            variant="ghost"
+            part="row"
+            tone="muted"
+            aria-expanded={showAll}
+            onClick={() => setShowAll((current) => !current)}
+          >
+            <span className={THREAD_DETAILS_PANEL_LABEL_CLASS}>
+              {showAll ? gt`Show fewer` : gt`Show ${{ count: sections.hidden.length }} more`}
+            </span>
+          </ThreadDetailsControl>
+        ) : null}
+      </div>
+    </ThreadDetailsSection>
   );
 }

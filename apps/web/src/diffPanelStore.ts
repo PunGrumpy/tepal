@@ -261,6 +261,21 @@ export const useDiffPanelStore = create<DiffPanelStoreState>()(
   ),
 );
 
+/** Points the diff at one repository; null is the thread's folder. Without a scope, keeps the last. */
+export function openRepositoryChanges(
+  ref: ScopedThreadRef,
+  repositoryPath: string | null,
+  scope?: "branch" | "unstaged",
+) {
+  const store = useDiffPanelStore.getState();
+  if (selectThreadGitRepositoryPath(store, ref) !== repositoryPath) {
+    store.selectGitRepository(ref, repositoryPath);
+    // A base ref of the repository being left means nothing in the next one.
+    store.selectBranchBaseRef(ref, null);
+  }
+  if (scope !== undefined) store.selectGitScope(ref, scope);
+}
+
 interface DiffPanelSessionStoreState {
   collapsedFileKeysByScopeKey: Record<string, ReadonlySet<string>>;
   // Every file present at a fold change; a file outside it starts folded as the default says.

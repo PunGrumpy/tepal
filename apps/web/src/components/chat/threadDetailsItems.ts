@@ -97,7 +97,7 @@ export const THREAD_DETAILS_BLOCKS = [
   { id: "scripts", group: "workspace", label: msg("Project scripts") },
   { id: "branch", group: "versionControl", label: msg("Branch and pull request") },
   { id: "git", group: "versionControl", label: msg("Git actions") },
-  { id: "repositories", group: "versionControl", label: msg("Repositories") },
+  { id: "repositories", group: null, label: msg("Repositories") },
   {
     id: "servers",
     group: null,

@@ -315,7 +315,6 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
               taskFolder={taskFolder}
               reachesTracked={props.worktreePath === null ? tracksFolders : taskFolder !== null}
               onTaskFolderChange={taskFolderQuery.refresh}
-              explainsEmpty={!folderIsRepo}
               showActions={visible.gitActions}
             />
           ) : null,
