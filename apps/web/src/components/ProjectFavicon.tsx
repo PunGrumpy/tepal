@@ -13,7 +13,7 @@ import { projectFaviconCache } from "../assets/projectFaviconCache";
 import { projectFaviconUrlAtom, refreshProjectFaviconUrl } from "../state/assets";
 import { deriveProjectIdentity } from "../projectIdentity";
 import { projectIconColorClassName } from "../projectIconColors";
-import { ProjectMonogram } from "./ProjectMonogram";
+import { firstGrapheme, ProjectMonogram } from "./ProjectMonogram";
 import { observeIntersection } from "~/lib/observeIntersection";
 import { cn } from "~/lib/utils";
 
@@ -282,9 +282,8 @@ function ProjectFaviconFallback({
     const identity = deriveProjectIdentity(projectName);
     return (
       <ProjectMonogram
-        text={identity.monogram}
+        text={firstGrapheme(identity.monogram)}
         color={identity.color}
-        shape={identity.shape}
         className={className}
       />
     );

@@ -8,7 +8,6 @@ export const PROJECT_ICON_COLORS: ReadonlyArray<{
   readonly swatchClassName: string;
   /** Dark enough for white initials. */
   readonly tileClassName: string;
-  readonly shapeClassName: string;
   readonly tintClassName: string;
 }> = [
   {
@@ -17,7 +16,6 @@ export const PROJECT_ICON_COLORS: ReadonlyArray<{
     className: "text-gray-600 dark:text-gray-400",
     swatchClassName: "bg-gray-500",
     tileClassName: "bg-gray-500",
-    shapeClassName: "fill-gray-500 stroke-gray-500",
     tintClassName: "before:bg-gray-500/8 dark:before:bg-gray-400/10",
   },
   {
@@ -26,7 +24,6 @@ export const PROJECT_ICON_COLORS: ReadonlyArray<{
     className: "text-red-600 dark:text-red-400",
     swatchClassName: "bg-red-500",
     tileClassName: "bg-red-500",
-    shapeClassName: "fill-red-500 stroke-red-500",
     tintClassName: "before:bg-red-500/8 dark:before:bg-red-400/10",
   },
   {
@@ -35,7 +32,6 @@ export const PROJECT_ICON_COLORS: ReadonlyArray<{
     className: "text-orange-600 dark:text-orange-400",
     swatchClassName: "bg-orange-500",
     tileClassName: "bg-orange-600",
-    shapeClassName: "fill-orange-600 stroke-orange-600",
     tintClassName: "before:bg-orange-500/8 dark:before:bg-orange-400/10",
   },
   {
@@ -44,7 +40,6 @@ export const PROJECT_ICON_COLORS: ReadonlyArray<{
     className: "text-amber-600 dark:text-amber-400",
     swatchClassName: "bg-amber-500",
     tileClassName: "bg-amber-600",
-    shapeClassName: "fill-amber-600 stroke-amber-600",
     tintClassName: "before:bg-amber-500/8 dark:before:bg-amber-400/10",
   },
   {
@@ -53,7 +48,6 @@ export const PROJECT_ICON_COLORS: ReadonlyArray<{
     className: "text-yellow-600 dark:text-yellow-400",
     swatchClassName: "bg-yellow-500",
     tileClassName: "bg-yellow-600",
-    shapeClassName: "fill-yellow-600 stroke-yellow-600",
     tintClassName: "before:bg-yellow-500/8 dark:before:bg-yellow-400/10",
   },
   {
@@ -62,7 +56,6 @@ export const PROJECT_ICON_COLORS: ReadonlyArray<{
     className: "text-lime-600 dark:text-lime-400",
     swatchClassName: "bg-lime-500",
     tileClassName: "bg-lime-600",
-    shapeClassName: "fill-lime-600 stroke-lime-600",
     tintClassName: "before:bg-lime-500/8 dark:before:bg-lime-400/10",
   },
   {
@@ -71,7 +64,6 @@ export const PROJECT_ICON_COLORS: ReadonlyArray<{
     className: "text-green-600 dark:text-green-400",
     swatchClassName: "bg-green-500",
     tileClassName: "bg-green-600",
-    shapeClassName: "fill-green-600 stroke-green-600",
     tintClassName: "before:bg-green-500/8 dark:before:bg-green-400/10",
   },
   {
@@ -80,7 +72,6 @@ export const PROJECT_ICON_COLORS: ReadonlyArray<{
     className: "text-emerald-600 dark:text-emerald-400",
     swatchClassName: "bg-emerald-500",
     tileClassName: "bg-emerald-600",
-    shapeClassName: "fill-emerald-600 stroke-emerald-600",
     tintClassName: "before:bg-emerald-500/8 dark:before:bg-emerald-400/10",
   },
   {
@@ -89,7 +80,6 @@ export const PROJECT_ICON_COLORS: ReadonlyArray<{
     className: "text-teal-600 dark:text-teal-400",
     swatchClassName: "bg-teal-500",
     tileClassName: "bg-teal-600",
-    shapeClassName: "fill-teal-600 stroke-teal-600",
     tintClassName: "before:bg-teal-500/8 dark:before:bg-teal-400/10",
   },
   {
@@ -98,7 +88,6 @@ export const PROJECT_ICON_COLORS: ReadonlyArray<{
     className: "text-cyan-600 dark:text-cyan-400",
     swatchClassName: "bg-cyan-500",
     tileClassName: "bg-cyan-600",
-    shapeClassName: "fill-cyan-600 stroke-cyan-600",
     tintClassName: "before:bg-cyan-500/8 dark:before:bg-cyan-400/10",
   },
   {
@@ -107,7 +96,6 @@ export const PROJECT_ICON_COLORS: ReadonlyArray<{
     className: "text-sky-600 dark:text-sky-400",
     swatchClassName: "bg-sky-500",
     tileClassName: "bg-sky-600",
-    shapeClassName: "fill-sky-600 stroke-sky-600",
     tintClassName: "before:bg-sky-500/8 dark:before:bg-sky-400/10",
   },
   {
@@ -116,7 +104,6 @@ export const PROJECT_ICON_COLORS: ReadonlyArray<{
     className: "text-blue-600 dark:text-blue-400",
     swatchClassName: "bg-blue-500",
     tileClassName: "bg-blue-500",
-    shapeClassName: "fill-blue-500 stroke-blue-500",
     tintClassName: "before:bg-blue-500/8 dark:before:bg-blue-400/10",
   },
   {
@@ -125,7 +112,6 @@ export const PROJECT_ICON_COLORS: ReadonlyArray<{
     className: "text-indigo-600 dark:text-indigo-400",
     swatchClassName: "bg-indigo-500",
     tileClassName: "bg-indigo-500",
-    shapeClassName: "fill-indigo-500 stroke-indigo-500",
     tintClassName: "before:bg-indigo-500/8 dark:before:bg-indigo-400/10",
   },
   {
@@ -134,7 +120,6 @@ export const PROJECT_ICON_COLORS: ReadonlyArray<{
     className: "text-violet-600 dark:text-violet-400",
     swatchClassName: "bg-violet-500",
     tileClassName: "bg-violet-500",
-    shapeClassName: "fill-violet-500 stroke-violet-500",
     tintClassName: "before:bg-violet-500/8 dark:before:bg-violet-400/10",
   },
   {
@@ -143,7 +128,6 @@ export const PROJECT_ICON_COLORS: ReadonlyArray<{
     className: "text-purple-600 dark:text-purple-400",
     swatchClassName: "bg-purple-500",
     tileClassName: "bg-purple-500",
-    shapeClassName: "fill-purple-500 stroke-purple-500",
     tintClassName: "before:bg-purple-500/8 dark:before:bg-purple-400/10",
   },
   {
@@ -152,7 +136,6 @@ export const PROJECT_ICON_COLORS: ReadonlyArray<{
     className: "text-fuchsia-600 dark:text-fuchsia-400",
     swatchClassName: "bg-fuchsia-500",
     tileClassName: "bg-fuchsia-500",
-    shapeClassName: "fill-fuchsia-500 stroke-fuchsia-500",
     tintClassName: "before:bg-fuchsia-500/8 dark:before:bg-fuchsia-400/10",
   },
   {
@@ -161,7 +144,6 @@ export const PROJECT_ICON_COLORS: ReadonlyArray<{
     className: "text-pink-600 dark:text-pink-400",
     swatchClassName: "bg-pink-500",
     tileClassName: "bg-pink-500",
-    shapeClassName: "fill-pink-500 stroke-pink-500",
     tintClassName: "before:bg-pink-500/8 dark:before:bg-pink-400/10",
   },
   {
@@ -170,7 +152,6 @@ export const PROJECT_ICON_COLORS: ReadonlyArray<{
     className: "text-rose-600 dark:text-rose-400",
     swatchClassName: "bg-rose-500",
     tileClassName: "bg-rose-500",
-    shapeClassName: "fill-rose-500 stroke-rose-500",
     tintClassName: "before:bg-rose-500/8 dark:before:bg-rose-400/10",
   },
 ];
@@ -189,14 +170,6 @@ const PROJECT_ICON_TILE_CLASSES = Object.fromEntries(
 
 export function projectIconTileClassName(color: ProjectIconColor): string {
   return PROJECT_ICON_TILE_CLASSES[color];
-}
-
-const PROJECT_ICON_SHAPE_CLASSES = Object.fromEntries(
-  PROJECT_ICON_COLORS.map(({ value, shapeClassName }) => [value, shapeClassName]),
-) as Record<ProjectIconColor, string>;
-
-export function projectIconShapeClassName(color: ProjectIconColor): string {
-  return PROJECT_ICON_SHAPE_CLASSES[color];
 }
 
 const PROJECT_ICON_TINT_CLASSES = Object.fromEntries(
