@@ -703,6 +703,11 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     var(--app-scrollbar-width) 100%;
 }
 
+/* Room for the 8px status mark on the corner of a 24px project icon. */
+.thread-mark-cutout {
+  mask-image: radial-gradient(circle at 21px 21px, transparent 6px, black 6.5px);
+}
+
 /* Stage-channel art needs a mask and pseudo-element gradient, so keep the
    behavior composable without tying it to the global components layer. */
 @utility sidebar-stage-backdrop {

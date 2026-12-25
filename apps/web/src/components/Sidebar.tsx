@@ -52,7 +52,6 @@ import {
   THREAD_LIST_SETTLED_INITIAL_COUNT,
   THREAD_LIST_SETTLED_PAGE_COUNT,
 } from "@t3tools/client-runtime/state/thread-list";
-import { resolveThreadListRowStatus } from "@t3tools/client-runtime/state/thread-status";
 import { activeSortKeys, sortSettledThreads } from "@t3tools/client-runtime/state/thread-sort";
 import {
   pinnedThreadsByGroup,
@@ -2478,9 +2477,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const cardGrowth =
       activeSection === "settled" || activeSection === "snoozed"
         ? (list
-            ?.querySelector('[data-testid="sidebar-row-card"]')
+            ?.querySelector('[data-testid="sidebar-row-line"]')
             ?.closest("li")
-            ?.getBoundingClientRect().height ?? 82 * scale) -
+            ?.getBoundingClientRect().height ?? 54 * scale) -
           36 * scale
         : 0;
     const hints =
@@ -4104,9 +4103,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             ? "folder-multiline"
                             : "folder"
                           : isCard
-                            ? resolveThreadListRowStatus(thread) === "ready"
-                              ? "line"
-                              : "card"
+                            ? "line"
                             : "slim";
                       return (
                         <MemoSortableThreadRow
