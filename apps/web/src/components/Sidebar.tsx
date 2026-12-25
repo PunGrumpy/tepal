@@ -56,6 +56,7 @@ import { activeSortKeys, sortSettledThreads } from "@t3tools/client-runtime/stat
 import {
   pinnedThreadsByGroup,
   threadGroupPinTargets,
+  rowLayoutWithoutShared,
 } from "@t3tools/client-runtime/state/thread-groups";
 import {
   filterSearchableThreads,
@@ -193,7 +194,7 @@ import {
 } from "../threadRoutes";
 import type { SidebarThreadSummary } from "../types";
 import { sortSidebarNeeds, threadWaitsOnUser } from "./sidebar/SidebarThreadAsk.logic";
-import { resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
+import { resolveSidebarRowLayout, type SidebarRowItemId } from "./sidebar/sidebarRowLayout";
 import { cn } from "~/lib/utils";
 import {
   buildDraftActionMenuItems,
@@ -294,6 +295,7 @@ import {
   SidebarThreadSearchResults,
 } from "./sidebar/SidebarSearchResults";
 import {
+  SidebarProviderStack,
   SortableThreadRow,
   type SidebarProviderEntry,
   type SidebarSweepAction,
@@ -374,6 +376,12 @@ export const sidebarProviderEntriesAtom = Atom.make((get) => {
 
 // Most sidebar renders, such as each environment's reconnect, leave a row's props unchanged.
 const MemoSortableThreadRow = memo(SortableThreadRow);
+
+// A hook's result is read-only to React Compiler. Resolved in the sidebar body, the layout was
+// rebuilt on each render once the list passed it to a helper, and every row rendered again.
+function useSidebarRowLayout() {
+  return resolveSidebarRowLayout(useClientSettings((settings) => settings.sidebarRowLayout));
+}
 
 // Rows call the strategy only while dragging, so between drags one fixed strategy keeps them still.
 const IDLE_SORTING_STRATEGY = () => null;
@@ -1128,7 +1136,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   );
   const folderRowsMultiline = useClientSettings((settings) => settings.boringSidebarMultilineRows);
   const groupTintEnabled = useClientSettings((settings) => settings.sidebarThreadGroupTint);
-  const storedRowLayout = useClientSettings((settings) => settings.sidebarRowLayout);
+  const rowLayout = useSidebarRowLayout();
   const newThreadContext = useHandleNewThread();
   // Row callbacks capture only the handler; the rest of the context changes with the route.
   const { handleNewThread } = newThreadContext;
@@ -1378,7 +1386,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const stayOnRouteThread = (threadKey: string) =>
     setDepartingThreadKey((current) => (current === threadKey ? null : current));
   const showProjectEnvironments = projectGroupsSpanEnvironments(projectGroups);
-  const rowLayout = resolveSidebarRowLayout(storedRowLayout);
   const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
   const searchEnvironmentLabels =
     environmentLabelById.size > 1
@@ -4083,6 +4090,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       dragState === null || isContextDrag
                         ? undefined
                         : groupOutlines.get(dragState.activeKey);
+                    const rowHides = (id: SidebarRowItemId) =>
+                      rowLayout.hidden.some((token) => token.id === id);
+                    const groupEnvironment = (environmentId: EnvironmentId) => {
+                      const label = environmentLabelById.get(environmentId);
+                      return label === undefined
+                        ? null
+                        : { label, kind: environmentMachineById.get(environmentId) ?? "server" };
+                    };
                     const renderThreadRow = (
                       thread: EnvironmentThreadShell,
                       section: SidebarSection,
@@ -4132,7 +4147,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           groupTint={
                             groupTintEnabled ? groupIconColor(outline?.group.icon) : undefined
                           }
-                          layout={rowLayout}
+                          layout={
+                            outline
+                              ? rowLayoutWithoutShared(rowLayout, outline.differences)
+                              : rowLayout
+                          }
                           section={section}
                           navigationParent={
                             outline?.id ??
@@ -4250,6 +4269,23 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             key={outline.id}
                             outline={outline}
                             tint={groupTintEnabled ? groupIconColor(outline.group.icon) : undefined}
+                            environment={
+                              outline.differences.environment || rowHides("environment")
+                                ? null
+                                : groupEnvironment(outline.members[0]!.environmentId)
+                            }
+                            provider={
+                              outline.differences.provider || rowHides("agents") ? null : (
+                                <SidebarProviderStack
+                                  thread={outline.members[0]!}
+                                  providerEntryByInstanceId={
+                                    providerEntriesByEnvironment.get(
+                                      outline.members[0]!.environmentId,
+                                    ) ?? EMPTY_PROVIDER_ENTRIES
+                                  }
+                                />
+                              )
+                            }
                             canEdit={canOperateThreads(outline.members)}
                             canSettle={canOperateThreads(outline.members, true)}
                             canPin={

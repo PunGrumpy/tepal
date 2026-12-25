@@ -213,6 +213,60 @@ function groupDifferences<T extends GroupMember>(
   ]!;
 }
 
+/** The traits a grouped row names on web and desktop, where the provider shows without its model. */
+export interface GroupRowDifferences {
+  readonly environment: boolean;
+  readonly provider: boolean;
+  readonly project: boolean;
+}
+
+export function groupRowDifferences(members: readonly GroupMember[]): GroupRowDifferences {
+  const first = members[0]!;
+  const environment = members.some((t) => t.environmentId !== first.environmentId);
+  return {
+    environment,
+    provider:
+      environment ||
+      members.some((t) => t.modelSelection.instanceId !== first.modelSelection.instanceId),
+    project: environment || members.some((t) => t.projectId !== first.projectId),
+  };
+}
+
+const LAYOUTS_WITHOUT_SHARED = new WeakMap<SidebarRowLayout, Map<string, SidebarRowLayout>>();
+
+/**
+ * A grouped row's layout when its heading already names what every member shares. Cached, so rows
+ * re-render only when the layout or the group's differences change.
+ */
+export function rowLayoutWithoutShared(
+  layout: SidebarRowLayout,
+  { environment, provider, project }: GroupRowDifferences,
+): SidebarRowLayout {
+  const key = `${environment}:${provider}:${project}`;
+  let byKey = LAYOUTS_WITHOUT_SHARED.get(layout);
+  if (!byKey) LAYOUTS_WITHOUT_SHARED.set(layout, (byKey = new Map()));
+  let result = byKey.get(key);
+  if (!result) {
+    const shared = new Set<string>([
+      ...(environment ? [] : ["environment"]),
+      ...(provider ? [] : ["agents"]),
+      ...(project ? [] : ["projectName"]),
+    ]);
+    const lines = { top: layout.top, middle: layout.middle, bottom: layout.bottom };
+    const moved = Object.values(lines).flatMap((line) => line.filter(({ id }) => shared.has(id)));
+    const keep = (line: SidebarRowLayout["top"]) => line.filter(({ id }) => !shared.has(id));
+    result = {
+      ...layout,
+      top: keep(layout.top),
+      middle: keep(layout.middle),
+      bottom: keep(layout.bottom),
+      hidden: [...layout.hidden, ...moved],
+    };
+    byKey.set(key, result);
+  }
+  return result;
+}
+
 export interface ThreadGroupRow {
   /** The group name and member count, on the first row of the group only. */
   readonly heading: string | null;

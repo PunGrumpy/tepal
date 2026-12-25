@@ -1,6 +1,8 @@
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import {
+  groupRowDifferences,
+  type GroupRowDifferences,
   threadGroupPinnable,
   threadGroupPullRequestCount,
   threadGroups,
@@ -19,14 +21,14 @@ import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import * as Schema from "effect/Schema";
-import { useLayoutEffect, useState } from "react";
+import { type ReactNode, useLayoutEffect, useState } from "react";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useDeadlinePassed } from "../../hooks/useDeadline";
 import { observeResize } from "~/lib/observeResize";
 import { useUiStateStore } from "../../uiStateStore";
 import { pickSnoozePreset, resolveSnoozePresets, type SnoozePreset } from "../Sidebar.snooze";
 import { requestCustomSnooze } from "../customSnoozeDialogStore";
-import type { ScopedProjectRef } from "@t3tools/contracts/environment";
+import type { EnvironmentMachineKind, ScopedProjectRef } from "@t3tools/contracts/environment";
 import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import type { ProjectIconColor } from "@t3tools/contracts/project";
 import { T, useGT, useMessages } from "gt-react";
@@ -45,6 +47,7 @@ import {
 } from "lucide-react";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
+import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { ThreadGroupIcon } from "../ProjectFavicon";
 import { projectIconTintClassName } from "../../projectIconColors";
 import {
@@ -87,6 +90,8 @@ interface Outline {
   readonly active: boolean;
   readonly collapsed: boolean;
   readonly sharedWakeAt: string | null;
+  /** What the rows still show; the heading names the rest. */
+  readonly differences: GroupRowDifferences;
 }
 
 // Lower is more urgent. A status left out, like offline, leaves the heading its count.
@@ -173,6 +178,7 @@ function sidebarOutlines(
           section === "settled" && (settledGroups.get(groupId)?.length ?? 0) > members.length,
         active: activeKey !== null && keys.includes(activeKey),
         collapsed: toggled.has(collapseKey(section, groupId)) !== startsCollapsed(section),
+        differences: groupRowDifferences(members),
         sharedWakeAt:
           section === "snoozed" && members.every((t) => t.snoozedUntil === members[0]!.snoozedUntil)
             ? (members[0]!.snoozedUntil ?? null)
@@ -264,6 +270,10 @@ export function SidebarThreadGroup(props: {
   newThreadDestinations: () => readonly ThreadGroupDestination[];
   onNewThread: (projectRef: ScopedProjectRef) => void;
   tint: ProjectIconColor | undefined;
+  /** The machine every member runs on, or null when they differ or the rows hide it. */
+  environment: { label: string; kind: EnvironmentMachineKind } | null;
+  /** The provider every member uses, or null when they differ or the rows hide it. */
+  provider: ReactNode;
 }) {
   const gt = useGT();
   const { group, active, collapsed, members, id, section } = props.outline;
@@ -421,6 +431,19 @@ export function SidebarThreadGroup(props: {
         >
           {group.name}
         </SharedTooltipTrigger>
+        {props.environment ? (
+          <span className="flex max-w-[45%] min-w-0 items-center gap-1 text-xs font-normal text-secondary-label">
+            <EnvironmentMachineIcon
+              aria-hidden
+              kind={props.environment.kind}
+              className="size-3.5 shrink-0 text-icon-muted"
+            />
+            <span className="truncate" dir={textDirection(props.environment.label)}>
+              {props.environment.label}
+            </span>
+          </span>
+        ) : null}
+        {props.provider}
         {sharedWake ? (
           <span className="flex shrink-0 items-center gap-1 text-xs font-normal text-info-foreground">
             <ClockIcon className="size-3" />
