@@ -70,7 +70,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       pressed={threadPanelOpen}
       onPressedChange={threadPanelPresentation === "popover" ? undefined : onToggleThreadPanel}
       aria-label={gt`Toggle thread details panel`}
-      variant="ghost"
+      variant="floating"
       size="sm"
     >
       <SquareMenuIcon className="size-4.5" />
@@ -96,7 +96,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
 
   return (
     <div
-      className="flex h-full shrink-0 items-center gap-1 [-webkit-app-region:no-drag]"
+      className="flex h-full shrink-0 items-center gap-1.5 [-webkit-app-region:no-drag]"
       data-panel-layout-controls
     >
       {showThreadPanelControl ? threadPanelControl : null}
@@ -119,7 +119,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
             onFocus={terminalAvailable ? preloadThreadTerminalDrawer : undefined}
             onPressedChange={onToggleTerminal}
             aria-label={gt`Toggle terminal drawer`}
-            variant="ghost"
+            variant="floating"
             size="sm"
             disabled={!terminalAvailable}
           >
@@ -159,7 +159,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
             }}
             aria-label={gt`Toggle right panel`}
             data-right-panel-toggle
-            variant="ghost"
+            variant="floating"
             size="sm"
             disabled={!rightPanelAvailable}
           >
@@ -195,7 +195,7 @@ export const RightPanelMaximizeControl = memo(function RightPanelMaximizeControl
           pressed={maximized}
           onPressedChange={onToggle}
           aria-label={label}
-          variant="ghost"
+          variant="floating"
           size="sm"
         >
           {maximized ? (
@@ -264,7 +264,7 @@ export function WorkspaceTitlebarControls(props: {
     <div
       ref={controlsRef}
       className={cn(
-        "pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] z-50 mr-px flex h-[var(--workspace-window-topbar-height)] items-center gap-1 [-webkit-app-region:no-drag]",
+        "pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] z-50 mr-px flex h-[var(--workspace-window-topbar-height)] items-center gap-1.5 [-webkit-app-region:no-drag]",
         mobileSidebarSheetMounted && "hidden",
       )}
       data-workspace-titlebar-controls
