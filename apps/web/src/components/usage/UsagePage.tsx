@@ -82,6 +82,7 @@ import { AppRouteModal, AppRouteModalClose } from "../AppRouteModal";
 import { Skeleton } from "../ui/skeleton";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
+import { SettingsGroup } from "../settings/SettingsGroup";
 import {
   WorkspaceBreadcrumb,
   WorkspaceBreadcrumbItem,
@@ -540,7 +541,7 @@ export function UsagePage() {
 
   return (
     <AppRouteModal label={gt`Usage`} actionsRef={modalActionsRef}>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-sidebar">
         <header className="@container/usage-header flex min-h-12 shrink-0 items-center gap-1 border-b ps-5 pe-2">
           {topbarContent}
           <AppRouteModalClose />
@@ -699,13 +700,16 @@ function UsageOverview({
   const rankedProviders = rankProvidersByMetric(activeProviders, merged.providers, metric);
 
   return (
-    <div aria-busy={loadingPartial} className="flex flex-col gap-6">
+    <div aria-busy={loadingPartial} className="flex flex-col gap-4">
       {sourceMessages.map((message) => (
-        <p key={message} className="mb-4 text-sm text-muted-foreground">
+        <p key={message} className="text-sm text-muted-foreground">
           {message}
         </p>
       ))}
-      <section className="grid gap-6 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+      <SettingsGroup
+        divided={false}
+        className="grid gap-6 p-5 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]"
+      >
         <div className="flex min-w-0 flex-col gap-5">
           <div className="flex flex-col gap-1">
             <p
@@ -854,73 +858,78 @@ function UsageOverview({
             hour12={hour12}
           />
         </div>
-      </section>
+      </SettingsGroup>
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium text-foreground">
-          <T>Totals</T>
-        </h2>
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 py-1 md:grid-cols-5">
-          <Metric
-            loading={loadingPartial}
-            label={gt`Processed tokens`}
-            value={formatTokens(merged.totalTokens, locale)}
-          />
-          <Metric
-            loading={loadingPartial}
-            label={gt`Cached input`}
-            value={formatTokens(merged.cachedInputTokens, locale)}
-          />
-          <Metric
-            loading={loadingPartial}
-            label={gt`Uncached input`}
-            value={formatTokens(merged.uncachedInputTokens, locale)}
-          />
-          <Metric
-            loading={loadingPartial}
-            label={gt({ context: "output tokens" })`Output`}
-            value={formatTokens(merged.outputTokens, locale)}
-          />
-          <Metric
-            loading={loadingPartial}
-            label={gt`Cache savings`}
-            value={formatCacheSavings(merged.costQuality, m, locale)}
-          />
-        </dl>
-      </section>
-
-      {merged.totalTokens > 0 ? (
-        <section
-          className={cn("grid gap-x-12 gap-y-8 lg:grid-cols-2", figureClass(loadingPartial))}
-        >
-          {metric === "tokens" ? (
-            <UsageShareBar
-              label={gt`Tokens by type`}
-              segments={tokenTypeSegments(merged)}
-              format={(value) => formatTokens(value, locale)}
+      <SettingsGroup>
+        <section className="flex flex-col gap-2 p-5">
+          <h2 className="text-sm font-medium text-foreground">
+            <T>Totals</T>
+          </h2>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 py-1 md:grid-cols-5">
+            <Metric
+              loading={loadingPartial}
+              label={gt`Processed tokens`}
+              value={formatTokens(merged.totalTokens, locale)}
             />
-          ) : (
-            <>
-              <UsageShareBar
-                label={gt`Cost by type`}
-                segments={costTypeSegments(merged.categoryCost)}
-                format={(value: number) => formatUsd(value, locale)}
-              />
-              {merged.speedCost.fast + merged.speedCost.ultrafast > 0 ? (
-                <UsageShareBar
-                  label={gt`Cost by speed`}
-                  segments={speedCostSegments(merged.speedCost)}
-                  format={(value: number) => formatUsd(value, locale)}
-                  aside={<SpeedPremium premiumUsd={merged.speedCost.premium} />}
-                />
-              ) : null}
-            </>
-          )}
+            <Metric
+              loading={loadingPartial}
+              label={gt`Cached input`}
+              value={formatTokens(merged.cachedInputTokens, locale)}
+            />
+            <Metric
+              loading={loadingPartial}
+              label={gt`Uncached input`}
+              value={formatTokens(merged.uncachedInputTokens, locale)}
+            />
+            <Metric
+              loading={loadingPartial}
+              label={gt({ context: "output tokens" })`Output`}
+              value={formatTokens(merged.outputTokens, locale)}
+            />
+            <Metric
+              loading={loadingPartial}
+              label={gt`Cache savings`}
+              value={formatCacheSavings(merged.costQuality, m, locale)}
+            />
+          </dl>
         </section>
-      ) : null}
 
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
+        {merged.totalTokens > 0 ? (
+          <section
+            className={cn(
+              "grid gap-x-12 gap-y-8 p-5 lg:auto-cols-fr lg:grid-flow-col",
+              figureClass(loadingPartial),
+            )}
+          >
+            {metric === "tokens" ? (
+              <UsageShareBar
+                label={gt`Tokens by type`}
+                segments={tokenTypeSegments(merged)}
+                format={(value) => formatTokens(value, locale)}
+              />
+            ) : (
+              <>
+                <UsageShareBar
+                  label={gt`Cost by type`}
+                  segments={costTypeSegments(merged.categoryCost)}
+                  format={(value: number) => formatUsd(value, locale)}
+                />
+                {merged.speedCost.fast + merged.speedCost.ultrafast > 0 ? (
+                  <UsageShareBar
+                    label={gt`Cost by speed`}
+                    segments={speedCostSegments(merged.speedCost)}
+                    format={(value: number) => formatUsd(value, locale)}
+                    aside={<SpeedPremium premiumUsd={merged.speedCost.premium} />}
+                  />
+                ) : null}
+              </>
+            )}
+          </section>
+        ) : null}
+      </SettingsGroup>
+
+      <SettingsGroup divided={false} className="flex flex-col gap-2 px-3 pt-4 pb-2">
+        <div className="flex items-center justify-between gap-3 px-2">
           <h2 className="text-sm font-medium text-foreground">
             <T>Breakdown</T>
           </h2>
@@ -949,7 +958,7 @@ function UsageOverview({
         {breakdown === "model" ? (
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border text-right text-xs text-muted-foreground">
+              <tr className="border-b border-border/50 text-right text-xs text-muted-foreground">
                 <th className="py-2 pr-3 pl-2 text-left font-normal">#</th>
                 <th className="w-full py-2 text-left font-normal">
                   <T>Model</T>
@@ -982,7 +991,7 @@ function UsageOverview({
                   return (
                     <tr
                       key={key}
-                      className="relative border-b border-border/50 text-right whitespace-nowrap text-muted-foreground tabular-nums transition-colors hover:bg-muted/50 has-focus-visible:bg-muted/50"
+                      className="relative border-border/50 not-last:border-b text-right whitespace-nowrap text-muted-foreground tabular-nums transition-colors hover:bg-muted/50 has-focus-visible:bg-muted/50"
                     >
                       <td className="py-2.5 pr-3 pl-2 text-left text-xs">{index + 1}</td>
                       <td className="py-2.5 text-left whitespace-normal">
@@ -1042,7 +1051,7 @@ function UsageOverview({
                 <col className="w-2/5" />
               </colgroup>
               <thead>
-                <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                <tr className="border-b border-border/50 text-left text-xs text-muted-foreground">
                   <th className="py-2 pl-2 font-normal">{shownHourly ? gt`Hour` : gt`Day`}</th>
                   {activeProviders.map((provider) => (
                     <th key={provider} className="py-2 pl-4 text-right font-normal">
@@ -1071,7 +1080,7 @@ function UsageOverview({
                   breakdownPeriods.map((period) => (
                     <tr
                       key={"hourStart" in period ? period.hourStart : period.day}
-                      className="border-b border-border/50 transition-colors hover:bg-muted/50"
+                      className="border-border/50 not-last:border-b transition-colors hover:bg-muted/50"
                     >
                       <td className="py-2 pl-2 text-foreground">
                         {"hourStart" in period
@@ -1118,7 +1127,7 @@ function UsageOverview({
             </table>
           </div>
         )}
-      </section>
+      </SettingsGroup>
     </div>
   );
 }
@@ -1462,8 +1471,11 @@ function UsageProviderFilter({
 function UsageSkeleton() {
   const gt = useGT();
   return (
-    <>
-      <section className="grid gap-6 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+    <div className="flex flex-col gap-4">
+      <SettingsGroup
+        divided={false}
+        className="grid gap-6 p-5 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]"
+      >
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-1">
             <Skeleton className="h-10 w-36" />
@@ -1491,41 +1503,43 @@ function UsageSkeleton() {
             <Skeleton className="ml-16 h-4" />
           </div>
         </div>
-      </section>
+      </SettingsGroup>
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium text-foreground">
-          <T>Totals</T>
-        </h2>
-        <MetricSkeletons
-          labels={[
-            gt`Processed tokens`,
-            gt`Cached input`,
-            gt`Uncached input`,
-            gt({ context: "output tokens" })`Output`,
-            gt`Cache savings`,
-          ]}
-        />
-      </section>
+      <SettingsGroup>
+        <section className="flex flex-col gap-2 p-5">
+          <h2 className="text-sm font-medium text-foreground">
+            <T>Totals</T>
+          </h2>
+          <MetricSkeletons
+            labels={[
+              gt`Processed tokens`,
+              gt`Cached input`,
+              gt`Uncached input`,
+              gt({ context: "output tokens" })`Output`,
+              gt`Cache savings`,
+            ]}
+          />
+        </section>
 
-      <section className="grid gap-x-12 gap-y-8 lg:grid-cols-2">
-        <div className="flex flex-col gap-2.5">
-          <Skeleton className="h-5 w-28" />
-          <Skeleton className="h-2" />
-          <Skeleton className="h-4 w-72" />
-        </div>
-      </section>
+        <section className="p-5">
+          <div className="flex flex-col gap-2.5">
+            <Skeleton className="h-5 w-28" />
+            <Skeleton className="h-2" />
+            <Skeleton className="h-4 w-72" />
+          </div>
+        </section>
+      </SettingsGroup>
 
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
+      <SettingsGroup divided={false} className="flex flex-col gap-2 px-3 pt-4 pb-2">
+        <div className="flex items-center justify-between gap-3 px-2">
           <h2 className="text-sm font-medium text-foreground">
             <T>Breakdown</T>
           </h2>
           <Skeleton shape="card" className="h-7 w-28" />
         </div>
         <Skeleton className="h-44" />
-      </section>
-    </>
+      </SettingsGroup>
+    </div>
   );
 }
 

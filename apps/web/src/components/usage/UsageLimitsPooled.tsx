@@ -500,7 +500,7 @@ function SegmentTriggers({
               {/* Keep the middle clear when the bar carries an account name or a segment number. */}
               <span
                 className={cn(
-                  "flex h-1 justify-center rounded-b-xs bg-background pb-px @2xl/pool:h-1.5 @2xl/pool:py-px",
+                  "flex h-1 justify-center rounded-b-xs bg-card pb-px @2xl/pool:h-1.5 @2xl/pool:py-px",
                   fullHeightMarker && "@2xl/pool:h-full @2xl/pool:rounded-none @2xl/pool:py-0.5",
                 )}
               >
@@ -508,7 +508,7 @@ function SegmentTriggers({
               </span>
               <span
                 className={cn(
-                  "flex h-1 justify-center rounded-t-xs bg-background pt-px @2xl/pool:h-1.5 @2xl/pool:py-px",
+                  "flex h-1 justify-center rounded-t-xs bg-card pt-px @2xl/pool:h-1.5 @2xl/pool:py-px",
                   fullHeightMarker && "@2xl/pool:hidden",
                 )}
               >
@@ -703,7 +703,7 @@ function PoolWindowCard({
   const m = useMessages();
   const nextRefill = pool.resets.find((reset) => reset.at > now && reset.restoresPercent > 0);
   return (
-    <div className="grid items-center gap-x-6 gap-y-3 rounded-lg border border-border/60 p-4 md:grid-cols-[11rem_minmax(0,1fr)]">
+    <div className="grid items-center gap-x-6 gap-y-3 rounded-2xl bg-card p-5 shadow-rest md:grid-cols-[11rem_minmax(0,1fr)]">
       <div className="flex flex-col gap-1">
         {label !== null ? (
           <span className="text-sm font-medium text-foreground">{label ?? pool.label}</span>
@@ -820,7 +820,7 @@ function PoolSection({
           <ProviderInstanceIcon
             driverKind={pool.driver}
             displayName={label}
-            indicatorBackground="var(--background)"
+            indicatorBackground="var(--sidebar)"
             className="size-5"
             iconClassName="size-4 text-foreground/80"
           />
@@ -903,7 +903,7 @@ export function UsageLimitsPooled({
         }
       </Popover>
       {quotaSources.map((source) => (
-        <section key={source.key} className="space-y-3 rounded-xl border p-4">
+        <section key={source.key} className="space-y-3 rounded-2xl bg-card p-5 shadow-rest">
           <h2 className="text-sm font-medium">{source.label}</h2>
           {source.quotaAccounts?.map((account) => (
             <div key={account.id} className="space-y-1">
@@ -933,7 +933,7 @@ export function UsageLimitsPooled({
       {unplacedLinks.map((link) => (
         <section
           key={`${link.driver}:${link.url}`}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card p-5 shadow-rest"
         >
           <div className="flex min-w-0 flex-1 items-center gap-3">
             {link.url === CHATGPT_USAGE_URL ? (
