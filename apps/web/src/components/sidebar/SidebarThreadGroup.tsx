@@ -443,7 +443,10 @@ export function SidebarThreadGroup(props: {
         <span aria-hidden className="relative flex size-5 shrink-0 items-center justify-center">
           <span className="flex group-any-hover/thread-group:opacity-0 group-has-focus-visible/thread-group:opacity-0">
             {group.icon || !props.projectIcon ? (
-              <ThreadGroupIcon icon={group.icon} className="size-4 shrink-0 text-icon-muted" />
+              <ThreadGroupIcon
+                icon={group.icon}
+                className={cn("shrink-0 text-icon-muted", group.icon ? "size-5" : "size-4")}
+              />
             ) : (
               props.projectIcon
             )}

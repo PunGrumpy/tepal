@@ -27,7 +27,7 @@ export function ProjectMonogram({
       <svg
         viewBox="0 0 24 24"
         className={cn(
-          "size-full overflow-hidden rounded-full text-white select-none",
+          "size-full overflow-hidden rounded-full select-none",
           projectIconTileClassName(color),
         )}
       >
@@ -38,7 +38,7 @@ export function ProjectMonogram({
           fill="currentColor"
           className="font-sans"
           fontSize={oneLetter ? "12.8" : "10.9"}
-          fontWeight="700"
+          fontWeight="600"
           textRendering="geometricPrecision"
         >
           {text}

@@ -120,14 +120,17 @@ function renderExplicitProjectIcon(
   if (icon?.kind === "lucide") {
     const colorClassName = projectIconColorClassName(icon.color);
     const iconClassName = cn(
-      "inline-flex size-3.5 shrink-0 items-center justify-center",
+      "@container inline-flex size-3.5 shrink-0 items-center justify-center",
       colorClassName,
       className,
     );
     return (
       <span aria-hidden="true" className={iconClassName}>
         <Suspense fallback={<DynamicProjectIconFallback />}>
-          <LucideProjectIcon name={icon.name} className={cn("size-full", colorClassName)} />
+          <LucideProjectIcon
+            name={icon.name}
+            className={cn("size-full @min-[1.25rem]:size-4 @min-[1.5rem]:size-5", colorClassName)}
+          />
         </Suspense>
       </span>
     );
