@@ -1,6 +1,8 @@
+import type { UsageProviderKind } from "@t3tools/contracts/usage";
 import { T, useGT, useLocale, Var, plural, part } from "gt-react";
-import { formatPercent, formatTokens, formatUsd } from "@t3tools/shared/usageFormat";
-import { isModelCostUnknown, type ModelTotals } from "@t3tools/shared/usageMerge";
+import { useState } from "react";
+import { formatPercent, formatTokens, formatUsd, formatUsdTick } from "@t3tools/shared/usageFormat";
+import { isModelCostUnknown, usageModelKey, type ModelTotals } from "@t3tools/shared/usageMerge";
 
 import {
   mergeAnsweredUsage,
@@ -17,7 +19,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "../ui/dialog";
-import { UsageProviderChart, type UsageChartMetric } from "./UsageProviderChart";
+import { UsageChart, type UsageChartWindow } from "./UsageChart";
 import { UsageShareBar } from "./UsageShareBar";
 import {
   cacheHitRate,
@@ -27,15 +29,9 @@ import {
   tokenTypeSegments,
 } from "./usageBreakdown";
 import { PROVIDER_PRESENTATION } from "./usageProviders";
+import { modelSeries } from "./usageSeries";
 
-export interface UsageChartWindow {
-  readonly days: readonly string[];
-  readonly hours: readonly string[];
-  readonly resolution: "day" | "hour";
-  readonly timeZone: string;
-  readonly referenceTime: string | undefined;
-  readonly hour12: boolean;
-}
+const NONE_LOADING: ReadonlySet<UsageProviderKind> = new Set();
 
 export function UsageModelDialog({
   model,
@@ -47,7 +43,7 @@ export function UsageModelDialog({
 }: {
   readonly model: ModelTotals;
   readonly environments: readonly EnvironmentUsageStatus[];
-  readonly metric: UsageChartMetric;
+  readonly metric: "tokens" | "cost";
   readonly chartWindow: UsageChartWindow;
   readonly onSetPrice: () => void;
   readonly onClose: () => void;
@@ -58,10 +54,12 @@ export function UsageModelDialog({
     environments,
     (bucket) => bucket.provider === model.provider && bucket.model === model.model,
   );
-  const providers = [model.provider];
+  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const presentation = PROVIDER_PRESENTATION[model.provider];
   const costUnknown = isModelCostUnknown(model);
-  const hitRate = cacheHitRate(model);
+  // Unpriced cost is unknown, not zero, so its trend shows tokens.
+  const chartsTokens = costUnknown || metric === "tokens";
+  const hitRate = cacheHitRate(model.tokens);
   const perMillion = costPerMillionTokens(model);
   const stats = [
     { label: gt`Cost`, value: costUnknown ? gt`Unpriced` : formatUsd(model.costUsd, locale) },
@@ -107,18 +105,27 @@ export function UsageModelDialog({
               ))}
             </dl>
 
-            {/* Unpriced cost is unknown, not zero, so its trend shows tokens. */}
-            <UsageProviderChart
-              providers={providers}
-              days={chartWindow.days}
-              daily={usage.daily}
-              hours={chartWindow.hours}
-              hourly={usage.hourly}
-              metric={costUnknown ? "tokens" : metric}
-              referenceTime={chartWindow.referenceTime}
-              resolution={chartWindow.resolution}
-              timeZone={chartWindow.timeZone}
-              hour12={chartWindow.hour12}
+            <UsageChart
+              size="dialog"
+              caption={chartsTokens ? gt`Tokens` : gt`Cost`}
+              series={modelSeries({
+                usage,
+                window: chartWindow,
+                charted: [{ key: usageModelKey(model), model, color: presentation.color }],
+                measure: chartsTokens ? "totalTokens" : "costUsd",
+                otherLabel: "",
+                loadingProviders: NONE_LOADING,
+              })}
+              window={chartWindow}
+              format={(value) =>
+                chartsTokens ? formatTokens(value, locale) : formatUsd(value, locale)
+              }
+              formatTick={(value, step) =>
+                chartsTokens ? formatTokens(value, locale) : formatUsdTick(value, step, locale)
+              }
+              minStep={chartsTokens ? 1 : 0.01}
+              hoverIndex={hoverIndex}
+              onHoverIndexChange={setHoverIndex}
             />
 
             <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2">

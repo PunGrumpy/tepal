@@ -7,7 +7,10 @@ import {
   formatUsd,
 } from "@t3tools/shared/usageFormat";
 import {
+  addTokens,
   isModelCostUnknown,
+  NO_TOKENS,
+  usageModelKey,
   type DailyTotals,
   type HourlyTotals,
   type MergedUsage,
@@ -20,10 +23,18 @@ import { type ReactNode, useState } from "react";
 import { cn } from "../../lib/utils";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { SettingsGroup } from "../settings/SettingsGroup";
-import { Button } from "../ui/button";
+import { Button, InlineButton } from "../ui/button";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
-import { breakdownHourLabel, figureClass, modelShare, sortModelsByTokens } from "./usageBreakdown";
+import { SeriesDot, type UsageChartWindow } from "./UsageChart";
+import {
+  breakdownHourLabel,
+  cacheHitRate,
+  figureClass,
+  modelShare,
+  sortModelsByTokens,
+} from "./usageBreakdown";
 import { PROVIDER_PRESENTATION, rankProvidersByMetric } from "./usageProviders";
+import { modelColor, type ChartedModel } from "./usageSeries";
 
 type BreakdownView = "provider" | "model" | "time";
 
@@ -47,23 +58,7 @@ export function ProviderMark({
   );
 }
 
-function ProviderDot({ provider }: { readonly provider: UsageProviderKind }) {
-  return (
-    <span
-      aria-hidden
-      className="size-2 shrink-0 rounded-full"
-      style={{ backgroundColor: PROVIDER_PRESENTATION[provider].color }}
-    />
-  );
-}
-
-function ShareCell({
-  share,
-  provider,
-}: {
-  readonly share: number | null;
-  readonly provider: UsageProviderKind;
-}) {
+function ShareCell({ share, color }: { readonly share: number | null; readonly color: string }) {
   const locale = useLocale();
   if (share === null) return null;
   return (
@@ -73,7 +68,7 @@ function ShareCell({
           className="block h-full rounded-full"
           style={{
             width: share > 0 ? `max(0.375rem, ${share * 100}%)` : 0,
-            backgroundColor: PROVIDER_PRESENTATION[provider].color,
+            backgroundColor: color,
           }}
         />
       </span>
@@ -107,29 +102,30 @@ function ExpandRow({
 
 export function UsageBreakdownTable({
   merged,
+  charted,
   metric,
   providers,
   loadingProviders,
   loadingPartial,
-  hourly,
-  hours,
-  timeZone,
-  hour12,
+  chartWindow: { hours, resolution, timeZone, hour12 },
+  metricTitle,
+  onSelectMetric,
   onSelectModel,
 }: {
   readonly merged: MergedUsage;
+  readonly charted: readonly ChartedModel[];
   readonly metric: "tokens" | "cost";
   readonly providers: readonly UsageProviderKind[];
   readonly loadingProviders: ReadonlySet<UsageProviderKind>;
   readonly loadingPartial: boolean;
-  readonly hourly: boolean;
-  readonly hours: readonly string[];
-  readonly timeZone: string;
-  readonly hour12: boolean;
+  readonly chartWindow: UsageChartWindow;
+  readonly metricTitle: (metric: "tokens" | "cost") => string;
+  readonly onSelectMetric: (metric: "tokens" | "cost") => void;
   readonly onSelectModel: (key: string) => void;
 }) {
   const gt = useGT();
   const locale = useLocale();
+  const hourly = resolution === "hour";
   const [view, setView] = useState<BreakdownView>("provider");
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const expand = (key: string) => setExpanded(new Set([...expanded, key]));
@@ -139,48 +135,85 @@ export function UsageBreakdownTable({
     metric === "tokens"
       ? formatTokens(entry.totalTokens, locale)
       : formatUsd(entry.costUsd, locale);
-  const formatOther = (entry: { readonly costUsd: number; readonly totalTokens: number }) =>
-    metric === "tokens"
-      ? formatUsd(entry.costUsd, locale)
-      : formatTokens(entry.totalTokens, locale);
-  const costLabel = gt`Cost`;
-  const tokensLabel = gt`Tokens`;
-  const valueLabel = metric === "tokens" ? tokensLabel : costLabel;
-  const otherLabel = metric === "tokens" ? costLabel : tokensLabel;
+  const amountClass = (column: "tokens" | "cost") =>
+    column === metric ? "text-foreground" : "text-muted-foreground";
+  const hitRate = (tokens: Parameters<typeof cacheHitRate>[0]) => {
+    const rate = cacheHitRate(tokens);
+    return rate === null ? "-" : formatPercent(rate, undefined, locale);
+  };
+  const metricHeadings = (
+    <>
+      {(["tokens", "cost"] as const).map((column) => (
+        <th
+          key={column}
+          aria-sort={view !== "time" && column === metric ? "descending" : undefined}
+          className="py-2 ps-3 font-normal last:pe-3 sm:ps-6"
+        >
+          <InlineButton
+            tone={column === metric ? "default" : "muted"}
+            aria-pressed={column === metric}
+            title={metricTitle(column)}
+            onClick={() => onSelectMetric(column)}
+          >
+            {view !== "time" && column === metric ? (
+              <ChevronDownIcon className="size-3" aria-hidden />
+            ) : null}
+            {column === "tokens" ? gt`Tokens` : gt`Cost`}
+          </InlineButton>
+        </th>
+      ))}
+    </>
+  );
 
   const modelRow = (model: ModelTotals, nested: boolean) => {
-    const key = `${model.provider}:${model.model}`;
+    const key = usageModelKey(model);
+    const color = modelColor(charted, key);
     const figures = figureClass(loadingProviders.has(model.provider));
-    const unpriced = isModelCostUnknown(model) ? (
-      <span className="text-muted-foreground">
-        <T>Unpriced</T>
-      </span>
-    ) : null;
     return (
       <tr
         key={key}
         className="relative text-end text-muted-foreground tabular-nums hover:bg-muted/50 has-focus-visible:bg-muted/50"
       >
-        <td className={cn("rounded-s-lg py-2.5 text-start", nested ? "ps-7.5 sm:ps-14" : "ps-3")}>
+        <td className={cn("rounded-s-lg py-2.5 text-start", nested ? "ps-4" : "ps-3")}>
           <button
             type="button"
             onClick={() => onSelectModel(key)}
-            className="flex items-center gap-2.5 text-start text-foreground outline-none after:absolute after:inset-0"
+            className={cn(
+              "flex items-center text-start text-foreground outline-none after:absolute after:inset-0",
+              nested ? "gap-3.5" : "gap-2.5",
+            )}
           >
+            <SeriesDot color={color} />
             {nested ? null : <ProviderMark provider={model.provider} className="size-4" />}
             <span className="min-w-0 wrap-anywhere">{model.model}</span>
           </button>
         </td>
-        <td className={cn("hidden py-2.5 ps-6 sm:table-cell", figures)}>
-          <ShareCell share={modelShare(model, metric)} provider={model.provider} />
+        <td className={cn("hidden py-2.5 ps-6 lg:table-cell", figures)}>
+          <ShareCell share={modelShare(model, metric)} color={color} />
         </td>
         <td className={cn("hidden py-2.5 ps-6 whitespace-nowrap sm:table-cell", figures)}>
-          {metric === "tokens" && unpriced ? unpriced : formatOther(model)}
+          {formatCount(model.records, locale)}
+        </td>
+        <td className={cn("hidden py-2.5 ps-6 whitespace-nowrap md:table-cell", figures)}>
+          {hitRate(model.tokens)}
+        </td>
+        <td className={cn("py-2.5 ps-3 whitespace-nowrap sm:ps-6", amountClass("tokens"), figures)}>
+          {formatTokens(model.totalTokens, locale)}
         </td>
         <td
-          className={cn("rounded-e-lg py-2.5 ps-6 pe-3 whitespace-nowrap text-foreground", figures)}
+          className={cn(
+            "rounded-e-lg py-2.5 ps-3 pe-3 whitespace-nowrap sm:ps-6",
+            amountClass("cost"),
+            figures,
+          )}
         >
-          {metric === "cost" && unpriced ? unpriced : format(model)}
+          {isModelCostUnknown(model) ? (
+            <span className="text-muted-foreground">
+              <T>Unpriced</T>
+            </span>
+          ) : (
+            formatUsd(model.costUsd, locale)
+          )}
         </td>
       </tr>
     );
@@ -200,12 +233,12 @@ export function UsageBreakdownTable({
         expanded.has(provider) || own.length <= limit + 1 ? own : own.slice(0, limit);
       const sessions = totals?.sessions ?? 0;
       const formatted = formatCount(sessions, locale);
+      const summary = "font-normal whitespace-nowrap text-muted-foreground";
       return (
         <tbody key={provider} className="border-border/50 not-last:border-b">
           <tr className="text-end font-medium text-foreground tabular-nums">
             <th scope="rowgroup" className="py-2.5 ps-3 text-start font-medium">
               <span className="flex items-center gap-2.5">
-                <ProviderDot provider={provider} />
                 <ProviderMark provider={provider} className="size-4" />
                 <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                   {PROVIDER_PRESENTATION[provider].label}
@@ -223,12 +256,7 @@ export function UsageBreakdownTable({
                 </span>
               </span>
             </th>
-            <td
-              className={cn(
-                "hidden py-2.5 ps-6 font-normal text-muted-foreground sm:table-cell",
-                figures,
-              )}
-            >
+            <td className={cn("hidden py-2.5 ps-6 lg:table-cell", summary, figures)}>
               <ShareCell
                 share={
                   awaitingData
@@ -237,24 +265,37 @@ export function UsageBreakdownTable({
                       ? (totals?.costShare ?? 0)
                       : (totals?.tokenShare ?? 0)
                 }
-                provider={provider}
+                color={PROVIDER_PRESENTATION[provider].color}
               />
+            </td>
+            <td className={cn("hidden py-2.5 ps-6 sm:table-cell", summary, figures)}>
+              {awaitingData || !totals ? "-" : formatCount(totals.records, locale)}
+            </td>
+            <td className={cn("hidden py-2.5 ps-6 md:table-cell", summary, figures)}>
+              {hitRate(own.map((model) => model.tokens).reduce(addTokens, NO_TOKENS))}
             </td>
             <td
               className={cn(
-                "hidden py-2.5 ps-6 font-normal whitespace-nowrap text-muted-foreground sm:table-cell",
+                "py-2.5 ps-3 whitespace-nowrap sm:ps-6",
+                amountClass("tokens"),
                 figures,
               )}
             >
-              {awaitingData || !totals ? "-" : formatOther(totals)}
+              {awaitingData || !totals ? "-" : formatTokens(totals.totalTokens, locale)}
             </td>
-            <td className={cn("py-2.5 ps-6 pe-3 whitespace-nowrap", figures)}>
-              {awaitingData || !totals ? "-" : format(totals)}
+            <td
+              className={cn(
+                "py-2.5 ps-3 pe-3 whitespace-nowrap sm:ps-6",
+                amountClass("cost"),
+                figures,
+              )}
+            >
+              {awaitingData || !totals ? "-" : formatUsd(totals.costUsd, locale)}
             </td>
           </tr>
           {shownModels.map((model) => modelRow(model, true))}
           {shownModels.length < own.length ? (
-            <ExpandRow colSpan={4} className="ps-5 sm:ps-11.5" onExpand={() => expand(provider)}>
+            <ExpandRow colSpan={6} className="ps-7.5" onExpand={() => expand(provider)}>
               {gt`${{ count: own.length - shownModels.length }} more`}
             </ExpandRow>
           ) : null}
@@ -303,16 +344,16 @@ export function UsageBreakdownTable({
             <thead className="text-xs">
               <tr>
                 <th className="py-2 ps-3 text-start font-normal">{timeLabel}</th>
-                <th className="py-2 ps-6 font-normal">{valueLabel}</th>
                 {providers.map((provider) => (
                   <th key={provider} className="py-2 ps-6 font-normal">
                     <span className="inline-flex items-center gap-1.5">
-                      <ProviderDot provider={provider} />
+                      <SeriesDot color={PROVIDER_PRESENTATION[provider].color} />
                       {PROVIDER_PRESENTATION[provider].label}
                     </span>
                   </th>
                 ))}
-                <th className="py-2 ps-6 pe-3 font-normal">{otherLabel}</th>
+                <th className="py-2 ps-6 font-normal">{gt`Requests`}</th>
+                {metricHeadings}
               </tr>
             </thead>
             <tbody>
@@ -329,9 +370,6 @@ export function UsageBreakdownTable({
                       ? breakdownHourLabel(period.hourStart, hours, timeZone, hour12, locale)
                       : formatDayShort(period.day, locale)}
                   </th>
-                  <td className={cn("py-2 ps-6 text-foreground", figureClass(loadingPartial))}>
-                    {format(period)}
-                  </td>
                   {providers.map((provider) => {
                     const entry = period.byProvider.get(provider);
                     return (
@@ -343,13 +381,27 @@ export function UsageBreakdownTable({
                       </td>
                     );
                   })}
-                  <td className={cn("rounded-e-lg py-2 ps-6 pe-3", figureClass(loadingPartial))}>
-                    {formatOther(period)}
+                  <td className={cn("py-2 ps-6", figureClass(loadingPartial))}>
+                    {formatCount(period.records, locale)}
+                  </td>
+                  <td
+                    className={cn("py-2 ps-6", amountClass("tokens"), figureClass(loadingPartial))}
+                  >
+                    {formatTokens(period.totalTokens, locale)}
+                  </td>
+                  <td
+                    className={cn(
+                      "rounded-e-lg py-2 ps-6 pe-3",
+                      amountClass("cost"),
+                      figureClass(loadingPartial),
+                    )}
+                  >
+                    {formatUsd(period.costUsd, locale)}
                   </td>
                 </tr>
               ))}
               {shownPeriods.length < periods.length ? (
-                <ExpandRow colSpan={providers.length + 3} onExpand={() => expand("time")}>
+                <ExpandRow colSpan={providers.length + 4} onExpand={() => expand("time")}>
                   {gt`${{ count: periods.length - shownPeriods.length }} more`}
                 </ExpandRow>
               ) : null}
@@ -363,11 +415,14 @@ export function UsageBreakdownTable({
               <th className="w-full py-2 ps-3 text-start font-normal">
                 {view === "model" ? gt`Model` : gt`Provider`}
               </th>
-              <th className="hidden py-2 ps-6 font-normal sm:table-cell">
+              <th className="hidden py-2 ps-6 font-normal lg:table-cell">
                 <T context="column heading, percentage share">Share</T>
               </th>
-              <th className="hidden py-2 ps-6 font-normal sm:table-cell">{otherLabel}</th>
-              <th className="py-2 ps-6 pe-3 font-normal">{valueLabel}</th>
+              <th className="hidden py-2 ps-6 font-normal sm:table-cell">{gt`Requests`}</th>
+              <th className="hidden py-2 ps-6 font-normal whitespace-nowrap md:table-cell">
+                {gt`Cache hit`}
+              </th>
+              {metricHeadings}
             </tr>
           </thead>
           {view === "provider" ? (
@@ -376,7 +431,7 @@ export function UsageBreakdownTable({
             <tbody>
               {shownModels.map((model) => modelRow(model, false))}
               {shownModels.length < models.length ? (
-                <ExpandRow colSpan={4} onExpand={() => expand("model")}>
+                <ExpandRow colSpan={6} onExpand={() => expand("model")}>
                   {gt`${{ count: models.length - shownModels.length }} more`}
                 </ExpandRow>
               ) : null}

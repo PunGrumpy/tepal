@@ -1,5 +1,5 @@
 import type { UsageProviderKind } from "@t3tools/contracts/usage";
-import type { DailyTotals } from "@t3tools/shared/usageMerge";
+import { NO_TOKENS, type DailyTotals } from "@t3tools/shared/usageMerge";
 import { describe, expect, it } from "vite-plus/test";
 
 import { buildChartBars, buildChartDays } from "./usageChartData.ts";
@@ -16,7 +16,10 @@ function day(
     day: date,
     costUsd: entries.reduce((sum, [, entry]) => sum + entry.costUsd, 0),
     totalTokens: entries.reduce((sum, [, entry]) => sum + entry.totalTokens, 0),
+    records: 0,
+    tokens: NO_TOKENS,
     byProvider: new Map(entries),
+    byModel: new Map(),
   } as DailyTotals;
 }
 
