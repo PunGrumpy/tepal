@@ -235,7 +235,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   /* The composer's elevation: a soft drop pulled in under the surface, shared
      by the composer, its context strip and attached banners. */
-  --shadow-composer: 0 1px 2px rgb(0 0 0 / 5%);
+  --shadow-composer: 0 1px 1px rgb(0 0 0 / 4%), 0 8px 24px -12px rgb(0 0 0 / 16%);
   --shadow-composer-dark: 0 14px 32px -18px rgb(0 0 0 / 75%);
   /* Overlap the lower toolbar backdrop by one pixel to cover the composer seam. */
   --spacing-composer-seam: calc(var(--spacing) * 4 - 1px);
@@ -707,6 +707,30 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 /* Room for the 8px status mark on the corner of a 24px project icon. */
 .thread-mark-cutout {
   mask-image: radial-gradient(circle at 21px 21px, transparent 6px, black 6.5px);
+}
+
+/* The user's bubble is the page's opposite, so everything inside it takes the opposite tones. */
+@utility message-ink {
+  --message-muted: color-mix(in srgb, var(--message-foreground) 68%, var(--message-surface));
+  --message-wash: color-mix(in srgb, var(--message-foreground) 12%, transparent);
+  color-scheme: dark;
+  --foreground: var(--message-foreground);
+  --contrast-foreground: var(--message-foreground);
+  --muted-foreground: var(--message-muted);
+  --contrast-muted-foreground: var(--message-muted);
+  --contrast-secondary-label: var(--message-muted);
+  --contrast-icon-muted: var(--message-muted);
+  --contrast-border: color-mix(in srgb, var(--message-foreground) 20%, transparent);
+  --contrast-ring: var(--message-foreground);
+  --contrast-accent: var(--message-wash);
+  --contrast-accent-foreground: var(--message-foreground);
+  --muted: var(--message-wash);
+  --secondary: var(--message-wash);
+  --contrast-secondary-foreground: var(--message-foreground);
+  --primary: var(--message-foreground);
+  @variant dark {
+    color-scheme: light;
+  }
 }
 
 /* Stage-channel art needs a mask and pseudo-element gradient, so keep the
@@ -1342,9 +1366,9 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --placeholder: var(--muted-foreground);
   --secondary-label: var(--muted-foreground);
   --icon-muted: var(--muted-foreground);
-  /* One step past the accent, so a user turn stands off the near-white canvas. */
-  --message-surface: #f2f2f2;
-  --message-foreground: var(--foreground);
+  /* Ink: what you said is the strongest thing in the conversation. */
+  --message-surface: #0d0d0d;
+  --message-foreground: #fcfcfc;
   --message-action: var(--primary);
   --message-action-foreground: var(--primary-foreground);
   --message-action-hover: color-mix(in srgb, var(--primary) 90%, var(--background));
@@ -1394,6 +1418,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --sidebar-row-hover: --alpha(#0d0d0d / 5%);
   --sidebar-row-active: #fff;
   --sidebar-row-selected: #fff;
+  --sidebar-group: --alpha(#0d0d0d / 3.5%);
   --sidebar-border: var(--border);
   --sidebar-stage-fade: var(--sidebar);
   --code-background: color-mix(in srgb, var(--card) 90%, var(--background));
@@ -1418,12 +1443,11 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     --secondary: --alpha(#fcfcfc / 5%);
     --secondary-foreground: #f2f2f2;
     --muted: --alpha(#fcfcfc / 5%);
-    --sidebar-group: --alpha(#0d0d0d / 3.5%);
     --muted-foreground: #a6a6a6;
     --accent: --alpha(#fcfcfc / 7%);
     --accent-foreground: #f2f2f2;
-    /* A user turn sits above the composer tone, level with the selected sidebar row. */
-    --message-surface: #2a2a2a;
+    --message-surface: #ededed;
+    --message-foreground: #0d0d0d;
     --error: color-mix(in srgb, var(--color-red-500) 90%, var(--color-white));
     --error-foreground: var(--color-red-400);
     --tool-error-icon: #fca5a5;
@@ -1447,6 +1471,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     --sidebar: #0d0d0d;
     --sidebar-control-surface: var(--muted);
     --sidebar-row-hover: var(--accent);
+    --sidebar-group: --alpha(#fcfcfc / 5%);
     --sidebar-row-active: var(--accent);
     --sidebar-row-selected: var(--muted);
     --sidebar-stage-fade: var(--sidebar);
@@ -1471,7 +1496,6 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --sidebar-foreground: #0d0d0d;
   --sidebar-muted-foreground: #5e5e5e;
   --sidebar-control-surface: --alpha(#0d0d0d / 5%);
-  --sidebar-group: --alpha(#fcfcfc / 5%);
   --sidebar-row-hover: --alpha(#0d0d0d / 5%);
   --sidebar-row-active: #fff;
   --sidebar-row-selected: #fff;
