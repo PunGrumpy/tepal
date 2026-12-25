@@ -111,11 +111,9 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
         className="size-6 z-30"
         iconClassName="size-5"
         indicatorBackground={
-          props.hovered && !isDisabled
+          (props.hovered && !isDisabled) || props.selected
             ? "var(--muted)"
-            : props.selected
-              ? "var(--background)"
-              : "color-mix(in oklab, var(--muted) 30%, transparent)"
+            : "color-mix(in oklab, var(--muted) 30%, transparent)"
         }
       />
     </Toolbar.Button>

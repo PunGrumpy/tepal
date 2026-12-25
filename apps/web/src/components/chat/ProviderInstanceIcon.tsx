@@ -2,7 +2,6 @@ import { type CSSProperties, memo } from "react";
 
 import {
   normalizeProviderAccentColor,
-  providerAccentForegroundColor,
   providerInstanceGlyphs,
   providerInstanceInitials,
   providerInstanceTabMetrics,
@@ -98,9 +97,9 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
   badgeText?: string | undefined;
   badgeContent?: "initials" | "none";
   /**
-   * "overlap" sets the tab on the logo's corner and keeps the logo's slot; "corner" hangs it
-   * outside, for round avatar slots; "inline" puts it beside the logo and takes its own room.
-   * Compact logos default to "inline": a 12px tab on a 14-16px logo would cover most of it.
+   * "overlap" centers the tab on the logo's lower edge and keeps the logo's slot; "corner" hangs it
+   * outside, for round avatar slots; "inline" puts it beside the logo without touching it.
+   * Compact logos default to "inline": a tab on a 14-16px logo would cover most of it.
    */
   badgePlacement?: "overlap" | "corner" | "inline";
   size?: "default" | "compact";
@@ -116,7 +115,8 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
   const accentStyle = accentColor
     ? ({
         "--provider-accent": accentColor,
-        "--provider-accent-foreground": providerAccentForegroundColor(accentColor),
+        // A fixed lightness keeps any accent readable on its own tint.
+        "--provider-accent-text": `oklch(from ${accentColor} var(--tinted-text-lightness) c h)`,
       } as CSSProperties)
     : undefined;
   const badgeContent = props.badgeContent ?? "initials";
@@ -143,31 +143,23 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
     !isCustomEndpoint && props.showBadge && badgeContent === "initials" ? (
       <span
         className={cn(
-          "pointer-events-none z-30 flex shrink-0 items-center justify-center font-bold leading-none tracking-wide whitespace-nowrap",
-          inline ? "relative self-end" : "absolute",
-          accentColor
-            ? "bg-(--provider-accent) text-(--provider-accent-foreground)"
-            : "text-foreground",
+          "pointer-events-none z-30 flex shrink-0 items-center justify-center rounded-full font-semibold leading-none whitespace-nowrap",
+          inline ? "relative ms-1" : "absolute",
+          accentColor ? "text-(--provider-accent-text)" : "text-muted-foreground",
         )}
         style={{
-          height: rem(tab.height),
-          ...(corner
-            ? { width: rem(tab.cornerWidth) }
-            : { padding: `0 ${rem(compact ? 2.5 : tab.paddingHorizontal)}` }),
-          borderRadius: rem(tab.borderRadius),
-          fontSize: rem(tab.fontSize),
-          boxShadow: `0 0 0 ${rem(tab.ring)} ${indicatorBackground}`,
-          ...(accentColor
+          height: rem(inline ? 14 : tab.height),
+          ...(corner ? { width: rem(tab.cornerWidth) } : { padding: `0 ${rem(4)}` }),
+          fontSize: rem(inline ? 10 : tab.fontSize),
+          background: `color-mix(in oklab, ${accentColor ? "var(--provider-accent) 20%" : "var(--foreground) 10%"}, ${inline ? "transparent" : "var(--card)"})`,
+          ...(inline
             ? {}
             : {
-                background:
-                  "light-dark(color-mix(in srgb, var(--foreground) 10%, var(--background)), color-mix(in srgb, var(--foreground) 24%, var(--background)))",
+                boxShadow: `0 0 0 ${rem(tab.ring)} ${indicatorBackground}`,
+                ...(corner
+                  ? { left: `calc(100% - ${rem(tab.overlap)})`, bottom: rem(-tab.drop) }
+                  : { left: "50%", bottom: rem(-7), transform: "translateX(-50%)" }),
               }),
-          ...(inline
-            ? { marginLeft: rem(-tab.overlap), marginBottom: rem(-tab.drop) }
-            : corner
-              ? { left: `calc(100% - ${rem(tab.overlap)})`, bottom: rem(-tab.drop) }
-              : { right: rem(-2), bottom: rem(-4) }),
         }}
         aria-hidden
       >

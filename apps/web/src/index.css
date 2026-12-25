@@ -1369,6 +1369,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --secondary-foreground: #2a2a2a;
   --muted: --alpha(#0d0d0d / 4%);
   --muted-foreground: #5e5e5e;
+  --tinted-text-lightness: 0.48;
   --placeholder: var(--muted-foreground);
   --secondary-label: var(--muted-foreground);
   --icon-muted: var(--muted-foreground);
@@ -1451,6 +1452,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     --secondary-foreground: #f2f2f2;
     --muted: --alpha(#fcfcfc / 5%);
     --muted-foreground: #a6a6a6;
+    --tinted-text-lightness: 0.82;
     --accent: --alpha(#fcfcfc / 7%);
     --accent-foreground: #f2f2f2;
     --message-surface: #2a2a2a;
