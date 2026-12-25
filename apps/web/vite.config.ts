@@ -1,3 +1,4 @@
+import * as NodeURL from "node:url";
 import * as NodeZlib from "node:zlib";
 
 import react from "@vitejs/plugin-react";
@@ -501,6 +502,12 @@ export default defineConfig(({ command, mode }) => {
       "import.meta.env.APP_VERSION": JSON.stringify(configuredAppVersion),
     },
     resolve: {
+      alias: [
+        {
+          find: /^lucide-react$/,
+          replacement: NodeURL.fileURLToPath(new URL("./src/icons/lucide.ts", import.meta.url)),
+        },
+      ],
       tsconfigPaths: true,
       dedupe: ["react", "react-dom"],
     },

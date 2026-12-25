@@ -40,7 +40,7 @@ function BrowserAppIcon({ className }: { className: string }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.9"
+      strokeWidth="2.25"
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}

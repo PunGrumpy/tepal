@@ -1,43 +1,41 @@
 import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import { msg, type Msg } from "gt-react";
-import { CloudIcon, LaptopIcon, MonitorIcon, ServerIcon, type LucideProps } from "lucide-react";
-import type { FunctionComponent, SVGProps } from "react";
+import {
+  CloudIcon,
+  LaptopIcon,
+  MonitorIcon,
+  ServerIcon,
+  createLucideIcon,
+  type LucideProps,
+} from "lucide-react";
+import type { FunctionComponent } from "react";
 import { LinuxIcon } from "./Icons";
 
-function LucideLike(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-    />
-  );
-}
+const MacMiniIcon = createLucideIcon("mac-mini", [
+  [
+    "path",
+    {
+      d: "M5.5 6h13A2.5 2.5 0 0 1 21 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 15.5v-7A2.5 2.5 0 0 1 5.5 6zM7.5 10.6a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 0 0 0-2.8z",
+      fill: "currentColor",
+      fillRule: "evenodd",
+      stroke: "none",
+      key: "case",
+    },
+  ],
+]);
 
-function MacMiniIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <LucideLike {...props}>
-      <rect width="18" height="12" x="3" y="6" rx="2.5" />
-      <circle cx="7.5" cy="12" r="1" fill="currentColor" stroke="none" />
-    </LucideLike>
-  );
-}
-
-function MacStudioIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <LucideLike {...props}>
-      <rect width="18" height="14" x="3" y="5" rx="2" />
-      <path d="M7 15h.01M11 15h.01M15 15h.01" />
-    </LucideLike>
-  );
-}
+const MacStudioIcon = createLucideIcon("mac-studio", [
+  [
+    "path",
+    {
+      d: "M5.5 4.5h13A2.5 2.5 0 0 1 21 7v10a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17V7a2.5 2.5 0 0 1 2.5-2.5zM6.5 14v2h2v-2zM10 14v2h2v-2zM13.5 14v2h4v-2z",
+      fill: "currentColor",
+      fillRule: "evenodd",
+      stroke: "none",
+      key: "case",
+    },
+  ],
+]);
 
 const ICON_BY_KIND: Record<EnvironmentMachineKind, FunctionComponent<LucideProps>> = {
   server: ServerIcon,

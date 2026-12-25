@@ -82,8 +82,19 @@ const SnapShotIcon = createLucideIcon("snap-shot", [
       key: "capture-frame",
     },
   ],
-  ["rect", { width: "10", height: "8", x: "7", y: "8", rx: "2", key: "window" }],
-  ["circle", { cx: "12", cy: "12", r: "1.5", key: "lens" }],
+  [
+    "rect",
+    {
+      width: "11",
+      height: "9",
+      x: "6.5",
+      y: "7.5",
+      rx: "2",
+      fill: "currentColor",
+      stroke: "none",
+      key: "window",
+    },
+  ],
 ]);
 
 const T3ConnectSidebarSignIn = lazy(() =>

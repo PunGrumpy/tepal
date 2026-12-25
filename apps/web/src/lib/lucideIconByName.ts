@@ -1,10 +1,12 @@
 /* oxlint-disable eslint/no-restricted-imports -- Resolves saved project icons by name, so it needs the whole set. */
 // Import lazily: one chunk avoids lucide-react/dynamic emitting about 1,900 icon chunks.
-import * as Lucide from "lucide-react";
+import * as Lucide from "lucide-react/dist/esm/lucide-react.js";
+import * as AppIcons from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 const iconComponents = new Set<unknown>(Object.values(Lucide.icons));
 const lucideExports: Record<string, unknown> = Lucide;
+const appIcons: Record<string, unknown> = AppIcons;
 
 // Match Lucide export naming to resolve deprecated aliases saved by older overrides.
 function toPascalName(name: string): string {
@@ -22,6 +24,8 @@ function toKebabName(pascalName: string): string {
 export const lucideIconNames: ReadonlyArray<string> = Object.keys(Lucide.icons).map(toKebabName);
 
 export function lucideIconByName(name: string): LucideIcon | undefined {
-  const icon = lucideExports[toPascalName(name)];
-  return iconComponents.has(icon) ? (icon as LucideIcon) : undefined;
+  const exportName = toPascalName(name);
+  return iconComponents.has(lucideExports[exportName])
+    ? (appIcons[exportName] as LucideIcon)
+    : undefined;
 }
