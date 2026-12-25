@@ -394,10 +394,10 @@ export function AddEnvironmentDialog({
         type="button"
         aria-pressed={selected}
         className={cn(
-          "group flex min-h-24 items-start gap-3 rounded-lg border p-4 text-left",
+          "group flex min-h-24 items-start gap-3 rounded-2xl border border-transparent bg-muted p-4 text-left",
           selected
-            ? "border-primary/50 bg-primary/5 forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2 forced-colors:focus-visible:outline-4 forced-colors:focus-visible:-outline-offset-4"
-            : "border-border/60 hover:bg-muted/40",
+            ? "border-foreground forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2 forced-colors:focus-visible:outline-4 forced-colors:focus-visible:-outline-offset-4"
+            : "hover:bg-accent",
         )}
         disabled={isAddingSavedBackend}
         onClick={() => {
@@ -408,10 +408,10 @@ export function AddEnvironmentDialog({
         {input.icon ? (
           <span
             className={cn(
-              "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md border",
+              "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full",
               selected
-                ? "border-primary/30 bg-primary/10 text-primary"
-                : "border-border/70 bg-background text-muted-foreground group-hover:text-foreground",
+                ? "bg-foreground/10 text-foreground"
+                : "bg-foreground/5 text-muted-foreground group-hover:text-foreground",
             )}
           >
             {input.icon}
