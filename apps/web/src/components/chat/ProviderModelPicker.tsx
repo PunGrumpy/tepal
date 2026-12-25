@@ -447,7 +447,10 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
                 acpRegistryIconUrl={activeEntry.acpRegistryIconUrl}
                 className="h-4"
                 size="compact"
-                iconClassName={cn("size-4", props.activeProviderIconClassName)}
+                iconClassName={cn(
+                  props.isComposerOwned ? "size-3.5" : "size-4",
+                  props.activeProviderIconClassName,
+                )}
                 indicatorBackground={props.instanceIndicatorBackground ?? "var(--contrast-input)"}
               />
             </span>
@@ -471,7 +474,11 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
             <ProviderAccountTag
               name={activeEntry.displayName}
               accentColor={activeEntry.accentColor}
-              className="text-sm @max-[24rem]/composer-surface:max-w-14 @max-[22rem]/composer-surface:hidden"
+              className={cn(
+                "font-normal @max-[24rem]/composer-surface:max-w-14 @max-[22rem]/composer-surface:hidden",
+                // Trimmed like the model name beside it, so both sit on one line.
+                props.isComposerOwned ? "py-1.5 [text-box:trim-both_cap_alphabetic]" : "text-sm",
+              )}
             />
           ) : null}
           {selectedModel?.isUnavailable && !selectedEntries && props.triggerLabel === undefined ? (
