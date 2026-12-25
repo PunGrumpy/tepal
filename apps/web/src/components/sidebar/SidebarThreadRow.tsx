@@ -98,6 +98,7 @@ import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
+import { SidebarMachineName } from "./SidebarMachineName";
 import {
   AlarmClockFilledIcon,
   CircleAlertFilledIcon,
@@ -1584,13 +1585,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     <SidebarThreadHostPressureIcon environmentId={thread.environmentId} threadId={thread.id} />
   );
 
-  const environmentIcon = (
-    <EnvironmentMachineIcon
-      aria-hidden
-      kind={props.environmentMachine}
-      className="size-3.5 shrink-0 text-icon-muted"
-    />
-  );
   // Components are created here rather than in itemNode, where the compiler cannot cache them:
   // a fresh element would re-render each one whenever the row does.
   const projectFavicon = props.project ? (
@@ -1613,7 +1607,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         side="top"
         label={props.environmentLabel}
       >
-        {environmentIcon}
+        <EnvironmentMachineIcon
+          aria-hidden
+          kind={props.environmentMachine}
+          className="size-3.5 shrink-0 text-icon-muted"
+        />
       </SharedTooltipTrigger>
     );
   // A worktree's own icon names its branch too, so icon only keeps it for worktree threads.
@@ -1697,17 +1695,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         return token.form === "compact" ? (
           compactEnvironment
         ) : (
-          <span
-            className={cn(
-              "flex items-center gap-1.5 text-secondary-label text-xs",
-              sidebarRowItemFlexClassName(token, titleStretches),
-            )}
-          >
-            {environmentIcon}
-            <span className="min-w-0 truncate" dir={textDirection(props.environmentLabel)}>
-              {props.environmentLabel}
-            </span>
-          </span>
+          <SidebarMachineName
+            label={props.environmentLabel}
+            kind={props.environmentMachine}
+            className={cn(sidebarRowItemFlexClassName(token, titleStretches), "min-w-3.5")}
+          />
         );
       case "branch":
         if (!checkoutThread.branch) return null;

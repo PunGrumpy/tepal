@@ -47,7 +47,7 @@ import {
 } from "lucide-react";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
-import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
+import { SidebarMachineName } from "./SidebarMachineName";
 import { ThreadGroupIcon } from "../ProjectFavicon";
 import { projectIconTintClassName } from "../../projectIconColors";
 import {
@@ -439,16 +439,11 @@ export function SidebarThreadGroup(props: {
           )}
         />
         {props.environment ? (
-          <span className="flex max-w-[45%] min-w-3.5 shrink-9999 items-center gap-1 overflow-hidden text-xs font-normal text-secondary-label">
-            <EnvironmentMachineIcon
-              aria-hidden
-              kind={props.environment.kind}
-              className="size-3.5 shrink-0 text-icon-muted"
-            />
-            <span className="truncate" dir={textDirection(props.environment.label)}>
-              {props.environment.label}
-            </span>
-          </span>
+          <SidebarMachineName
+            {...props.environment}
+            tooltipDisabled={isDragging || menuOpen}
+            className="min-w-3.5 shrink-9999 justify-end"
+          />
         ) : null}
         {props.provider}
         {sharedWake ? (
