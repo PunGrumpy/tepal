@@ -252,7 +252,7 @@ function SidebarProvider({
     <SidebarContext value={contextValue}>
       <SidebarMobileContext value={mobileContextValue}>
         <div
-          className={cn("group/sidebar-wrapper flex min-h-svh w-full", className)}
+          className={cn("group/sidebar-wrapper flex min-h-svh w-full bg-sidebar", className)}
           data-sidebar-state={state}
           data-slot="sidebar-wrapper"
           style={
@@ -424,7 +424,7 @@ function Sidebar({
               : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
             variant === "floating" || variant === "inset"
               ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
-              : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l",
+              : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=right]:border-l",
             className,
           )}
           data-slot="sidebar-container"
@@ -780,7 +780,9 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
     <main
       className={cn(
         "relative flex min-w-0 w-full flex-1 flex-col bg-background surface-grain",
-        "md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ms-2 md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ms-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm/5",
+        // Beside the sidebar the page is a sheet raised on the sidebar's ground. Its header gives up
+        // the gap above and below, so its title stays level with the window's own controls.
+        "md:peer-data-[slot=sidebar]:my-(--workspace-sheet-gap) md:peer-data-[slot=sidebar]:me-(--workspace-sheet-gap) md:peer-data-[slot=sidebar]:h-[calc(100dvh-2*var(--workspace-sheet-gap))] md:peer-data-[slot=sidebar]:rounded-xl md:peer-data-[slot=sidebar]:shadow-lift md:peer-data-[slot=sidebar]:[--workspace-topbar-height:calc(var(--workspace-window-topbar-height)-2*var(--workspace-sheet-gap))] md:peer-data-[state=collapsed]:ms-(--workspace-sheet-gap)",
         className,
       )}
       data-slot="sidebar-inset"
@@ -896,7 +898,7 @@ const sidebarMenuButtonVariants = cva(
       size: {
         default:
           "h-8 rounded-[var(--control-radius)] px-[var(--sidebar-row-content-inset)] py-1.5 text-sm",
-        icon: "size-8 justify-center rounded-[var(--control-radius)] p-0",
+        icon: "size-8 justify-center rounded-[var(--control-radius)] p-0 [&>svg:not([class*='size-'])]:size-4.5",
         lg: "h-12 rounded-[var(--control-radius)] px-[var(--sidebar-row-content-inset)] py-2 text-sm group-data-[collapsible=icon]:p-0!",
         sm: "h-7 rounded-[var(--control-radius)] px-[var(--sidebar-row-content-inset)] py-2 text-xs",
       },
