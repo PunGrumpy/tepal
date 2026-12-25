@@ -910,6 +910,8 @@ type SidebarThreadRowProps = {
   lastInGroup?: boolean | undefined;
   /** The group heading shows the project icon that all its rows share. */
   iconInHeading?: boolean | undefined;
+  /** Set when another title in the group begins the same: the last characters a cut must keep. */
+  titleTail?: number | undefined;
   /** The heading of this row's group is being dragged, and the row moves with it. */
   followsGroupDrag?: boolean | undefined;
   /** While this row is dragged: whether the drop puts it in a group. Null when it is not dragged. */
@@ -1480,7 +1482,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       )}
       dir={textDirection(thread.title)}
     >
-      {thread.title}
+      {props.titleTail === undefined || titleWraps || isRegeneratingTitle ? (
+        thread.title
+      ) : (
+        <MiddleTruncate
+          value={thread.title}
+          tail={props.titleTail}
+          showTitle={false}
+          className="flex"
+        />
+      )}
       {isRegeneratingTitle ? (
         <ActivityShimmerOverlay className="truncate">{thread.title}</ActivityShimmerOverlay>
       ) : null}

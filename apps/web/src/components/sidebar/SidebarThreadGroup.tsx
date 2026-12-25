@@ -2,6 +2,7 @@ import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environ
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import {
   groupRowDifferences,
+  repeatedTitleTails,
   type GroupRowDifferences,
   threadGroupPinnable,
   threadGroupPullRequestCount,
@@ -91,6 +92,7 @@ interface Outline {
   readonly sharedWakeAt: string | null;
   /** What the rows still show; the heading names the rest. */
   readonly differences: GroupRowDifferences;
+  readonly titleTails: ReadonlyMap<string, number>;
 }
 
 // Lower is more urgent. A status left out, like offline, leaves the heading its count.
@@ -178,6 +180,7 @@ function sidebarOutlines(
         active: activeKey !== null && keys.includes(activeKey),
         collapsed: toggled.has(collapseKey(section, groupId)) !== startsCollapsed(section),
         differences: groupRowDifferences(members),
+        titleTails: repeatedTitleTails(members.map((t) => t.title)),
         sharedWakeAt:
           section === "snoozed" && members.every((t) => t.snoozedUntil === members[0]!.snoozedUntil)
             ? (members[0]!.snoozedUntil ?? null)

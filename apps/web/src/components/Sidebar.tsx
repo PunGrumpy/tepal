@@ -4179,6 +4179,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               : null
                           }
                           iconInHeading={outline !== undefined && iconInHeading(outline)}
+                          titleTail={outline?.titleTails.get(thread.title)}
                           groupTint={
                             groupTintEnabled ? groupIconColor(outline?.group.icon) : undefined
                           }

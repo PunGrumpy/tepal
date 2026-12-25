@@ -232,6 +232,41 @@ export function groupRowDifferences(members: readonly GroupMember[]): GroupRowDi
   };
 }
 
+// About what a narrow sidebar shows of a title before it cuts the rest.
+const REPEATED_START = 12;
+const MAX_TITLE_TAIL = 12;
+
+function titleTail(characters: readonly string[]): number {
+  const firstKept = characters.length - MAX_TITLE_TAIL;
+  const wordStart = characters.findIndex(
+    (character, index) => index >= firstKept && index > 0 && /\s/.test(characters[index - 1]!),
+  );
+  return wordStart === -1 ? MAX_TITLE_TAIL : characters.length - wordStart;
+}
+
+/**
+ * How many of its last characters a title keeps when it is cut. Only titles that begin like another
+ * one and end differently, as forks do, are listed: cut at the end, they would read the same.
+ */
+export function repeatedTitleTails(titles: readonly string[]): ReadonlyMap<string, number> {
+  const byStart = new Map<string, string[]>();
+  for (const title of titles) {
+    const start = Array.from(title).slice(0, REPEATED_START).join("");
+    byStart.set(start, [...(byStart.get(start) ?? []), title]);
+  }
+  const tails = new Map<string, number>();
+  for (const alike of byStart.values()) {
+    if (alike.length < 2) continue;
+    for (const title of alike) {
+      const characters = Array.from(title);
+      const tail = titleTail(characters);
+      const ending = characters.slice(-tail).join("");
+      if (alike.some((other) => !other.endsWith(ending))) tails.set(title, tail);
+    }
+  }
+  return tails;
+}
+
 const LAYOUTS_WITHOUT_SHARED = new WeakMap<SidebarRowLayout, Map<string, SidebarRowLayout>>();
 
 /**
