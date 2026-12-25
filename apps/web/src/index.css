@@ -1313,7 +1313,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 :root {
   color-scheme: light;
   --radius: 0.5rem;
-  --background: #f8f7f5;
+  --background: #fcfcfc;
   --app-chrome-background: var(--background);
   --toolbar-background: var(--app-chrome-background);
   --toolbar-foreground: var(--foreground);
@@ -1322,35 +1322,35 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --toolbar-control-foreground: var(--foreground);
   --toolbar-control-hover: var(--accent);
   --surface-raised: color-mix(in srgb, var(--card) 20%, transparent);
-  --foreground: #201e1c;
+  --foreground: #0d0d0d;
   --card: var(--color-white);
-  --card-foreground: #201e1c;
+  --card-foreground: #0d0d0d;
   --popover: var(--color-white);
-  --popover-foreground: #201e1c;
-  --primary: #201e1c;
+  --popover-foreground: #0d0d0d;
+  --primary: #0d0d0d;
   --primary-foreground: var(--color-white);
-  --secondary: --alpha(#0e0d0c / 4%);
-  --secondary-foreground: #33302d;
-  --muted: --alpha(#0e0d0c / 4%);
-  --muted-foreground: #625f5b;
+  --secondary: --alpha(#0d0d0d / 4%);
+  --secondary-foreground: #2a2a2a;
+  --muted: --alpha(#0d0d0d / 4%);
+  --muted-foreground: #5e5e5e;
   --placeholder: var(--muted-foreground);
   --secondary-label: var(--muted-foreground);
   --icon-muted: var(--muted-foreground);
   /* One step past the accent, so a user turn stands off the near-white canvas. */
-  --message-surface: #eeece8;
+  --message-surface: #f2f2f2;
   --message-foreground: var(--foreground);
   --message-action: var(--primary);
   --message-action-foreground: var(--primary-foreground);
   --message-action-hover: color-mix(in srgb, var(--primary) 90%, var(--background));
-  --accent: --alpha(#0e0d0c / 6%);
-  --accent-foreground: #201e1c;
+  --accent: --alpha(#0d0d0d / 6%);
+  --accent-foreground: #0d0d0d;
   --error: var(--color-red-500);
   --error-foreground: var(--color-red-700);
   --tool-error-icon: var(--error);
   --error-surface: color-mix(in srgb, var(--error) 8%, transparent);
   --destructive: var(--error);
-  --border: --alpha(#0e0d0c / 10%);
-  --input: --alpha(#0e0d0c / 16%);
+  --border: --alpha(#0d0d0d / 10%);
+  --input: --alpha(#0d0d0d / 16%);
   --ring: var(--primary);
   --destructive-foreground: var(--error-foreground);
   --info: var(--color-blue-500);
@@ -1369,23 +1369,23 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --warning: var(--color-amber-500);
   --warning-foreground: var(--color-amber-700);
   --warning-surface: color-mix(in srgb, var(--warning) 8%, transparent);
-  /* The one hue of the interface: something waits for the user. Nothing else may use it. */
-  --ask: #c93f16;
-  --ask-foreground: #b8380f;
-  --ask-surface: color-mix(in srgb, var(--ask) 7%, transparent);
+  /* Ink itself: solid black (white in dark mode) means the thread waits for the user. */
+  --ask: var(--foreground);
+  --ask-foreground: var(--foreground);
+  --ask-surface: var(--muted);
   --ask-card: #fff;
   --lift:
-    0 0 0 0.5px --alpha(#0e0d0c / 12%), 0 1px 2px --alpha(#0e0d0c / 5%),
-    0 8px 24px -8px --alpha(#0e0d0c / 10%);
+    0 0 0 0.5px --alpha(#0d0d0d / 12%), 0 1px 2px --alpha(#0d0d0d / 5%),
+    0 8px 24px -8px --alpha(#0d0d0d / 10%);
   --update: var(--primary);
   --update-foreground: var(--primary);
   /* Keep every sidebar primitive on the same light surface hierarchy, including
      portaled mobile sheets and settings navigation outside the app sidebar. */
-  --sidebar: #eeece8;
+  --sidebar: #f7f7f7;
   --sidebar-foreground: var(--foreground);
   --sidebar-muted-foreground: var(--muted-foreground);
-  --sidebar-control-surface: --alpha(#0e0d0c / 5%);
-  --sidebar-row-hover: --alpha(#0e0d0c / 5%);
+  --sidebar-control-surface: --alpha(#0d0d0d / 5%);
+  --sidebar-row-hover: --alpha(#0d0d0d / 5%);
   --sidebar-row-active: #fff;
   --sidebar-row-selected: #fff;
   --sidebar-border: var(--border);
@@ -1399,30 +1399,30 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 
   @variant dark {
     color-scheme: dark;
-    /* The list sits below the page and cards sit above it: three warm steps, no pure black. */
-    --background: #131211;
-    --surface-raised: #1f1d1c;
-    --foreground: #ebe8e4;
-    --card: #1f1d1c;
-    --card-foreground: #ebe8e4;
-    --popover: #242220;
-    --popover-foreground: #ebe8e4;
-    --primary: #f7f4f0;
-    --primary-foreground: #131211;
-    --secondary: --alpha(#f7f4f0 / 5%);
-    --secondary-foreground: #ebe8e4;
-    --muted: --alpha(#f7f4f0 / 5%);
-    --muted-foreground: #a5a19c;
-    --accent: --alpha(#f7f4f0 / 7%);
-    --accent-foreground: #ebe8e4;
+    /* The list sits below the page and cards sit above it: three neutral steps, no pure black. */
+    --background: #161616;
+    --surface-raised: #1e1e1e;
+    --foreground: #f2f2f2;
+    --card: #1e1e1e;
+    --card-foreground: #f2f2f2;
+    --popover: #232323;
+    --popover-foreground: #f2f2f2;
+    --primary: #fcfcfc;
+    --primary-foreground: #161616;
+    --secondary: --alpha(#fcfcfc / 5%);
+    --secondary-foreground: #f2f2f2;
+    --muted: --alpha(#fcfcfc / 5%);
+    --muted-foreground: #a6a6a6;
+    --accent: --alpha(#fcfcfc / 7%);
+    --accent-foreground: #f2f2f2;
     /* A user turn sits above the composer tone, level with the selected sidebar row. */
-    --message-surface: #2a2826;
+    --message-surface: #2a2a2a;
     --error: color-mix(in srgb, var(--color-red-500) 90%, var(--color-white));
     --error-foreground: var(--color-red-400);
     --tool-error-icon: #fca5a5;
     --error-surface: color-mix(in srgb, var(--error) 16%, transparent);
-    --border: --alpha(#f7f4f0 / 10%);
-    --input: --alpha(#f7f4f0 / 14%);
+    --border: --alpha(#fcfcfc / 10%);
+    --input: --alpha(#fcfcfc / 14%);
     --info-foreground: var(--color-blue-400);
     --read-aloud-block: color-mix(in srgb, var(--info) 22%, transparent);
     --read-aloud-word: color-mix(in srgb, var(--info) 55%, transparent);
@@ -1434,13 +1434,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     --success-foreground: var(--color-emerald-400);
     --warning-foreground: var(--color-amber-400);
     --warning-surface: color-mix(in srgb, var(--warning) 16%, transparent);
-    --ask: #ff8a5c;
-    --ask-foreground: #ff8a5c;
-    --ask-surface: color-mix(in srgb, var(--ask) 11%, transparent);
-    --ask-card: #1f1d1c;
-    --lift: 0 0 0 0.5px --alpha(#f7f4f0 / 14%), 0 8px 24px -8px rgb(0 0 0 / 60%);
+    --ask-card: #1e1e1e;
+    --lift: 0 0 0 0.5px --alpha(#fcfcfc / 14%), 0 8px 24px -8px rgb(0 0 0 / 60%);
     --update-foreground: var(--primary);
-    --sidebar: #0d0c0b;
+    --sidebar: #0d0d0d;
     --sidebar-control-surface: var(--muted);
     --sidebar-row-hover: var(--accent);
     --sidebar-row-active: var(--accent);
@@ -1451,40 +1448,40 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   }
 }
 
-/* The list is the desk: a sunk ground, with the open thread and anything that waits raised on it. */
+/* The list is sunk ground, with the open thread and anything that waits raised on it. */
 [data-app-sidebar] {
-  --background: #f8f7f5;
-  --foreground: #201e1c;
+  --background: #fcfcfc;
+  --foreground: #0d0d0d;
   --card: var(--color-white);
-  --card-foreground: #201e1c;
-  --accent: --alpha(#0e0d0c / 6%);
-  --accent-foreground: #201e1c;
-  --muted: --alpha(#0e0d0c / 4%);
-  --muted-foreground: #625f5b;
-  --border: --alpha(#0e0d0c / 10%);
-  --input: --alpha(#0e0d0c / 16%);
-  --sidebar: #eeece8;
-  --sidebar-foreground: #201e1c;
-  --sidebar-muted-foreground: #625f5b;
-  --sidebar-control-surface: --alpha(#0e0d0c / 5%);
-  --sidebar-row-hover: --alpha(#0e0d0c / 5%);
+  --card-foreground: #0d0d0d;
+  --accent: --alpha(#0d0d0d / 6%);
+  --accent-foreground: #0d0d0d;
+  --muted: --alpha(#0d0d0d / 4%);
+  --muted-foreground: #5e5e5e;
+  --border: --alpha(#0d0d0d / 10%);
+  --input: --alpha(#0d0d0d / 16%);
+  --sidebar: #f7f7f7;
+  --sidebar-foreground: #0d0d0d;
+  --sidebar-muted-foreground: #5e5e5e;
+  --sidebar-control-surface: --alpha(#0d0d0d / 5%);
+  --sidebar-row-hover: --alpha(#0d0d0d / 5%);
   --sidebar-row-active: #fff;
   --sidebar-row-selected: #fff;
-  --sidebar-border: --alpha(#0e0d0c / 10%);
+  --sidebar-border: --alpha(#0d0d0d / 10%);
   --sidebar-stage-fade: var(--sidebar);
 
   @variant dark {
-    --background: #131211;
-    --foreground: #ebe8e4;
-    --card: #1f1d1c;
+    --background: #161616;
+    --foreground: #f2f2f2;
+    --card: #1e1e1e;
     --card-foreground: var(--foreground);
-    --accent: #2a2826;
-    --accent-foreground: #f7f4f0;
-    --muted: #1f1d1c;
-    --muted-foreground: #a5a19c;
-    --border: --alpha(#f7f4f0 / 10%);
-    --input: --alpha(#f7f4f0 / 18%);
-    --sidebar: #0d0c0b;
+    --accent: #2a2a2a;
+    --accent-foreground: #fcfcfc;
+    --muted: #1e1e1e;
+    --muted-foreground: #a6a6a6;
+    --border: --alpha(#fcfcfc / 10%);
+    --input: --alpha(#fcfcfc / 18%);
+    --sidebar: #0d0d0d;
     --sidebar-foreground: var(--foreground);
     --sidebar-muted-foreground: var(--muted-foreground);
     --sidebar-control-surface: var(--muted);
