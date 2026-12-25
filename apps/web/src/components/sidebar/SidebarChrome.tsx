@@ -333,7 +333,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
         <SidebarMenuItem className="min-w-0">
           <SidebarMenuButton onClick={handleBackClick}>
             <ArrowLeftIcon />
-            <span>
+            <span className="@max-[14.5rem]:sr-only">
               <T>Back</T>
             </span>
           </SidebarMenuButton>
