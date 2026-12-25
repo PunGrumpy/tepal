@@ -56,6 +56,7 @@ import {
   GitBranchIcon,
   PinIcon,
   PinOffIcon,
+  SquareDashedIcon,
   SquarePenIcon,
   TerminalIcon,
   Undo2Icon,
@@ -169,7 +170,6 @@ import {
   type SidebarRowLine,
   type SidebarRowToken,
 } from "./sidebarRowLayout";
-import { SidebarThreadMark } from "./SidebarThreadMark";
 import { ActivityShimmerOverlay } from "../chat/TimelineRowParts";
 import { observeVisibleAnimation } from "~/lib/visibleAnimation";
 import { useOwnerWindow } from "~/lib/ownerWindow";
@@ -857,8 +857,8 @@ export function ThreadTopStatusLabel(props: {
   topStatus: NonNullable<ReturnType<typeof resolveSidebarThreadStatus>["topStatus"]>;
   status: ThreadListStatus;
   thread: Pick<SidebarThreadSummary, "environmentId" | "latestRun" | "runtime">;
-  /** The row marks the status on its project icon, so the words stand alone. */
-  marked?: boolean;
+  /** Rows where the words stand alone, without the status icon. */
+  wordsOnly?: boolean;
 }) {
   const { topStatus, status, thread } = props;
   const durationStart =
@@ -868,8 +868,15 @@ export function ThreadTopStatusLabel(props: {
         ? (thread.latestRun?.completedAt ?? null)
         : null;
   return (
-    <span className={cn("inline-flex items-center gap-1 font-medium", topStatus.className)}>
-      {props.marked ? null : <TopStatusIcon icon={topStatus.icon} />}
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 font-medium",
+        topStatus.className,
+        // Black words wait on the user. A finished run only has its bold title to be read.
+        props.wordsOnly && topStatus.icon === "done" && "text-muted-foreground",
+      )}
+    >
+      {props.wordsOnly ? null : <TopStatusIcon icon={topStatus.icon} />}
       {/* Not a live region: a collapsed sidebar is inert, so
           BackgroundThreadAnnouncer and the open thread's
           timeline speak status changes instead. */}
@@ -1914,7 +1921,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     const outline = variant === "outline";
     const multiline = variant === "folder-multiline" || marked;
     const inFolder = variant === "folder" || variant === "folder-multiline" || outline;
-    const hasMark = marked && shows("projectIcon");
+    const hasProjectIcon = marked && shows("projectIcon");
     // content-visibility clips a box's contents to that box, and an outline row's connector crosses
     // the 1px gap above the row. So an outline row skips its surface, not the whole item. The hint
     // sizes the content box, so the surface's hint leaves out its own block padding.
@@ -2021,14 +2028,20 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             />
           }
         >
-          {hasMark ? (
-            <SidebarThreadMark
-              status={topStatus}
-              dimmed={variantAction === "unsettle"}
-              markOnly={props.iconInHeading === true}
+          {hasProjectIcon ? (
+            // Empty when the heading shows the icon, so titles keep the heading's indent.
+            <span
+              aria-hidden
+              className={cn(
+                "flex size-6 shrink-0 items-center justify-center",
+                variantAction === "unsettle" &&
+                  "opacity-60 transition-opacity group-hover/sidebar-row:opacity-100",
+              )}
             >
-              {projectFavicon}
-            </SidebarThreadMark>
+              {props.iconInHeading
+                ? null
+                : (projectFavicon ?? <SquareDashedIcon className="size-5 text-icon-muted" />)}
+            </span>
           ) : null}
           <div className={marked ? "min-w-0 flex-1" : "contents"}>
             {/* `contents` keeps one-line rows a single flex row. */}
@@ -2111,13 +2124,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         <AlarmClockIcon aria-hidden className="size-3" />
                         <SnoozeWakeLabel snoozedUntil={props.snoozedUntil} />
                       </span>
-                    ) : marked && topStatus && !(hasMark && topStatus.icon === "done") ? (
+                    ) : marked && topStatus ? (
                       <span className="text-xs">
                         <ThreadTopStatusLabel
                           topStatus={topStatus}
                           status={status}
                           thread={thread}
-                          marked={hasMark}
+                          wordsOnly
                         />
                       </span>
                     ) : !marked && (inFolder || isWokeStatus) && topStatus ? (
@@ -2232,7 +2245,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         </ThreadHoverCardTrigger>
         {/* Lines the request up with the title above it. */}
         {ask ? (
-          <div className={outline ? "ps-7.5 pe-1" : hasMark ? "ps-8.5" : undefined}>{ask}</div>
+          <div className={outline ? "ps-7.5 pe-1" : hasProjectIcon ? "ps-8.5" : undefined}>
+            {ask}
+          </div>
         ) : null}
       </li>
     );
