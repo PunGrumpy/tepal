@@ -702,6 +702,20 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   pointer-events: none;
 }
 
+/* A page's title and controls float over its list, so rows scroll to the window's top edge.
+   Pair `floating-topbar` on the header with `under-topbar` on the scroller after it. */
+@utility floating-topbar {
+  position: relative;
+  z-index: 10;
+  pointer-events: none;
+}
+
+@utility under-topbar {
+  margin-top: calc(-1 * var(--workspace-topbar-height));
+  padding-top: var(--workspace-topbar-height);
+  scroll-padding-top: var(--workspace-topbar-height);
+}
+
 /* Virtualizers own their native scroll element, so they cannot use ScrollArea's
    viewport fade. Keep the scrollbar lane opaque while sharing the same fade
    contract across those lists. */
