@@ -3,8 +3,8 @@ import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { type M, T, useGT, useMessages } from "gt-react";
-import { PanelLeftCloseIcon, PanelLeftIcon } from "lucide-react";
 import * as React from "react";
+import { SidebarPanelIcon } from "../WorkspaceIcons";
 import { cn } from "~/lib/utils";
 import { Button } from "~/components/ui/button";
 import { Input, type InputProps } from "~/components/ui/input";
@@ -467,7 +467,7 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       variant="ghost"
       {...props}
     >
-      {isOpen ? <PanelLeftCloseIcon className="size-4" /> : <PanelLeftIcon className="size-4" />}
+      <SidebarPanelIcon className="size-4.5" />
       <span className="sr-only">
         <T>Toggle Sidebar</T>
       </span>
@@ -782,7 +782,7 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
         "relative flex min-w-0 w-full flex-1 flex-col bg-background surface-grain",
         // Beside the sidebar the page is a sheet raised on the sidebar's ground. Its header gives up
         // the gap above and below, so its title stays level with the window's own controls.
-        "md:peer-data-[slot=sidebar]:my-(--workspace-sheet-gap) md:peer-data-[slot=sidebar]:me-(--workspace-sheet-gap) md:peer-data-[slot=sidebar]:h-[calc(100dvh-2*var(--workspace-sheet-gap))] md:peer-data-[slot=sidebar]:rounded-xl md:peer-data-[slot=sidebar]:shadow-lift md:peer-data-[slot=sidebar]:[--workspace-topbar-height:calc(var(--workspace-window-topbar-height)-2*var(--workspace-sheet-gap))] md:peer-data-[state=collapsed]:ms-(--workspace-sheet-gap)",
+        "md:peer-data-[slot=sidebar]:my-(--workspace-sheet-gap) md:peer-data-[slot=sidebar]:me-(--workspace-sheet-gap) md:peer-data-[slot=sidebar]:h-[calc(100dvh-2*var(--workspace-sheet-gap))] md:peer-data-[slot=sidebar]:rounded-xl md:peer-data-[slot=sidebar]:shadow-rest md:peer-data-[slot=sidebar]:[--workspace-topbar-height:calc(var(--workspace-window-topbar-height)-2*var(--workspace-sheet-gap))] md:peer-data-[state=collapsed]:ms-(--workspace-sheet-gap)",
         className,
       )}
       data-slot="sidebar-inset"
@@ -905,7 +905,8 @@ const sidebarMenuButtonVariants = cva(
       variant: {
         default: "font-medium text-sidebar-muted-foreground/80",
         outline: "bg-sidebar-control-surface ring-1 ring-sidebar-border",
-        raised: "bg-card font-medium text-sidebar-muted-foreground/80 shadow-lift",
+        raised:
+          "bg-card font-medium text-sidebar-foreground shadow-lift [&>svg]:text-sidebar-foreground",
       },
     },
   },

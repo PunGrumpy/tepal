@@ -279,20 +279,20 @@ export const ChatHeader = memo(function ChatHeader({
     }
   };
   const projectIcon = activeProject ? (
-    <ProjectFavicon project={activeProject} fallbackProjects={iconFallbacks} className="size-6" />
+    <ProjectFavicon project={activeProject} fallbackProjects={iconFallbacks} className="size-5" />
   ) : null;
   return (
     <div
       ref={breadcrumbContainerRef}
       className={cn(
-        "flex min-w-0 flex-1 items-center gap-2 sm:gap-3",
-        rightPanelOpen ? "pr-12" : "pr-29",
+        "flex min-w-0 flex-1 items-center gap-2 sm:gap-3 md:-ms-3",
+        rightPanelOpen ? "pr-12" : "pr-32 sm:pr-28",
       )}
       onContextMenu={handleHeaderContextMenu}
     >
       <WorkspaceBreadcrumb
         ariaLabel={gt`Thread breadcrumb`}
-        className="max-w-full rounded-full bg-card py-1 ps-1 pe-3.5 shadow-lift"
+        className="relative z-10 flex h-9 max-w-full items-center rounded-full bg-card ps-1 pe-3.5 shadow-lift sm:h-8"
       >
         {activeProject ? (
           <>
@@ -311,7 +311,7 @@ export const ChatHeader = memo(function ChatHeader({
                       type="button"
                       aria-label={gt`New thread in ${{ project: activeProjectName }}`}
                       onClick={onNewThreadInProject}
-                      className="inline-flex min-w-0 max-w-full cursor-pointer rounded-md p-0.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      className="inline-flex min-w-0 max-w-full cursor-pointer rounded-full p-0.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                       data-abandons-rename
                     />
                   }
@@ -363,7 +363,7 @@ export const ChatHeader = memo(function ChatHeader({
             </WorkspaceBreadcrumbSeparator>
           </>
         ) : null}
-        <WorkspaceBreadcrumbItem current className="min-w-10 font-semibold">
+        <WorkspaceBreadcrumbItem current className="min-w-10 gap-4 font-semibold">
           {renamingTitle !== null ? (
             <input
               autoFocus
@@ -396,7 +396,7 @@ export const ChatHeader = memo(function ChatHeader({
                   aria-haspopup="menu"
                   onClick={openMenuFromTitle}
                   onDoubleClick={canOperateThread ? handleTitleDoubleClick : undefined}
-                  className="group/thread-title inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-sm text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                  className="group/thread-title relative inline-flex min-w-0 max-w-full cursor-pointer items-center rounded-sm text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 />
               }
               label={<div dir={textDirection(activeThreadTitle)}>{activeThreadTitle}</div>}
@@ -407,7 +407,7 @@ export const ChatHeader = memo(function ChatHeader({
               <ChevronDownIcon
                 aria-hidden
                 data-thread-title-chevron
-                className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/thread-title:opacity-100 group-focus-visible/thread-title:opacity-100"
+                className="absolute -end-3.5 size-3 text-muted-foreground opacity-0 transition-opacity group-hover/thread-title:opacity-100 group-focus-visible/thread-title:opacity-100"
               />
             </SharedTooltipTrigger>
           ) : (
@@ -443,7 +443,7 @@ export const ChatHeader = memo(function ChatHeader({
           ) : null}
         </WorkspaceBreadcrumbItem>
         {activeProjectName ? (
-          <WorkspaceBreadcrumbItem className="min-w-0 shrink-[4] max-lg:hidden">
+          <WorkspaceBreadcrumbItem className="ms-1.5 min-w-0 shrink-[4] max-lg:hidden">
             <WorkspaceBreadcrumbText className="font-normal" dir={textDirection(activeProjectName)}>
               {activeProjectName}
             </WorkspaceBreadcrumbText>

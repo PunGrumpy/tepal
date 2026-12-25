@@ -1,10 +1,4 @@
-import {
-  PanelBottomIcon,
-  PanelRightIcon,
-  SquareMenuIcon,
-  Maximize2Icon,
-  Minimize2Icon,
-} from "lucide-react";
+import { Maximize2Icon, Minimize2Icon } from "lucide-react";
 import { useGT } from "gt-react";
 import { memo, type ReactNode, useLayoutEffect, useRef } from "react";
 
@@ -17,6 +11,7 @@ import { PopoverCreateHandle, PopoverTrigger } from "../ui/popover";
 import { useMobileSidebarSheetMounted } from "../ui/sidebar";
 import { Toggle } from "../ui/toggle";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { RightPanelIcon, TerminalDrawerIcon, ThreadDetailsIcon } from "../WorkspaceIcons";
 import { preloadThreadTerminalDrawer } from "../PersistentThreadTerminals";
 
 /** Matches the right inset of `ThreadPanelHeaderControl`. */
@@ -71,9 +66,8 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       onPressedChange={threadPanelPresentation === "popover" ? undefined : onToggleThreadPanel}
       aria-label={gt`Toggle thread details panel`}
       variant="floating"
-      size="sm"
     >
-      <SquareMenuIcon className="size-4.5" />
+      <ThreadDetailsIcon className="size-4.5" />
     </Toggle>
   );
   const threadPanelControl = (
@@ -120,10 +114,9 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
             onPressedChange={onToggleTerminal}
             aria-label={gt`Toggle terminal drawer`}
             variant="floating"
-            size="sm"
             disabled={!terminalAvailable}
           >
-            <PanelBottomIcon className="size-4.5" />
+            <TerminalDrawerIcon className="size-4.5" />
           </Toggle>
         </SharedTooltipTrigger>
       ) : null}
@@ -160,10 +153,9 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
             aria-label={gt`Toggle right panel`}
             data-right-panel-toggle
             variant="floating"
-            size="sm"
             disabled={!rightPanelAvailable}
           >
-            <PanelRightIcon className="size-4.5" />
+            <RightPanelIcon className="size-4.5" />
           </Toggle>
         </SharedTooltipTrigger>
       ) : null}
@@ -196,7 +188,6 @@ export const RightPanelMaximizeControl = memo(function RightPanelMaximizeControl
           onPressedChange={onToggle}
           aria-label={label}
           variant="floating"
-          size="sm"
         >
           {maximized ? (
             <Minimize2Icon className="size-4.5" />
