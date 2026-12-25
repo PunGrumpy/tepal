@@ -1,4 +1,3 @@
-import { providerInstanceInitials } from "@t3tools/client-runtime/state/provider-instance-display";
 import {
   formatProviderSubagentStatus,
   type ProviderSubagentStatus,
@@ -80,7 +79,7 @@ export function ProviderSubagentBar(props: {
         )}
         {props.provider && props.showInstanceBadge ? (
           <ProviderAccountTag
-            label={providerInstanceInitials(props.provider.displayName)}
+            name={props.provider.displayName}
             accentColor={props.provider.accentColor}
           />
         ) : null}

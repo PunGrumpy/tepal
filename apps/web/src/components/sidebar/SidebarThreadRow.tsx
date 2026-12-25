@@ -152,11 +152,7 @@ import { makeWorkspaceFileDropHandlers } from "../chat/workspaceFileDrop";
 import { ProviderAccountTag } from "../chat/ProviderAccountTag";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { getTriggerDisplayModelName } from "../chat/providerIconUtils";
-import {
-  resolveProviderInstanceInitials,
-  shouldShowInstanceBadge,
-  type ProviderInstanceEntry,
-} from "../../providerInstances";
+import { shouldShowInstanceBadge, type ProviderInstanceEntry } from "../../providerInstances";
 import { useThreadRunningTerminalIds } from "../../state/terminalSessions";
 import { InlineButton } from "../ui/button";
 import { Kbd } from "../ui/kbd";
@@ -294,12 +290,9 @@ export function SidebarProviderStack(props: {
   // Before the logo: rows end on the logo, so it lines up down the list under each row's time.
   const accountTag = showInstanceBadge ? (
     <ProviderAccountTag
-      label={resolveProviderInstanceInitials(
-        currentEntry,
-        props.providerEntryByInstanceId.values(),
-      )}
+      name={currentEntry.displayName}
       accentColor={currentEntry.accentColor}
-      className="opacity-80"
+      className="max-w-20 min-w-0 shrink"
     />
   ) : null;
   const current = (
@@ -314,14 +307,14 @@ export function SidebarProviderStack(props: {
   );
   if (stack.length === 1) {
     return (
-      <span className="inline-flex shrink-0 items-center gap-1">
+      <span className="inline-flex min-w-0 items-center gap-1">
         {accountTag}
         {current}
       </span>
     );
   }
   return (
-    <span className="inline-flex shrink-0 items-center gap-1">
+    <span className="inline-flex min-w-0 items-center gap-1">
       {stack.slice(0, -1).map((instanceId) => {
         const entry = props.providerEntryByInstanceId.get(instanceId);
         if (entry === undefined) return null;
@@ -1750,7 +1743,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         return issueBadge;
       case "agents":
         return (
-          <span aria-hidden className="pointer-events-none inline-flex shrink-0 items-center gap-1">
+          // Enlarged text can outgrow a narrow sidebar: the account's name is cut before its logo is.
+          <span
+            aria-hidden
+            className="pointer-events-none inline-flex max-w-1/2 shrink-0 items-center gap-1"
+          >
             {providerIcon}
           </span>
         );

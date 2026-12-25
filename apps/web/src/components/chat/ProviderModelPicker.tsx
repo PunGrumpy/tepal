@@ -25,11 +25,7 @@ import { ChatGptSharingControl } from "./ChatGptSharingControl";
 import { ProviderAccountTag } from "./ProviderAccountTag";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { ModelEsque, getDisplayModelName, getTriggerDisplayModelName } from "./providerIconUtils";
-import {
-  resolveProviderInstanceInitials,
-  shouldShowInstanceBadge,
-  type ProviderInstanceEntry,
-} from "../../providerInstances";
+import { shouldShowInstanceBadge, type ProviderInstanceEntry } from "../../providerInstances";
 import { ComposerControl, type ComposerControlSize } from "./ComposerControl";
 import { takeOpenTarget, useComposerMenuProps } from "./composerEventScope";
 import { shortcutLabelForCommand } from "../../keybindings";
@@ -194,10 +190,6 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     : triggerTitle;
   const showInstanceBadge =
     activeEntry !== null && shouldShowInstanceBadge(activeEntry, props.instanceEntries);
-  const instanceBadgeText =
-    activeEntry !== null && showInstanceBadge
-      ? resolveProviderInstanceInitials(activeEntry, props.instanceEntries)
-      : undefined;
 
   const setIsMenuOpen = (open: boolean) => {
     props.onOpenChange?.(open);
@@ -471,14 +463,15 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
             </SharedTooltipTrigger>
           )}
           {props.triggerSuffix}
-          {instanceBadgeText !== undefined &&
+          {activeEntry !== null &&
+          showInstanceBadge &&
           !selectedEntries &&
           props.triggerLabel === undefined ? (
             // On a narrow phone the account, then the logo, gives way before the model's name does.
             <ProviderAccountTag
-              label={instanceBadgeText}
-              accentColor={activeEntry?.accentColor}
-              className="@max-[22rem]/composer-surface:hidden"
+              name={activeEntry.displayName}
+              accentColor={activeEntry.accentColor}
+              className="text-sm @max-[24rem]/composer-surface:max-w-14 @max-[22rem]/composer-surface:hidden"
             />
           ) : null}
           {selectedModel?.isUnavailable && !selectedEntries && props.triggerLabel === undefined ? (

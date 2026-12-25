@@ -34,11 +34,10 @@ import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
 import {
   deriveProviderInstanceEntries,
-  resolveProviderInstanceInitials,
   sortProviderInstanceEntries,
 } from "../../providerInstances";
 import { formatUpcomingTimestamp } from "../../timestampFormat";
-import { ProviderAccountTag } from "../chat/ProviderAccountTag";
+import { providerAccountTextStyle } from "../chat/ProviderAccountTag";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { providerClients } from "../settings/providerDriverMeta";
 import { RedactedSensitiveText } from "../settings/RedactedSensitiveText";
@@ -94,15 +93,14 @@ export function AccountChip({ email }: { readonly email: string }) {
 
 type LimitPresentations = Parameters<typeof collectLimitAccounts>[0];
 
-/** The model picker's initials for the instance that names this account. */
-function pickerInitials(account: LimitAccount, presentations: LimitPresentations) {
+/** The model picker's name for the instance that names this account. */
+function pickerName(account: LimitAccount, presentations: LimitPresentations) {
   if (!account.namedBy) return undefined;
   const { environmentId, instanceId } = account.namedBy;
   const entries = sortProviderInstanceEntries(
     deriveProviderInstanceEntries(presentations.get(environmentId)?.serverConfig?.providers ?? []),
   );
-  const entry = entries.find((candidate) => candidate.instanceId === instanceId);
-  return entry && resolveProviderInstanceInitials(entry, entries);
+  return entries.find((candidate) => candidate.instanceId === instanceId)?.displayName;
 }
 
 function AccountAvatar({
@@ -163,7 +161,7 @@ function Row({ label, children }: { readonly label: string; readonly children: R
 
 function AccountPopover({
   account,
-  badgeText,
+  name,
   window,
   reset,
   now,
@@ -171,7 +169,7 @@ function AccountPopover({
   onRedeem,
 }: {
   readonly account: LimitAccount;
-  readonly badgeText: string | undefined;
+  readonly name: string | undefined;
   readonly window: LimitPoolMember["window"];
   readonly reset: LimitPoolWindow["resets"][number] | undefined;
   readonly now: number;
@@ -200,12 +198,16 @@ function AccountPopover({
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="flex items-center gap-2 text-sm font-medium text-foreground">
           <AccountAvatar account={account} />
-          <span dir="auto" className="truncate">
-            {account.displayName ?? providerClients.get(account.driver)?.label ?? account.driver}
+          <span
+            dir="auto"
+            className="truncate"
+            style={providerAccountTextStyle(account.accentColor)}
+          >
+            {name ??
+              account.displayName ??
+              providerClients.get(account.driver)?.label ??
+              account.driver}
           </span>
-          {badgeText ? (
-            <ProviderAccountTag label={badgeText} accentColor={account.accentColor} />
-          ) : null}
         </span>
         {account.email ? (
           <RedactedSensitiveText
@@ -294,7 +296,7 @@ function AccountPopover({
  * stacked, so a hover popover would cover the next row before the pointer reached it. The payload
  * is the row it currently describes.
  */
-type AccountPayload = Omit<Parameters<typeof AccountPopover>[0], "now" | "onRedeem" | "badgeText">;
+type AccountPayload = Omit<Parameters<typeof AccountPopover>[0], "now" | "onRedeem" | "name">;
 const AccountPopoverContext = createContext<ReturnType<
   typeof PopoverCreateHandle<AccountPayload>
 > | null>(null);
@@ -338,7 +340,7 @@ function ActiveAccountPopover({
     <PopoverPopup side="top" sideOffset={6}>
       <AccountPopover
         {...payload}
-        badgeText={pickerInitials(payload.account, presentations)}
+        name={pickerName(payload.account, presentations)}
         now={now}
         onRedeem={(choice) => {
           handle.close();

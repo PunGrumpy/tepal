@@ -1,4 +1,3 @@
-import { providerInstanceInitials } from "@t3tools/client-runtime/state/provider-instance-display";
 import { providerVersionState } from "@t3tools/client-runtime/provider-update";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import {
@@ -90,7 +89,7 @@ import type {
 } from "@t3tools/provider-core/client";
 import { ProviderSettingsForm } from "./ProviderSettingsForm";
 import { ProviderModelsSection } from "./ProviderModelsSection";
-import { ProviderAccountTag } from "../chat/ProviderAccountTag";
+import { providerAccountTextStyle } from "../chat/ProviderAccountTag";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { ProviderAccentColorPicker } from "./ProviderAccentColorPicker";
 import { RedactedSensitiveText } from "./RedactedSensitiveText";
@@ -955,15 +954,13 @@ export function ProviderInstanceCard({
           {titleIconNode}
           <span className="min-w-0 flex-1">
             <span className="flex min-w-0 items-center gap-2">
-              <span dir="auto" className="truncate text-sm font-medium text-foreground">
+              <span
+                dir="auto"
+                className="truncate text-sm font-medium text-foreground"
+                style={providerAccountTextStyle(accentColor)}
+              >
                 {displayName}
               </span>
-              {accentColor ? (
-                <ProviderAccountTag
-                  label={providerInstanceInitials(displayName)}
-                  accentColor={accentColor}
-                />
-              ) : null}
               {versionLabel ? (
                 <code className="max-w-24 shrink-0 truncate text-xs text-muted-foreground">
                   {versionLabel}

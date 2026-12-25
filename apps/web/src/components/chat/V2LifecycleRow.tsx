@@ -68,7 +68,6 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import {
   applyProviderInstanceSettings,
   brandProviderInstanceEntries,
-  resolveProviderInstanceInitials,
   deriveProviderInstanceEntries,
   shouldShowInstanceBadge,
   type ProviderInstanceEntry,
@@ -373,18 +372,16 @@ export function EnvironmentAccountTag(props: {
     const entry = entries.find((candidate) => candidate.instanceId === props.providerInstanceId);
     return { entry, entries };
   };
-  const label = useAtomValue(providersAtom, (providers) => {
+  const name = useAtomValue(providersAtom, (providers) => {
     const { entry, entries } = find(providers);
-    return entry && shouldShowInstanceBadge(entry, entries)
-      ? resolveProviderInstanceInitials(entry, entries)
-      : null;
+    return entry && shouldShowInstanceBadge(entry, entries) ? entry.displayName : null;
   });
   const accentColor = useAtomValue(
     providersAtom,
     (providers) => find(providers).entry?.accentColor,
   );
-  return label === null ? null : (
-    <ProviderAccountTag label={label} accentColor={accentColor} className="text-2xs" />
+  return name === null ? null : (
+    <ProviderAccountTag name={name} accentColor={accentColor} className="text-2xs" />
   );
 }
 

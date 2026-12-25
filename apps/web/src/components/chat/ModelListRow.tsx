@@ -29,7 +29,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
   favoriteStarOnHover?: boolean;
   isSelected: boolean;
   /** Marks this instance apart from another of the same provider. */
-  providerBadgeText?: string | undefined;
+  showProviderAccount?: boolean;
   showNewBadge?: boolean;
   unavailable?: boolean;
   jumpLabel?: string | null;
@@ -80,9 +80,9 @@ export const ModelListRow = memo(function ModelListRow(props: {
           {/* The logo is decorative, so name the provider for screen readers. */}
           <span className="sr-only">, {props.providerDisplayName}</span>
         </div>
-        {props.providerBadgeText ? (
+        {props.showProviderAccount ? (
           <ProviderAccountTag
-            label={props.providerBadgeText}
+            name={props.providerDisplayName}
             accentColor={props.providerAccentColor}
           />
         ) : null}

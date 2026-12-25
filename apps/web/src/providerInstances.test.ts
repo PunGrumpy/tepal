@@ -1,4 +1,5 @@
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { resolveProviderInstanceInitials } from "@t3tools/client-runtime/state/provider-instance-display";
 import type { ServerProvider } from "@t3tools/contracts/server";
 import { describe, expect, it } from "vite-plus/test";
 import {
@@ -7,7 +8,6 @@ import {
   getDefaultProviderInstanceModel,
   isProviderInstancePickerReady,
   resolveDefaultProviderModelSelection,
-  resolveProviderInstanceInitials,
   resolveSelectableProviderInstance,
 } from "./providerInstances";
 

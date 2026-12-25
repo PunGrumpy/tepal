@@ -49,7 +49,7 @@ const RAIL_BUTTON_CLASS_NAME =
 const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
   entry: ProviderInstanceEntry;
   instanceEntries: ReadonlyArray<ProviderInstanceEntry>;
-  badgeText: string | undefined;
+  showAccountName: boolean;
   selected: boolean;
   hovered: boolean;
   disabledInstanceIds: ReadonlySet<ProviderInstanceId> | undefined;
@@ -109,11 +109,11 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
             : "color-mix(in oklab, var(--muted) 30%, transparent)"
         }
       />
-      {props.badgeText ? (
+      {props.showAccountName ? (
         <ProviderAccountTag
-          label={props.badgeText}
+          name={props.entry.displayName}
           accentColor={props.entry.accentColor}
-          className="text-3xs leading-none"
+          className="max-w-full px-0.5 text-3xs"
         />
       ) : null}
     </Toolbar.Button>
@@ -142,8 +142,8 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
   onSelectInstance: (instanceId: ProviderInstanceId | "favorites") => void;
   onFocusSearch: () => void;
   instanceEntries: ReadonlyArray<ProviderInstanceEntry>;
-  /** Resolved over the picker's full instance list, so the rail matches the rows and trigger. */
-  badgeTextByInstanceId: ReadonlyMap<ProviderInstanceId, string>;
+  /** Accounts whose logo needs a name, over the picker's full instance list. */
+  badgedInstanceIds: ReadonlySet<ProviderInstanceId>;
   showFavorites?: boolean;
   disabledInstanceIds?: ReadonlySet<ProviderInstanceId>;
   selectableUnavailableInstanceIds?: ReadonlySet<ProviderInstanceId>;
@@ -179,7 +179,7 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
 
   return (
     <Toolbar.Root
-      className="flex w-11 shrink-0 flex-col overflow-hidden bg-muted/30"
+      className="flex w-12 shrink-0 flex-col overflow-hidden bg-muted/30"
       data-model-picker-sidebar="true"
       aria-label={m(msg("Providers"))}
       orientation="vertical"
@@ -236,7 +236,7 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
               key={entry.instanceId}
               entry={entry}
               instanceEntries={props.instanceEntries}
-              badgeText={props.badgeTextByInstanceId.get(entry.instanceId)}
+              showAccountName={props.badgedInstanceIds.has(entry.instanceId)}
               selected={props.selectedInstanceId === entry.instanceId}
               hovered={hoveredInstanceId === entry.instanceId}
               disabledInstanceIds={props.disabledInstanceIds}

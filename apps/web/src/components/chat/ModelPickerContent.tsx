@@ -70,7 +70,6 @@ import { Badge } from "../ui/badge";
 import {
   isProviderInstancePickerReady,
   isProviderInstancePickerVisible,
-  resolveProviderInstanceInitials,
   shouldShowInstanceBadge,
   type ProviderInstanceEntry,
 } from "../../providerInstances";
@@ -896,17 +895,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       .filter((entry) => shouldShowInstanceBadge(entry, instanceEntries))
       .map((entry) => entry.instanceId),
   );
-  const badgeTextByInstanceId = new Map(
-    instanceEntries
-      .filter((entry) => badgedInstanceIds.has(entry.instanceId))
-      .map(
-        (entry) =>
-          [entry.instanceId, resolveProviderInstanceInitials(entry, instanceEntries)] as const,
-      ),
-  );
   const modelListExtraData = {
     badgedInstanceIds,
-    badgeTextByInstanceId,
     favoritesSet,
     modelJumpLabelByKey,
     activeModelKey,
@@ -997,7 +987,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
             onSelectInstance={handleSelectInstance}
             onFocusSearch={focusSearchInput}
             instanceEntries={sidebarInstanceEntries}
-            badgeTextByInstanceId={badgeTextByInstanceId}
+            badgedInstanceIds={badgedInstanceIds}
             showFavorites
             {...(props.onAddProvider ? { onAddProvider: props.onAddProvider } : {})}
             {...(selectableUnavailableInstanceIds ? { selectableUnavailableInstanceIds } : {})}
@@ -1250,10 +1240,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                     }
                     favoriteStarOnHover={selectedInstanceId === "favorites" && !isSearching}
                     // An account's own tab already names it.
-                    providerBadgeText={
-                      selectedInstanceId === "favorites" || isSearching
-                        ? badgeTextByInstanceId.get(model.instanceId)
-                        : undefined
+                    showProviderAccount={
+                      (selectedInstanceId === "favorites" || isSearching) &&
+                      badgedInstanceIds.has(model.instanceId)
                     }
                     showNewBadge={model.badge === "new"}
                     unavailable={model.isUnavailable === true}

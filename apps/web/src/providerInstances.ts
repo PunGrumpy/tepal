@@ -18,11 +18,10 @@ import {
   isProviderSnapshotPickerReady,
   normalizeProviderAccentColor,
   resolveProviderInstanceDisplayName,
-  resolveProviderInstanceInitials,
   shouldShowInstanceBadge,
 } from "@t3tools/client-runtime/state/provider-instance-display";
 
-export { normalizeProviderAccentColor, resolveProviderInstanceInitials, shouldShowInstanceBadge };
+export { normalizeProviderAccentColor, shouldShowInstanceBadge };
 
 /** Placeholder for untargetable drafts. Never persist or dispatch it; disable send until replaced. */
 export const NO_PROVIDER_MODEL_SELECTION: ModelSelection = {

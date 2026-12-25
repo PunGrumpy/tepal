@@ -7,10 +7,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
 import { render } from "../../../test/render";
-import {
-  deriveProviderInstanceEntries,
-  resolveProviderInstanceInitials,
-} from "~/providerInstances";
+import { deriveProviderInstanceEntries } from "~/providerInstances";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { UsageLimitsPooled } from "./UsageLimitsPooled";
 
@@ -49,16 +46,14 @@ function claude(instanceId: string, usedPercent: number, resetsAt: string): Serv
 it.each([
   ["default account resets first", "2026-01-03T00:00:00.000Z", "2026-01-07T00:00:00.000Z"],
   ["second account resets first", "2026-01-07T00:00:00.000Z", "2026-01-03T00:00:00.000Z"],
-])("popover badges match the model picker when the %s", async (_, defaultReset, secondReset) => {
+])("popover names match the model picker when the %s", async (_, defaultReset, secondReset) => {
   const providers = [
     claude("claudeAgent", 88, defaultReset),
     claude("claudeAgent_2", 0, secondReset),
   ];
   const entries = deriveProviderInstanceEntries(providers);
-  const [defaultBadge, secondBadge] = entries.map((entry) =>
-    resolveProviderInstanceInitials(entry, entries),
-  );
-  expect(defaultBadge).not.toBe(secondBadge);
+  const [defaultName, secondName] = entries.map((entry) => entry.displayName);
+  expect(defaultName).not.toBe(secondName);
 
   await using screen = await render(
     <RegistryContext.Provider value={appAtomRegistry}>
@@ -76,18 +71,18 @@ it.each([
     </RegistryContext.Provider>,
   );
 
-  const popoverBadge = async (row: RegExp, left: string) => {
+  const popoverName = async (row: RegExp, left: string) => {
     await screen.getByRole("button", { name: row }).first().click();
     // The outgoing row's panel stays mounted while the shared popover moves.
     const panel = () => page.getByRole("dialog").query()?.querySelector("[data-current]");
     await expect.poll(() => panel()?.textContent).toContain(left);
-    const badge = panel()?.querySelector("[aria-hidden]:not(svg)")?.textContent;
+    const name = panel()?.querySelector("[dir=auto]")?.textContent;
     await userEvent.keyboard("{Escape}");
     await expect.poll(() => page.getByRole("dialog").query()).toBeNull();
-    return badge;
+    return name;
   };
   expect({
-    default: await popoverBadge(/12% left/, "12%"),
-    second: await popoverBadge(/100% left/, "100%"),
-  }).toEqual({ default: defaultBadge, second: secondBadge });
+    default: await popoverName(/12% left/, "12%"),
+    second: await popoverName(/100% left/, "100%"),
+  }).toEqual({ default: defaultName, second: secondName });
 });
