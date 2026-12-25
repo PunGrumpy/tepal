@@ -2004,13 +2004,7 @@ body {
   font-variant-ligatures: none;
 }
 
-/* Icons carry the weight of the 500 and 600 text beside them. In the base layer so stroke-* utilities still win; any
-   CSS beats lucide's stroke-width="2" attribute. */
 @layer base {
-  :where(svg.lucide[stroke-width="2"]) {
-    stroke-width: 2.25;
-  }
-
   /* Chromium 151-153 reshapes edited text from a reused prefix, so ligatures
      like `->` lose their shaft once a space follows. Non-zero word-spacing
      forces a full reshape; see .composer-tiptap.ProseMirror. */

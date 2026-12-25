@@ -1,20 +1,6 @@
 {
   "customNotices": [
     {
-      "bundles": ["desktop", "web"],
-      "license": "Apache-2.0",
-      "name": "MingCute Icons",
-      "sourceUrl": "https://github.com/Richard9394/MingCute",
-      "generatedNotices": [
-        {
-          "licenseId": "Apache-2.0",
-          "preamble": [
-            "Icon paths in the web app come from MingCute Icons. Some were changed: slashes and arrows were cut into them."
-          ]
-        }
-      ]
-    },
-    {
       "bundles": ["desktop", "mobile"],
       "license": "MIT",
       "name": "Apple Speech engine (adapted from @react-native-ai/apple)",

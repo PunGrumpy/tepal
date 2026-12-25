@@ -12,29 +12,16 @@ import type { FunctionComponent } from "react";
 import { LinuxIcon } from "./Icons";
 
 const MacMiniIcon = createLucideIcon("mac-mini", [
+  ["rect", { x: "3", y: "6", width: "18", height: "12", rx: "2.5", key: "case" }],
   [
-    "path",
-    {
-      d: "M5.5 6h13A2.5 2.5 0 0 1 21 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 15.5v-7A2.5 2.5 0 0 1 5.5 6zM7.5 10.6a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 0 0 0-2.8z",
-      fill: "currentColor",
-      fillRule: "evenodd",
-      stroke: "none",
-      key: "case",
-    },
+    "circle",
+    { cx: "7.5", cy: "12", r: "1.25", fill: "currentColor", stroke: "none", key: "light" },
   ],
 ]);
 
 const MacStudioIcon = createLucideIcon("mac-studio", [
-  [
-    "path",
-    {
-      d: "M5.5 4.5h13A2.5 2.5 0 0 1 21 7v10a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17V7a2.5 2.5 0 0 1 2.5-2.5zM6.5 14v2h2v-2zM10 14v2h2v-2zM13.5 14v2h4v-2z",
-      fill: "currentColor",
-      fillRule: "evenodd",
-      stroke: "none",
-      key: "case",
-    },
-  ],
+  ["rect", { x: "3", y: "5", width: "18", height: "14", rx: "2.5", key: "case" }],
+  ["path", { d: "M7 15h.01M11 15h.01M15 15h2", key: "ports" }],
 ]);
 
 const ICON_BY_KIND: Record<EnvironmentMachineKind, FunctionComponent<LucideProps>> = {

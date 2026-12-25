@@ -7,7 +7,7 @@ export {
 } from "lucide-react";
 
 export const ThreadDetailsIcon = createLucideIcon("thread-details", [
-  ["rect", { x: "2.5", y: "4", width: "19", height: "16", rx: "3.5", key: "window" }],
+  ["rect", { x: "2", y: "4", width: "20", height: "16", rx: "3", key: "window" }],
   [
     "rect",
     {
