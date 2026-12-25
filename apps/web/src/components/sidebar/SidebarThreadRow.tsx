@@ -149,9 +149,14 @@ import { useQuietThreadShell } from "../../state/entities";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
 import { ThreadSearchMatchExcerpt } from "../ThreadSearchMatch";
 import { makeWorkspaceFileDropHandlers } from "../chat/workspaceFileDrop";
+import { ProviderAccountTag } from "../chat/ProviderAccountTag";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { getTriggerDisplayModelName } from "../chat/providerIconUtils";
-import { shouldShowInstanceBadge, type ProviderInstanceEntry } from "../../providerInstances";
+import {
+  resolveProviderInstanceInitials,
+  shouldShowInstanceBadge,
+  type ProviderInstanceEntry,
+} from "../../providerInstances";
 import { useThreadRunningTerminalIds } from "../../state/terminalSessions";
 import { InlineButton } from "../ui/button";
 import { Kbd } from "../ui/kbd";
@@ -271,9 +276,6 @@ function terminalProcessLabel(count: number, resolve: MessageResolver): string {
   );
 }
 
-// The compact provider's account tab ring reaches past the icon's right edge, and the tab hangs
-// below it. A clipped line ending in it keeps room past its right edge without moving its items.
-const LINE_BADGE_ROOM_CLASS_NAME = "-mr-0.75 pr-0.75";
 const DIMMED_PROJECT_ICON_CLASS_NAME =
   "opacity-40 grayscale group-focus-within/sidebar-row:opacity-100 group-focus-within/sidebar-row:grayscale-0 group-hover/sidebar-row:opacity-100 group-hover/sidebar-row:grayscale-0";
 
@@ -289,32 +291,43 @@ export function SidebarProviderStack(props: {
     currentEntry,
     props.providerEntryByInstanceId.values(),
   );
+  // Before the logo: rows end on the logo, so it lines up down the list under each row's time.
+  const accountTag = showInstanceBadge ? (
+    <ProviderAccountTag
+      label={resolveProviderInstanceInitials(
+        currentEntry,
+        props.providerEntryByInstanceId.values(),
+      )}
+      accentColor={currentEntry.accentColor}
+      className="opacity-80"
+    />
+  ) : null;
   const current = (
     <ProviderInstanceIcon
       driverKind={currentEntry.driverKind}
       displayName={currentEntry.displayName}
-      accentColor={currentEntry.accentColor}
       acpRegistryAgentId={currentEntry.acpRegistryAgentId}
       acpRegistryIconUrl={currentEntry.acpRegistryIconUrl}
-      showBadge={showInstanceBadge}
       size="compact"
       iconClassName="opacity-60"
     />
   );
   if (stack.length === 1) {
-    return <span className="inline-flex shrink-0 items-center">{current}</span>;
+    return (
+      <span className="inline-flex shrink-0 items-center gap-1">
+        {accountTag}
+        {current}
+      </span>
+    );
   }
   return (
-    <span className="inline-flex shrink-0 items-center">
+    <span className="inline-flex shrink-0 items-center gap-1">
       {stack.slice(0, -1).map((instanceId) => {
         const entry = props.providerEntryByInstanceId.get(instanceId);
         if (entry === undefined) return null;
         return (
           <ProviderInstanceIcon
             key={instanceId}
-            // The next icon overlaps this one. The mask cuts a circle around that icon's whole box
-            // out of it, in rem so the cut follows the interface font size.
-            className="-mr-1.5 [mask-image:radial-gradient(circle_at_0.78125rem_50%,transparent_0.5625rem,black_0.59375rem)]"
             driverKind={entry.driverKind}
             displayName={entry.displayName}
             acpRegistryAgentId={entry.acpRegistryAgentId}
@@ -323,6 +336,7 @@ export function SidebarProviderStack(props: {
           />
         );
       })}
+      {accountTag}
       {current}
     </span>
   );
@@ -446,12 +460,8 @@ function SidebarThreadTooltip({
               displayName={
                 providerEntry?.displayName ?? thread.runtime?.providerName ?? modelInstanceId
               }
-              accentColor={providerEntry?.accentColor}
               acpRegistryAgentId={providerEntry?.acpRegistryAgentId}
               acpRegistryIconUrl={providerEntry?.acpRegistryIconUrl}
-              showBadge={showInstanceBadge && providerEntry?.accentColor !== undefined}
-              badgeContent="none"
-              badgeClassName="h-2 min-w-2 px-0"
               iconClassName="size-3 shrink-0 opacity-60"
             />
             <div className="min-w-0 truncate text-foreground/75">
@@ -1904,7 +1914,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         "flex min-h-4 min-w-0 items-center gap-1.5 overflow-x-clip text-secondary-label text-xs",
         variant === "card" && "mt-0.5",
         // Clipped across only: the line can be shorter than the badge's reach below the icon.
-        LINE_BADGE_ROOM_CLASS_NAME,
         titleLine === "bottom" &&
           !inFolderVariant &&
           (titleWraps ? (titleGrows ? "min-h-5 items-start" : "h-10 items-start") : "h-5"),
@@ -2331,12 +2340,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           >
             {/* Clipped, so a crowded line cannot push the status slot and its hover controls out of
                 the card. */}
-            <div
-              className={cn(
-                "flex min-w-0 flex-1 items-center gap-1.5 overflow-x-clip",
-                LINE_BADGE_ROOM_CLASS_NAME,
-              )}
-            >
+            <div className={cn("flex min-w-0 flex-1 items-center gap-1.5 overflow-x-clip")}>
               {draftIndicator}
               {renderLine("top", topTokens.slice(0, leadingTopTokens))}
               {/* Left of the status slot, the pin would slide when hover swaps the
@@ -2446,7 +2450,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             <div
               className={cn(
                 "mt-1 flex min-w-0 gap-1.5 overflow-x-clip",
-                LINE_BADGE_ROOM_CLASS_NAME,
                 titleWraps && titleLine === "middle"
                   ? titleGrows
                     ? "min-h-5 items-start"

@@ -1,3 +1,4 @@
+import { providerInstanceInitials } from "@t3tools/client-runtime/state/provider-instance-display";
 import { providerVersionState } from "@t3tools/client-runtime/provider-update";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import {
@@ -89,6 +90,7 @@ import type {
 } from "@t3tools/provider-core/client";
 import { ProviderSettingsForm } from "./ProviderSettingsForm";
 import { ProviderModelsSection } from "./ProviderModelsSection";
+import { ProviderAccountTag } from "../chat/ProviderAccountTag";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { ProviderAccentColorPicker } from "./ProviderAccentColorPicker";
 import { RedactedSensitiveText } from "./RedactedSensitiveText";
@@ -771,7 +773,6 @@ export function ProviderInstanceCard({
     <ProviderInstanceIcon
       driverKind={driverKind ?? instance.driver}
       displayName={displayName}
-      accentColor={accentColor}
       acpRegistryAgentId={
         readProviderConfigText(instance.config, "source") === "local"
           ? undefined
@@ -782,7 +783,6 @@ export function ProviderInstanceCard({
           ? undefined
           : (readProviderConfigText(instance.config, "registryIconUrl") ?? undefined)
       }
-      showBadge={Boolean(accentColor)}
       className="h-5 min-w-5"
       size="compact"
       iconClassName="size-4 text-foreground/80"
@@ -958,6 +958,12 @@ export function ProviderInstanceCard({
               <span dir="auto" className="truncate text-sm font-medium text-foreground">
                 {displayName}
               </span>
+              {accentColor ? (
+                <ProviderAccountTag
+                  label={providerInstanceInitials(displayName)}
+                  accentColor={accentColor}
+                />
+              ) : null}
               {versionLabel ? (
                 <code className="max-w-24 shrink-0 truncate text-xs text-muted-foreground">
                   {versionLabel}

@@ -47,11 +47,6 @@ export interface ProviderInstanceEntry {
   readonly models: ReadonlyArray<ServerProviderModel>;
 }
 
-/** Status dots share one corner per user, so a badge on one row can't move only that row's dot. */
-export function hasInstanceBadge(entries: ReadonlyArray<ProviderInstanceEntry>): boolean {
-  return entries.some((entry) => shouldShowInstanceBadge(entry, entries));
-}
-
 const readinessSnapshot = ({ installed, models, snapshot, status }: ProviderInstanceEntry) => ({
   ...snapshot,
   installed,

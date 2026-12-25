@@ -87,13 +87,13 @@ import { serverEnvironment } from "../../state/server";
 import {
   applyProviderInstanceSettings,
   deriveProviderInstanceEntries,
-  hasInstanceBadge,
 } from "../../providerInstances";
 import { threadEnvironment } from "../../state/threads";
 import { orchestrationEnvironment, threadTitlesRead } from "../../state/orchestration";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useEnvironmentQuery } from "../../state/query";
 import { AgentElapsed } from "./AgentElapsed";
+import { ProviderInstanceAccountTag } from "./ProviderAccountTag";
 import { ThreadRelationshipIcon, threadRelationshipStatusLabel } from "./ThreadRelationshipIcon";
 import { ThreadLineageWorkflowRow } from "./ThreadLineageWorkflowRow";
 import { reconcileProjectedSubagent } from "./threadSubagentsPanel.logic";
@@ -337,7 +337,6 @@ function RemoteSubagentRow(props: {
   /** The thread that delegated the task; its environment holds the link and its panel shows the read. */
   readonly parentRef: ScopedThreadRef;
   readonly provider: ServerProvider | undefined;
-  readonly anyInstanceBadge: boolean;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -385,7 +384,6 @@ function RemoteSubagentRow(props: {
             // The task's own driver here is only a "remote" label.
             driver={props.provider?.driver}
             provider={props.provider}
-            anyInstanceBadge={props.anyInstanceBadge}
             fallbackIcon={BotIcon}
             status={status}
           />
@@ -438,7 +436,6 @@ function DelegatedFromRow(props: {
   readonly childRef: ScopedThreadRef;
   readonly delegatedFrom: OrchestrationV2DelegatedFrom;
   readonly fallbackLabel: string | undefined;
-  readonly anyInstanceBadge: boolean;
 }) {
   const gt = useGT();
   const navigate = useNavigate();
@@ -507,11 +504,7 @@ function DelegatedFromRow(props: {
             />
           }
         >
-          <ThreadRelationshipIcon
-            anyInstanceBadge={props.anyInstanceBadge}
-            fallbackIcon={CornerLeftUpIcon}
-            status={null}
-          />
+          <ThreadRelationshipIcon fallbackIcon={CornerLeftUpIcon} status={null} />
           <span className="min-w-0 flex-1">
             <span
               className="block truncate text-left text-sm font-medium leading-4 text-foreground/85"
@@ -1051,6 +1044,13 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
             {threadTitle}
           </span>
         </span>
+        {isSubagent && !isParent ? (
+          <ProviderInstanceAccountTag
+            instanceId={provider?.instanceId}
+            entries={providerEntries}
+            className="text-2xs"
+          />
+        ) : null}
         {agent ? null : (
           <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
         )}
@@ -1287,7 +1287,6 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
                 childRef={ref}
                 delegatedFrom={delegatedFrom}
                 fallbackLabel={currentThread?.linkOrigin?.label}
-                anyInstanceBadge={hasInstanceBadge(providerEntries)}
               />
             </ThreadLineageRowList>
           )}
@@ -1312,7 +1311,6 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
                       provider={providersByEnvironment
                         .get(row.remote.remoteChild.environmentId)
                         ?.find((entry) => entry.instanceId === row.remote.providerInstanceId)}
-                      anyInstanceBadge={hasInstanceBadge(providerEntries)}
                     />
                   ) : (
                     renderRelationshipRow(row)

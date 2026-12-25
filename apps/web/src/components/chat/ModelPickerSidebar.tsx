@@ -3,15 +3,12 @@ import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { memo, type Dispatch, type SetStateAction, useLayoutEffect, useRef, useState } from "react";
 import { msg, T, useMessages } from "gt-react";
 import { PlusIcon, StarIcon } from "lucide-react";
+import { ProviderAccountTag } from "./ProviderAccountTag";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { cn } from "~/lib/utils";
 import type { MessageResolver } from "../../i18n/messages";
-import {
-  isProviderInstancePickerReady,
-  shouldShowInstanceBadge,
-  type ProviderInstanceEntry,
-} from "../../providerInstances";
+import { isProviderInstancePickerReady, type ProviderInstanceEntry } from "../../providerInstances";
 
 function describeUnavailableInstance(
   entry: ProviderInstanceEntry,
@@ -47,7 +44,7 @@ function describeUnavailableInstance(
 const PICKER_TOOLTIP_SIDE = "left" as const;
 const PICKER_TOOLTIP_SIDE_OFFSET = 8;
 const RAIL_BUTTON_CLASS_NAME =
-  "relative isolate flex w-full cursor-pointer aspect-square items-center justify-center rounded-lg transition-colors hover:bg-foreground/10 focus-visible:bg-foreground/10 focus-visible:outline-none";
+  "relative isolate flex w-full cursor-pointer aspect-square flex-col items-center justify-center gap-0.5 rounded-lg transition-colors hover:bg-foreground/10 focus-visible:bg-foreground/10 focus-visible:outline-none";
 
 const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
   entry: ProviderInstanceEntry;
@@ -67,7 +64,6 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
   const unavailableSelectionIsReachable =
     props.selectableUnavailableInstanceIds?.has(props.entry.instanceId) ?? false;
   const isDisabled = (isUnavailable && !unavailableSelectionIsReachable) || isContextDisabled;
-  const showInstanceBadge = shouldShowInstanceBadge(props.entry, props.instanceEntries);
   const tooltip = isUnavailable
     ? describeUnavailableInstance(props.entry, props.messageResolver)
     : isContextDisabled
@@ -103,12 +99,9 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
       <ProviderInstanceIcon
         driverKind={props.entry.driverKind}
         displayName={props.entry.displayName}
-        accentColor={props.entry.accentColor}
         acpRegistryAgentId={props.entry.acpRegistryAgentId}
         acpRegistryIconUrl={props.entry.acpRegistryIconUrl}
-        showBadge={showInstanceBadge}
-        badgeText={props.badgeText}
-        className="size-6 z-30"
+        className="z-30"
         iconClassName="size-5"
         indicatorBackground={
           (props.hovered && !isDisabled) || props.selected
@@ -116,6 +109,13 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
             : "color-mix(in oklab, var(--muted) 30%, transparent)"
         }
       />
+      {props.badgeText ? (
+        <ProviderAccountTag
+          label={props.badgeText}
+          accentColor={props.entry.accentColor}
+          className="text-3xs leading-none"
+        />
+      ) : null}
     </Toolbar.Button>
   );
 

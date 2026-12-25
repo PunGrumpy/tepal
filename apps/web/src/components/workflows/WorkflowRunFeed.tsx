@@ -1411,7 +1411,6 @@ function WorkflowBeatRow({
           <ProviderInstanceIcon
             driverKind={provider.driver}
             displayName={provider.displayName ?? provider.instanceId}
-            accentColor={provider.accentColor}
             size="compact"
           />
         ) : beat.kind === "run" ? (
@@ -1838,7 +1837,6 @@ function WorkflowAgentCard({
             <ProviderInstanceIcon
               driverKind={provider.driver}
               displayName={provider.displayName ?? provider.instanceId}
-              accentColor={provider.accentColor}
               size="compact"
             />
           )

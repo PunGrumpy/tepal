@@ -9,6 +9,7 @@ import { Badge } from "../ui/badge";
 import { Kbd } from "../ui/kbd";
 import { cn } from "~/lib/utils";
 import { modelPickerModelKey } from "./modelPickerKeys";
+import { ProviderAccountTag } from "./ProviderAccountTag";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -28,7 +29,6 @@ export const ModelListRow = memo(function ModelListRow(props: {
   favoriteStarOnHover?: boolean;
   isSelected: boolean;
   /** Marks this instance apart from another of the same provider. */
-  showInstanceBadge: boolean;
   providerBadgeText?: string | undefined;
   showNewBadge?: boolean;
   unavailable?: boolean;
@@ -60,11 +60,8 @@ export const ModelListRow = memo(function ModelListRow(props: {
       <ProviderInstanceIcon
         driverKind={props.driverKind}
         displayName={props.providerDisplayName}
-        accentColor={props.providerAccentColor}
         acpRegistryAgentId={props.acpRegistryAgentId}
         acpRegistryIconUrl={props.acpRegistryIconUrl}
-        showBadge={props.showInstanceBadge}
-        badgeText={props.providerBadgeText}
         className="h-4"
         size="compact"
         iconClassName="size-4"
@@ -83,6 +80,12 @@ export const ModelListRow = memo(function ModelListRow(props: {
           {/* The logo is decorative, so name the provider for screen readers. */}
           <span className="sr-only">, {props.providerDisplayName}</span>
         </div>
+        {props.providerBadgeText ? (
+          <ProviderAccountTag
+            label={props.providerBadgeText}
+            accentColor={props.providerAccentColor}
+          />
+        ) : null}
         {props.isSelected ? <CheckIcon className="size-3.5 shrink-0" aria-hidden="true" /> : null}
         {props.subProvider ? (
           <span className="min-w-0 shrink truncate text-xs text-muted-foreground/70">

@@ -25,7 +25,7 @@ import { WorkflowMemberElapsed } from "./AgentElapsed";
 import { findRevealRef } from "./markdownFindContext";
 import { useTallEnoughToFold } from "./useTallEnoughToFold";
 import { SubagentTooltipContent } from "./SubagentTooltipContent";
-import { EnvironmentSubagentAvatar } from "./V2LifecycleRow";
+import { EnvironmentAccountTag, EnvironmentSubagentAvatar } from "./V2LifecycleRow";
 
 const FOLDED_SCRIPT_MASK = "linear-gradient(to bottom, black calc(100% - 1.75rem), transparent)";
 
@@ -177,6 +177,10 @@ function WorkflowMemberRow(props: {
               </span>
             ) : null}
           </span>
+          <EnvironmentAccountTag
+            environmentId={props.environmentId}
+            providerInstanceId={props.providerInstanceId}
+          />
           {member.cached || member.startedAt ? (
             <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
               <WorkflowMemberElapsed member={member} />

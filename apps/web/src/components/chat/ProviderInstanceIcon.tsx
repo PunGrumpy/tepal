@@ -1,10 +1,8 @@
 import { type CSSProperties, memo } from "react";
 
 import {
-  normalizeProviderAccentColor,
   providerInstanceGlyphs,
   providerInstanceInitials,
-  providerInstanceTabMetrics,
 } from "@t3tools/client-runtime/state/provider-instance-display";
 
 import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
@@ -90,36 +88,16 @@ function resolveProviderInstanceAcpRegistryIconUrl(input: {
 export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
   driverKind: ProviderDriverKind;
   displayName: string;
-  accentColor?: string | undefined;
   acpRegistryAgentId?: string | undefined;
   acpRegistryIconUrl?: string | undefined;
-  showBadge?: boolean;
-  badgeText?: string | undefined;
-  badgeContent?: "initials" | "none";
-  /**
-   * "overlap" centers the tab on the logo's lower edge and keeps the logo's slot; "corner" hangs it
-   * outside, for round avatar slots; "inline" puts it beside the logo without touching it.
-   * Compact logos default to "inline": a tab on a 14-16px logo would cover most of it.
-   */
-  badgePlacement?: "overlap" | "corner" | "inline";
   size?: "default" | "compact";
   className?: string;
   iconClassName?: string;
-  badgeClassName?: string;
   indicatorBackground?: string;
 }) {
   const Icon = PROVIDER_ICON_BY_PROVIDER[props.driverKind] ?? null;
   const packageIcon = providerClients.get(props.driverKind)?.icon;
   const indicatorBackground = props.indicatorBackground ?? "var(--card)";
-  const accentColor = normalizeProviderAccentColor(props.accentColor);
-  const accentStyle = accentColor
-    ? ({
-        "--provider-accent": accentColor,
-        // A fixed lightness keeps any accent readable on its own tint.
-        "--provider-accent-text": `oklch(from ${accentColor} var(--tinted-text-lightness) c h)`,
-      } as CSSProperties)
-    : undefined;
-  const badgeContent = props.badgeContent ?? "initials";
   const iconClassName = cn(props.size === "compact" && "size-3.5", props.iconClassName);
   const isAcpRegistry = props.driverKind === "acpRegistry";
   // A custom OpenAI-compatible endpoint has no brand: show its name, marked with the protocol.
@@ -133,48 +111,12 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
     iconUrl: props.acpRegistryIconUrl,
   });
 
-  const compact = props.size === "compact";
-  const tab = providerInstanceTabMetrics(compact ? 14 : 20);
-  const rem = (px: number) => `${px / 16}rem`;
-  const placement = props.badgePlacement ?? (compact ? "inline" : "overlap");
-  const corner = placement === "corner";
-  const inline = placement === "inline";
-  const initialsTab =
-    !isCustomEndpoint && props.showBadge && badgeContent === "initials" ? (
-      <span
-        className={cn(
-          "pointer-events-none z-30 flex shrink-0 items-center justify-center rounded-full font-semibold leading-none whitespace-nowrap",
-          inline ? "relative ms-1" : "absolute",
-          accentColor ? "text-(--provider-accent-text)" : "text-muted-foreground",
-        )}
-        style={{
-          height: rem(inline ? 14 : tab.height),
-          ...(corner ? { width: rem(tab.cornerWidth) } : { padding: `0 ${rem(4)}` }),
-          fontSize: rem(inline ? 10 : tab.fontSize),
-          background: `color-mix(in oklab, ${accentColor ? "var(--provider-accent) 20%" : "var(--foreground) 10%"}, ${inline ? "transparent" : "var(--card)"})`,
-          ...(inline
-            ? {}
-            : {
-                boxShadow: `0 0 0 ${rem(tab.ring)} ${indicatorBackground}`,
-                ...(corner
-                  ? { left: `calc(100% - ${rem(tab.overlap)})`, bottom: rem(-tab.drop) }
-                  : { left: "50%", bottom: rem(-7), transform: "translateX(-50%)" }),
-              }),
-        }}
-        aria-hidden
-      >
-        {props.badgeText ?? providerInstanceInitials(props.displayName)}
-      </span>
-    ) : null;
-
   return (
     <span
       className={cn(
         "relative isolate z-30 inline-flex shrink-0 items-center justify-center overflow-visible",
         props.className,
       )}
-      style={accentStyle}
-      data-provider-accent-color={accentColor}
     >
       {isAcpRegistry ? (
         <AcpRegistryAgentIcon
@@ -194,10 +136,7 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
           {firstGlyph}
           <span className="@max-[1.1rem]:hidden">{restGlyphs.join("")}</span>
           <span
-            className={cn(
-              "pointer-events-none absolute right-[-0.3125rem] bottom-[-0.3125rem] z-10 flex size-3 items-center justify-center rounded-full border bg-card text-foreground shadow-sm @max-[1.1rem]:hidden",
-              props.badgeClassName,
-            )}
+            className="pointer-events-none absolute right-[-0.3125rem] bottom-[-0.3125rem] z-10 flex size-3 items-center justify-center rounded-full border bg-card text-foreground shadow-sm @max-[1.1rem]:hidden"
             style={{ borderColor: indicatorBackground }}
           >
             <OpenAI className="size-2" />
@@ -218,22 +157,9 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
             iconClassName,
           )}
         >
-          {props.badgeText ?? providerInstanceInitials(props.displayName)}
+          {providerInstanceInitials(props.displayName)}
         </span>
       )}
-      {initialsTab}
-      {!isCustomEndpoint && props.showBadge && badgeContent === "none" ? (
-        <span
-          className={cn(
-            "pointer-events-none absolute right-0 bottom-0 z-10 flex h-3.5 min-w-3.5 rounded-full border shadow-sm",
-            accentColor ? "bg-(--provider-accent)" : "bg-card",
-            props.size === "compact" && "right-[-0.1875rem] bottom-[-0.1875rem] h-3 min-w-3",
-            props.badgeClassName,
-          )}
-          style={{ borderColor: indicatorBackground }}
-          aria-hidden
-        />
-      ) : null}
     </span>
   );
 });

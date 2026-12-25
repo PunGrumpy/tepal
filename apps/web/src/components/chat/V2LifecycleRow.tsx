@@ -68,13 +68,14 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import {
   applyProviderInstanceSettings,
   brandProviderInstanceEntries,
+  resolveProviderInstanceInitials,
   deriveProviderInstanceEntries,
-  hasInstanceBadge,
   shouldShowInstanceBadge,
   type ProviderInstanceEntry,
 } from "../../providerInstances";
 import { formatShortTimestamp } from "../../timestampFormat";
 import { getTriggerDisplayModelName } from "./providerIconUtils";
+import { ProviderAccountTag, ProviderInstanceAccountTag } from "./ProviderAccountTag";
 import { ProviderInstanceIcon, providerTextColor } from "./ProviderInstanceIcon";
 import { cn } from "~/lib/utils";
 import { ThreadNameLink } from "./ThreadNameLink";
@@ -268,18 +269,12 @@ function SubagentAvatar({
   driver,
   displayName,
   iconUrl,
-  accentColor,
-  showBadge,
-  anyInstanceBadge,
   status,
   plain,
 }: {
   driver?: ProviderDriverKind | undefined;
   displayName?: string | undefined;
   iconUrl?: string | undefined;
-  accentColor?: string | undefined;
-  showBadge: boolean;
-  anyInstanceBadge: boolean;
   status?: OrchestrationV2TurnItem["status"] | undefined;
   plain?: boolean | undefined;
 }) {
@@ -287,22 +282,15 @@ function SubagentAvatar({
     <span
       aria-hidden
       className={cn(
-        "relative inline-flex shrink-0 items-center justify-center",
-        // The inset keeps the logo where a centered 16px icon sits in the 24px timeline column.
-        plain && showBadge ? "h-6 min-w-6 pl-1" : "size-6",
+        "relative inline-flex size-6 shrink-0 items-center justify-center",
         !plain && "rounded-full border border-border/70 bg-muted ring-2 ring-background",
-        // Room for the account tab, so the next stacked avatar does not cover it.
-        driver && showBadge && !plain && "mr-5",
       )}
     >
       {driver ? (
         <ProviderInstanceIcon
           driverKind={driver}
           displayName={displayName ?? driver}
-          accentColor={accentColor}
           acpRegistryIconUrl={iconUrl}
-          showBadge={showBadge}
-          badgePlacement={plain ? "inline" : "corner"}
           size="compact"
           className="z-auto"
           iconClassName={plain ? "size-4" : "size-3.5"}
@@ -314,8 +302,7 @@ function SubagentAvatar({
       {status ? (
         <span
           className={cn(
-            "absolute -right-px size-2 rounded-full ring-2 ring-background",
-            anyInstanceBadge ? "-top-px" : "-bottom-px",
+            "absolute -right-px -bottom-px size-2 rounded-full ring-2 ring-background",
             subagentStatusVisual(status).dotClass,
           )}
         />
@@ -356,19 +343,6 @@ export function EnvironmentSubagentAvatar({
     (providers) =>
       entries(providers).find((entry) => entry.instanceId === providerInstanceId)?.displayName,
   );
-  const accentColor = useAtomValue(
-    providersAtom,
-    (providers) =>
-      entries(providers).find((entry) => entry.instanceId === providerInstanceId)?.accentColor,
-  );
-  const showBadge = useAtomValue(providersAtom, (providers) => {
-    const all = entries(providers);
-    const entry = all.find((candidate) => candidate.instanceId === providerInstanceId);
-    return entry !== undefined && shouldShowInstanceBadge(entry, all);
-  });
-  const anyInstanceBadge = useAtomValue(providersAtom, (providers) =>
-    hasInstanceBadge(entries(providers)),
-  );
   const iconUrl = useAtomValue(
     providersAtom,
     (providers) =>
@@ -380,10 +354,37 @@ export function EnvironmentSubagentAvatar({
       driver={providerDriver ?? (remote === undefined ? driver : undefined)}
       displayName={displayName}
       iconUrl={iconUrl}
-      accentColor={accentColor}
-      showBadge={showBadge}
-      anyInstanceBadge={anyInstanceBadge}
     />
+  );
+}
+
+/** The account an `EnvironmentSubagentAvatar` runs on, for the row's text. */
+export function EnvironmentAccountTag(props: {
+  environmentId: EnvironmentId;
+  providerInstanceId: ProviderInstanceId;
+  remote?: OrchestrationV2RemoteTaskChild | undefined;
+}) {
+  const environmentId = props.remote?.environmentId ?? props.environmentId;
+  const providersAtom = providersIgnoringCheckedAtAtom(environmentId);
+  const settings = useAtomValue(serverEnvironment.settingsValueAtom(environmentId));
+  const find = (providers: ReadonlyArray<ServerProvider>) => {
+    const derived = deriveProviderInstanceEntries(providers);
+    const entries = settings ? brandProviderInstanceEntries(derived, settings) : derived;
+    const entry = entries.find((candidate) => candidate.instanceId === props.providerInstanceId);
+    return { entry, entries };
+  };
+  const label = useAtomValue(providersAtom, (providers) => {
+    const { entry, entries } = find(providers);
+    return entry && shouldShowInstanceBadge(entry, entries)
+      ? resolveProviderInstanceInitials(entry, entries)
+      : null;
+  });
+  const accentColor = useAtomValue(
+    providersAtom,
+    (providers) => find(providers).entry?.accentColor,
+  );
+  return label === null ? null : (
+    <ProviderAccountTag label={label} accentColor={accentColor} className="text-2xs" />
   );
 }
 
@@ -668,6 +669,11 @@ function SubagentTimelineLink(props: {
         >
           {props.title}
         </span>
+        <EnvironmentAccountTag
+          environmentId={props.parentRef.environmentId}
+          providerInstanceId={props.providerInstanceId}
+          remote={remote}
+        />
         {remote !== undefined ? (
           <span className="max-w-1/3 truncate text-muted-foreground">
             {gt`on ${{ environment: remote.label }}`}
@@ -898,7 +904,6 @@ function HandoffEndpoint(props: {
   readonly model?: string | undefined;
 }) {
   const entry = props.entries.find((candidate) => candidate.instanceId === props.instanceId);
-  const showBadge = entry !== undefined && shouldShowInstanceBadge(entry, props.entries);
   const model = props.model?.trim();
   const providerModel =
     model === undefined || model.length === 0
@@ -923,10 +928,8 @@ function HandoffEndpoint(props: {
           <ProviderInstanceIcon
             driverKind={entry?.driverKind ?? ProviderDriverKind.make(props.instanceId)}
             displayName={entry?.displayName ?? props.instanceId}
-            accentColor={entry?.accentColor}
             acpRegistryAgentId={entry?.acpRegistryAgentId}
             acpRegistryIconUrl={entry?.acpRegistryIconUrl}
-            showBadge={showBadge}
             size="compact"
             indicatorBackground="var(--background)"
           />
@@ -936,6 +939,7 @@ function HandoffEndpoint(props: {
           >
             {label}
           </span>
+          <ProviderInstanceAccountTag instanceId={props.instanceId} entries={props.entries} />
         </span>
       }
       label={

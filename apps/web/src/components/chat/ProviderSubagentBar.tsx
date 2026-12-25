@@ -1,3 +1,4 @@
+import { providerInstanceInitials } from "@t3tools/client-runtime/state/provider-instance-display";
 import {
   formatProviderSubagentStatus,
   type ProviderSubagentStatus,
@@ -10,6 +11,7 @@ import type { ReactNode } from "react";
 import { tickTextContent } from "~/lib/tickTextContent";
 import type { ProviderInstanceEntry } from "../../providerInstances";
 import { Button } from "../ui/button";
+import { ProviderAccountTag } from "./ProviderAccountTag";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import {
   ReadOnlyComposerBar,
@@ -65,10 +67,8 @@ export function ProviderSubagentBar(props: {
           <ProviderInstanceIcon
             driverKind={props.provider.driverKind}
             displayName={props.provider.displayName}
-            accentColor={props.provider.accentColor}
             acpRegistryAgentId={props.provider.acpRegistryAgentId}
             acpRegistryIconUrl={props.provider.acpRegistryIconUrl}
-            showBadge={props.showInstanceBadge}
             className="h-4 shrink-0"
             size="compact"
             iconClassName="size-4"
@@ -78,6 +78,12 @@ export function ProviderSubagentBar(props: {
         {props.effortLabel === null ? null : (
           <span className="shrink-0 text-muted-foreground">{props.effortLabel}</span>
         )}
+        {props.provider && props.showInstanceBadge ? (
+          <ProviderAccountTag
+            label={providerInstanceInitials(props.provider.displayName)}
+            accentColor={props.provider.accentColor}
+          />
+        ) : null}
       </ReadOnlyComposerLead>
       <ReadOnlyComposerStatus
         ref={tickTextContent(

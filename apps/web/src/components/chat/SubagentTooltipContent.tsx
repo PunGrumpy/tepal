@@ -143,11 +143,7 @@ export function SubagentTooltipContent(props: {
           <ProviderInstanceIcon
             driverKind={driver}
             displayName={entry?.displayName ?? props.provider?.displayName ?? driver}
-            accentColor={entry?.accentColor}
             acpRegistryIconUrl={props.provider?.iconUrl}
-            showBadge={showInstanceBadge && entry?.accentColor !== undefined}
-            badgeContent="none"
-            badgeClassName="h-2 min-w-2 px-0"
             iconClassName="size-3 shrink-0 opacity-60"
           />
         ) : (

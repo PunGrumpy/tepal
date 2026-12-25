@@ -1249,8 +1249,12 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                         : modelKey === activeModelKey
                     }
                     favoriteStarOnHover={selectedInstanceId === "favorites" && !isSearching}
-                    showInstanceBadge={badgedInstanceIds.has(model.instanceId)}
-                    providerBadgeText={badgeTextByInstanceId.get(model.instanceId)}
+                    // An account's own tab already names it.
+                    providerBadgeText={
+                      selectedInstanceId === "favorites" || isSearching
+                        ? badgeTextByInstanceId.get(model.instanceId)
+                        : undefined
+                    }
                     showNewBadge={model.badge === "new"}
                     unavailable={model.isUnavailable === true}
                     jumpLabel={modelJumpLabelByKey.get(modelKey) ?? null}

@@ -14,6 +14,7 @@ import { useState, type ReactNode } from "react";
 import { AgentElapsed, WorkflowMemberElapsed } from "./AgentElapsed";
 import { SubagentTooltipContent } from "./SubagentTooltipContent";
 import { ThreadHoverCardPopup } from "../ThreadHoverCard";
+import { ProviderInstanceAccountTag } from "./ProviderAccountTag";
 import { ThreadRelationshipIcon } from "./ThreadRelationshipIcon";
 import type { ProviderInstanceEntry } from "../../providerInstances";
 import { cn } from "../../lib/utils";
@@ -107,6 +108,11 @@ function WorkflowMemberRow({
           <span className="min-w-0 flex-1 truncate text-left" dir={textDirection(member.title)}>
             {member.title}
           </span>
+          <ProviderInstanceAccountTag
+            instanceId={provider?.instanceId}
+            entries={providerEntries}
+            className="text-2xs"
+          />
           <span className="sr-only">{member.status}</span>
           {member.cached || member.startedAt ? (
             <span className="shrink-0 text-2xs font-normal tabular-nums text-muted-foreground">

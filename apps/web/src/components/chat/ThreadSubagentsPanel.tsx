@@ -90,7 +90,7 @@ import { AgentElapsed, WorkflowMemberElapsed } from "./AgentElapsed";
 import { SubagentTooltipContent } from "./SubagentTooltipContent";
 import { phaseElapsed } from "./ThreadLineageWorkflowRow";
 import { ThreadRelationshipIcon, threadRelationshipStatusLabel } from "./ThreadRelationshipIcon";
-import { EnvironmentSubagentAvatar } from "./V2LifecycleRow";
+import { EnvironmentAccountTag, EnvironmentSubagentAvatar } from "./V2LifecycleRow";
 import {
   resolvePanelSubagentStopTarget,
   toSubagentElapsedInput,
@@ -403,11 +403,18 @@ function RemoteSubagentRow(props: {
         }
         title={title}
         titleBadge={
-          <span className="shrink-0 text-2xs text-muted-foreground">
-            <T>
-              on <Var>{remoteChild.label}</Var>
-            </T>
-          </span>
+          <>
+            <EnvironmentAccountTag
+              environmentId={ctx.threadRef.environmentId}
+              providerInstanceId={subagent.providerInstanceId}
+              remote={remoteChild}
+            />
+            <span className="shrink-0 text-2xs text-muted-foreground">
+              <T>
+                on <Var>{remoteChild.label}</Var>
+              </T>
+            </span>
+          </>
         }
         trailing={
           <SubagentRowTrailing
@@ -568,7 +575,17 @@ function SubagentRowItem(props: {
                   ) : null
                 }
                 title={member.title}
-                titleBadge={openDot(memberThreadId)}
+                titleBadge={
+                  <>
+                    {providerInstanceId ? (
+                      <EnvironmentAccountTag
+                        environmentId={ctx.threadRef.environmentId}
+                        providerInstanceId={providerInstanceId}
+                      />
+                    ) : null}
+                    {openDot(memberThreadId)}
+                  </>
+                }
                 trailing={
                   <span className={memberFailed ? "text-destructive" : "text-muted-foreground"}>
                     {member.cached ? (
@@ -661,6 +678,12 @@ function SubagentRowItem(props: {
         title={title}
         titleBadge={
           <>
+            {providerInstanceId ? (
+              <EnvironmentAccountTag
+                environmentId={ctx.threadRef.environmentId}
+                providerInstanceId={providerInstanceId}
+              />
+            ) : null}
             {openDot(childThreadId)}
             {row.childCount > 0 ? (
               <span className="inline-flex shrink-0 items-center gap-0.5 text-2xs text-muted-foreground">

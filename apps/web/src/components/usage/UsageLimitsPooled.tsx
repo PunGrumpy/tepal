@@ -38,6 +38,7 @@ import {
   sortProviderInstanceEntries,
 } from "../../providerInstances";
 import { formatUpcomingTimestamp } from "../../timestampFormat";
+import { ProviderAccountTag } from "../chat/ProviderAccountTag";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { providerClients } from "../settings/providerDriverMeta";
 import { RedactedSensitiveText } from "../settings/RedactedSensitiveText";
@@ -106,11 +107,9 @@ function pickerInitials(account: LimitAccount, presentations: LimitPresentations
 
 function AccountAvatar({
   account,
-  badgeText,
   className,
 }: {
   readonly account: LimitAccount;
-  readonly badgeText: string | undefined;
   readonly className?: string;
 }) {
   if (account.redeem) {
@@ -122,9 +121,6 @@ function AccountAvatar({
           providerClients.get(account.driver)?.label ??
           String(account.driver)
         }
-        accentColor={account.accentColor}
-        showBadge={Boolean(account.displayName)}
-        badgeText={badgeText}
         indicatorBackground="var(--popover)"
         className={cn("size-5", className)}
         iconClassName="size-4 text-foreground/80"
@@ -203,10 +199,13 @@ function AccountPopover({
     <div className="flex w-72 max-w-[calc(100vw-3rem)] flex-col gap-2.5 text-xs">
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="flex items-center gap-2 text-sm font-medium text-foreground">
-          <AccountAvatar account={account} badgeText={badgeText} />
+          <AccountAvatar account={account} />
           <span dir="auto" className="truncate">
             {account.displayName ?? providerClients.get(account.driver)?.label ?? account.driver}
           </span>
+          {badgeText ? (
+            <ProviderAccountTag label={badgeText} accentColor={account.accentColor} />
+          ) : null}
         </span>
         {account.email ? (
           <RedactedSensitiveText
