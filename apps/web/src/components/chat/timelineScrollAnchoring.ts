@@ -37,6 +37,11 @@ export function observeTimelineRun(
 // Match the titlebar fade inset so draft promotion preserves the first row's position.
 export const CHAT_TIMELINE_ANCHOR_OFFSET = 24;
 
+/** How much of the scroller's top the floating chat header covers. */
+export function timelineTopInset(scrollNode: HTMLElement | null | undefined): number {
+  return scrollNode ? Number.parseFloat(getComputedStyle(scrollNode).scrollPaddingTop) || 0 : 0;
+}
+
 export type TimelineScrollMode = "following-end" | "anchoring-new-turn" | "free-scrolling";
 
 interface TimelineListMeasurementState {

@@ -2,6 +2,7 @@ import type { LegendListRef } from "@legendapp/list/react";
 import { useEffect, useEffectEvent, useRef, type RefObject } from "react";
 import type { ThreadFindMatch } from "./threadFind";
 import { useThreadFindHighlights } from "./threadFindHighlights";
+import { timelineTopInset } from "./timelineScrollAnchoring";
 
 const FIND_MATCH_VIEW_MARGIN = 96;
 const FIND_SCROLL_VIEWPORT_SELECTOR =
@@ -54,6 +55,7 @@ function revealThreadFindMatch(
     contentInsetEndAdjustment,
     container,
   } = inputs;
+  const topInset = timelineTopInset(container);
   state.activeRange = range;
   if (!matchKey) {
     state.positioning = null;
@@ -111,7 +113,7 @@ function revealThreadFindMatch(
       .scrollToIndex({
         index: rowIndex,
         animated: false,
-        viewOffset: FIND_MATCH_VIEW_MARGIN,
+        viewOffset: FIND_MATCH_VIEW_MARGIN + topInset,
       })
       .then(() => {
         if (state.positioning !== request || !stillCurrent()) return;
@@ -146,9 +148,9 @@ function revealThreadFindMatch(
   if (!viewport || rect.height === 0) return;
   const margin = Math.min(
     FIND_MATCH_VIEW_MARGIN,
-    Math.max(0, (viewport.height - contentInsetEndAdjustment - rect.height) / 2),
+    Math.max(0, (viewport.height - topInset - contentInsetEndAdjustment - rect.height) / 2),
   );
-  const top = viewport.top + margin;
+  const top = viewport.top + topInset + margin;
   const bottom = viewport.bottom - margin - contentInsetEndAdjustment;
   // A match taller than the space above the composer aligns its top; aligning its bottom would
   // push the top out and the next pass would scroll back, so the timeline would oscillate.

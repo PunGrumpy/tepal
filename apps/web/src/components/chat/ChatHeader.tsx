@@ -292,7 +292,7 @@ export const ChatHeader = memo(function ChatHeader({
     >
       <WorkspaceBreadcrumb
         ariaLabel={gt`Thread breadcrumb`}
-        className="relative z-10 flex h-9 max-w-full items-center rounded-full bg-card ps-1 pe-3.5 shadow-lift sm:h-8"
+        className="pointer-events-auto relative z-10 flex h-9 max-w-full items-center rounded-full bg-card ps-1 pe-3.5 shadow-lift sm:h-8"
       >
         {activeProject ? (
           <>

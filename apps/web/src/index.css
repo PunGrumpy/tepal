@@ -687,6 +687,21 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     var(--app-scrollbar-width) 100%;
 }
 
+/* The title and panel buttons float over the conversation instead of sitting in a bar, so
+   messages scroll to the top of the window. scroll-padding-top records how much they cover,
+   and every scroll target in the timeline reads it from there. */
+.messages-timeline-scroll.topbar-scroll-fade {
+  height: calc(100% + var(--chat-header-height, 0px));
+  margin-top: calc(-1 * var(--chat-header-height, 0px));
+  scroll-padding-top: var(--chat-header-height, 0px);
+}
+
+[data-chat-header] {
+  z-index: 10;
+  background: transparent;
+  pointer-events: none;
+}
+
 /* Virtualizers own their native scroll element, so they cannot use ScrollArea's
    viewport fade. Keep the scrollbar lane opaque while sharing the same fade
    contract across those lists. */
@@ -1693,7 +1708,6 @@ html[data-theme-token-probe] *::after {
    roles explicit prevents the thread toolbar from falling back to the default
    dark-mode whites while preserving the same theme file across clients. */
 html[data-theme-id] [data-chat-header] {
-  background-color: var(--toolbar-background);
   color: var(--contrast-toolbar-foreground);
 }
 
