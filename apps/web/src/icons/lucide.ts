@@ -1,7 +1,7 @@
-// Solid shapes for the objects the app names (a gear, a folder, a bot). Vite resolves "lucide-react" to this file, so
-// every import gets them; marks such as arrows, crosses and checks, and any icon not listed here, stay lucide's own.
-// Paths come from MingCute (https://github.com/Richard9394/MingCute), Apache-2.0. PinOff, Unplug, ShieldOff,
-// AlarmClockOff, CloudDownload, CloudUpload, ListFilter and CircleDot are changed from it.
+// Solid shapes for the objects the app names (a gear, a folder, a bot). Vite resolves "lucide-react" to this file;
+// marks such as arrows, crosses and checks, and any icon not listed here, stay lucide's own.
+// Paths come from MingCute (https://github.com/Richard9394/MingCute), Apache-2.0. PinOff, Unplug, ShieldOff, ListFilter,
+// AlarmClockOff, CloudDownload, CloudUpload and CircleDot are changed from it. Settings is drawn here.
 import { createLucideIcon } from "lucide-react/dist/esm/lucide-react.js";
 
 export * from "lucide-react/dist/esm/lucide-react.js";
@@ -800,7 +800,7 @@ export const Server = /* @__PURE__ */ solid(
 export { Server as ServerIcon };
 export const Settings = /* @__PURE__ */ solid(
   "settings",
-  "M15.181 2.537c.473.083 1.105.412 1.526.637q.61.326 1.169.733c.441.32.874.631 1.021 1.179c.091.337.021.662.025 1.005c.008.579.149 1.154.439 1.658a3.4 3.4 0 0 0 1.217 1.21c.522.31.978.438 1.206 1.064c.11.301.162.918.179 1.106l.037.87c0 .507-.049 1.22-.148 1.72a1.53 1.53 0 0 1-.673 1.004c-.316.204-.662.33-.965.562a3.3 3.3 0 0 0-.853.964a3.4 3.4 0 0 0-.439 1.658c-.004.343.066.668-.025 1.005a1.5 1.5 0 0 1-.26.529c-.183.235-.561.504-.761.65c-.738.537-1.571 1.01-2.439 1.301c-.811.272-1.126-.076-1.78-.443a3.4 3.4 0 0 0-1.657-.45c-.582 0-1.151.166-1.657.45c-.654.367-.969.715-1.78.443c-.868-.291-1.701-.764-2.439-1.301c-.2-.145-.578-.415-.761-.65a1.5 1.5 0 0 1-.26-.529c-.091-.337-.021-.662-.025-1.005a3.4 3.4 0 0 0-.439-1.658a3.4 3.4 0 0 0-1.217-1.209c-.642-.381-1.109-.486-1.275-1.321C2.049 13.22 2 12.505 2 11.999s.049-1.221.147-1.72c.083-.415.317-.773.674-1.003c.317-.204.662-.33.965-.563c.343-.263.636-.589.853-.964c.29-.504.431-1.079.439-1.658c.005-.452-.082-.854.126-1.278c.259-.527 1.016-.994 1.491-1.292q.588-.369 1.221-.653c.356-.159.751-.353 1.156-.352c.518 0 .843.293 1.271.533a3.35 3.35 0 0 0 2.088.421a3.5 3.5 0 0 0 1.226-.421c.529-.296.867-.627 1.524-.512m-3.588 6.489a3 3 0 0 0-1.714.852c-2.018 2.017-.295 5.475 2.528 5.094a3 3 0 0 0 1.714-.852c2.018-2.017.295-5.475-2.528-5.094",
+  "M4.59,9.9c0.16,-0.58 0.4,-1.14 0.69,-1.65l-1.05,-1.05c-0.51,-0.51 -0.51,-1.33 0,-1.84l1.13,-1.13c0.51,-0.51 1.33,-0.51 1.84,0l1.05,1.05c0.52,-0.29 1.07,-0.52 1.65,-0.69v-1.49c0,-0.72 0.58,-1.3 1.3,-1.3h1.6c0.72,0 1.3,0.58 1.3,1.3v1.49c0.58,0.16 1.14,0.4 1.65,0.69l1.05,-1.05c0.51,-0.51 1.33,-0.51 1.84,0l1.13,1.13c0.51,0.51 0.51,1.33 0,1.84l-1.05,1.05c0.29,0.52 0.52,1.07 0.69,1.65h1.49c0.72,0 1.3,0.58 1.3,1.3v1.6c0,0.72 -0.58,1.3 -1.3,1.3h-1.49c-0.16,0.58 -0.4,1.14 -0.69,1.65l1.05,1.05c0.51,0.51 0.51,1.33 0,1.84l-1.13,1.13c-0.51,0.51 -1.33,0.51 -1.84,0l-1.05,-1.05c-0.52,0.29 -1.07,0.52 -1.65,0.69v1.49c0,0.72 -0.58,1.3 -1.3,1.3h-1.6c-0.72,0 -1.3,-0.58 -1.3,-1.3v-1.49c-0.58,-0.16 -1.14,-0.4 -1.65,-0.69l-1.05,1.05c-0.51,0.51 -1.33,0.51 -1.84,0l-1.13,-1.13c-0.51,-0.51 -0.51,-1.33 0,-1.84l1.05,-1.05c-0.29,-0.52 -0.52,-1.07 -0.69,-1.65h-1.49c-0.72,0 -1.3,-0.58 -1.3,-1.3v-1.6c0,-0.72 0.58,-1.3 1.3,-1.3zM12,8.9c-1.71,0 -3.1,1.39 -3.1,3.1c0,1.71 1.39,3.1 3.1,3.1c1.71,0 3.1,-1.39 3.1,-3.1c0,-1.71 -1.39,-3.1 -3.1,-3.1z",
 );
 export { Settings as SettingsIcon };
 export const Settings2 = /* @__PURE__ */ solid(
