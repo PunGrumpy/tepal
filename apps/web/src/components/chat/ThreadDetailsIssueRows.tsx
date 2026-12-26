@@ -30,6 +30,7 @@ import {
   PullRequestActorLabel,
 } from "../pullRequest/pullRequestPresentation";
 import { ThreadDetailsControl, ThreadDetailsMoreButton } from "./ThreadDetailsControl";
+import { THREAD_DETAILS_PANEL_CARD } from "./threadDetailsPanelStyles";
 import { preloadIssueDetailPanel } from "./rightPanelSurfacePreload";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -148,6 +149,7 @@ function LinkedIssueRow({
       <PullRequestRowLines
         number={<span className={PULL_REQUEST_ROW_NUMBER_CLASS}>{link.displayKey}</span>}
         title={title}
+        wrapTitle={compact}
         status={status}
         meta={
           <>
@@ -163,16 +165,15 @@ function LinkedIssueRow({
     </>
   );
   return compact ? (
-    <div className="pb-1.5">
+    <div className="relative pb-1.5">
       <SharedTooltipTrigger
         render={<ThreadDetailsControl part="title" render={<a {...anchorProps} />} />}
         label={
           <>
-            <div className="flex min-w-0 items-center gap-2">{lines}</div>
+            <div className="flex min-w-0 items-start gap-2 [&>svg]:mt-0.5">{lines}</div>
           </>
         }
-        align="start"
-        variant="glass"
+        {...THREAD_DETAILS_PANEL_CARD}
         className="w-80 max-w-[calc(100vw-2rem)]"
       >
         {glyph}

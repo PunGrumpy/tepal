@@ -69,9 +69,12 @@ export function PullRequestRowLines({
   meta,
   metaClassName,
   updatedAt,
+  wrapTitle = false,
 }: {
   number: ReactNode;
   title: string;
+  /** For a hover card, the one place left to read a title its row cuts. */
+  wrapTitle?: boolean;
   status?: ReactNode;
   signals?: ReactNode;
   meta?: ReactNode;
@@ -80,9 +83,12 @@ export function PullRequestRowLines({
 }) {
   return (
     <span className="min-w-0 flex-1">
-      <span className="flex min-w-0 items-center gap-1.5">
+      <span className={cn("flex min-w-0 gap-1.5", wrapTitle ? "items-baseline" : "items-center")}>
         {number}
-        <span className="min-w-0 truncate text-sm" dir={textDirection(title)}>
+        <span
+          className={cn("min-w-0 text-sm", wrapTitle ? "wrap-anywhere" : "truncate")}
+          dir={textDirection(title)}
+        >
           {title}
         </span>
         {signals ? (

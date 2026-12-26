@@ -30,6 +30,20 @@ export const THREAD_DETAILS_PANEL_SELECT_ICON_CLASS = `rounded-e-lg ${THREAD_DET
 
 export const THREAD_DETAILS_PANEL_LOCKED_ROW_CLASS = `h-8 w-full min-w-0 justify-start rounded-lg border border-transparent ${THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS} text-[13px] font-medium text-foreground/80 sm:h-8 sm:text-[13px]`;
 
+// A title over a second line of controls. Its fill and hit area stretch over the whole item, which must be `relative`;
+// a scale or will-change would make the title their containing block, so a press darkens the fill instead.
+export const THREAD_DETAILS_PANEL_TITLE_CLASS = `${THREAD_DETAILS_PANEL_CONTROL_CLASS} ${THREAD_DETAILS_PANEL_RESTING_BUTTON_SURFACE_CLASS} static h-auto min-h-8 w-full items-start justify-start pt-1.5 pb-1 will-change-auto! scale-none! focus-visible:ring-0 focus-visible:ring-offset-0 after:absolute after:inset-0 after:rounded-lg after:ring-inset after:ring-ring hover:after:bg-black/[0.035] focus-visible:after:ring-2 active:after:bg-black/[0.06] disabled:opacity-100 sm:h-auto dark:hover:after:bg-white/[0.08] dark:active:after:bg-white/[0.12] [&>svg]:mt-px`;
+
+// Beside the panel, clear of its edge. A window too narrow for that puts the card above, since a title's own controls
+// sit below it.
+export const THREAD_DETAILS_PANEL_CARD = {
+  side: "left",
+  align: "start",
+  sideOffset: 16,
+  collisionAvoidance: { fallbackAxisSide: "start" },
+  variant: "glass",
+} as const;
+
 export const THREAD_DETAILS_PANEL_ICON_CLASS = "size-4 shrink-0 text-muted-foreground";
 
 export const THREAD_DETAILS_PANEL_CHEVRON_CLASS = "size-4 shrink-0 text-muted-foreground";

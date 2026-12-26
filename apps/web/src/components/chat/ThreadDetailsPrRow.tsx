@@ -79,6 +79,7 @@ import { toastManager } from "../ui/toast";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { textDirection } from "~/textDirection";
 import {
+  THREAD_DETAILS_PANEL_CARD,
   THREAD_DETAILS_PANEL_ICON_CLASS,
   THREAD_DETAILS_PANEL_LABEL_CLASS,
   THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS,
@@ -332,6 +333,8 @@ export function ThreadDetailsPrRow({
   const rowTooltip =
     detail === null || statePresentation === null
       ? {
+          ...THREAD_DETAILS_PANEL_CARD,
+          variant: "default" as const,
           label:
             status?.tooltip ??
             gt`${select(
@@ -344,15 +347,13 @@ export function ThreadDetailsPrRow({
             )} #${{ number }}`,
         }
       : ({
-          align: "start",
-          sideOffset: 4,
-          variant: "glass",
+          ...THREAD_DETAILS_PANEL_CARD,
           className: "max-w-80 text-left whitespace-normal",
           label: (
             <div className="flex min-w-0 max-w-80 flex-col gap-2 px-1 py-2">
-              <div className="flex min-w-0 items-baseline gap-1.5 text-xs leading-none">
+              <div className="flex min-w-0 items-baseline gap-1.5 text-xs leading-tight">
                 <span
-                  className="min-w-0 truncate font-medium text-foreground"
+                  className="min-w-0 font-medium wrap-anywhere text-foreground"
                   dir={textDirection(detail.title)}
                 >
                   {detail.title}
@@ -369,15 +370,16 @@ export function ThreadDetailsPrRow({
                     {statePresentation.label}
                   </div>
                 </div>
-                <div className="flex min-w-0 items-center gap-2">
-                  <GitBranchIcon className="size-3 shrink-0 stroke-muted-foreground" />
-                  <div dir="ltr" className="min-w-0 truncate text-foreground/75">
+                <div className="flex min-w-0 items-start gap-2">
+                  <GitBranchIcon className="mt-0.5 size-3 shrink-0 stroke-muted-foreground" />
+                  <div dir="ltr" className="min-w-0 wrap-anywhere text-foreground/75">
                     {detail.baseBranch} ← {detail.headBranch}
                   </div>
                 </div>
                 {detail.state === "open" && checksState !== "none" ? (
                   <div className="flex min-w-0 items-center gap-2">
                     <PullRequestCheckStatusIcon
+                      className="size-3"
                       status={
                         checksState === "failing"
                           ? "failure"
@@ -592,7 +594,7 @@ export function ThreadDetailsPrRow({
   return (
     <>
       {detail !== null && (showChecks || trailingAction !== null || watching) ? (
-        <div className="pb-1.5">
+        <div className="relative pb-1.5">
           {openRow(detail.title, "row", true)}
           <div className="flex h-5 min-w-0 items-center gap-0.5 ps-9 pe-2.5 text-xs text-muted-foreground pointer-coarse:h-8">
             <span aria-hidden className="me-1 shrink-0 tabular-nums">

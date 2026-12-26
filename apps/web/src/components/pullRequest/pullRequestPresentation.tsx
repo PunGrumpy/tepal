@@ -285,12 +285,18 @@ export function pullRequestCheckStatusLabel(
     : resolve(CHECK_STATUS_PRESENTATION[check.status].label);
 }
 
-export function PullRequestCheckStatusIcon({ status }: { status: PullRequestCheckStatus }) {
+export function PullRequestCheckStatusIcon({
+  status,
+  className,
+}: {
+  status: PullRequestCheckStatus;
+  className?: string;
+}) {
   const presentation = CHECK_STATUS_PRESENTATION[status];
   return (
     <presentation.Icon
       aria-hidden
-      className={cn("size-3.5 shrink-0", presentation.toneClassName)}
+      className={cn("size-3.5 shrink-0", presentation.toneClassName, className)}
     />
   );
 }
