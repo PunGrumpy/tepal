@@ -451,6 +451,16 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     text-overflow: ellipsis ellipsis;
   }
 }
+/* 1.5px at 16px. Lucide's own 2 comes out at 1.33px there, thinner than the text beside it, and an icon that asks for
+   another width keeps it. Small icons get a little more, or the line falls to 1px. */
+.lucide[stroke-width="2"] {
+  stroke-width: 2.25;
+}
+
+.lucide[stroke-width="2"]:is(.size-3, .size-2\.5) {
+  stroke-width: 2.5;
+}
+
 @layer base {
   [class*="line-clamp-"]:not(
     [dir],

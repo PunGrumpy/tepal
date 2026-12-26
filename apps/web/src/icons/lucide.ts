@@ -1,36 +1,19 @@
-// Icons follow the few Grok Bot shows: a plain line, with one part solid where that part says what the icon is (the
-// side a panel opens on, the head of a microphone). The solid part is a surface, never a small dot on a line: at 16px
-// those turn into blobs, so git and graph icons keep lucide's open rings. Vite resolves "lucide-react" to this file, so
-// every import gets them, and any icon not listed here stays lucide's own.
+// Icons follow what Linear and Vercel have in common: a plain line, 1.5px at 16px (the width is set in index.css), and
+// few parts. A solid part is either a control you press (play, pause, stop) or a small mark inside an outline, never a
+// whole side of an icon, so no icon in a list looks heavier than the ones beside it. Vite resolves "lucide-react" to
+// this file, so every import gets these, and any icon not listed here stays lucide's own.
 import type { IconNode } from "lucide-react";
 import { createLucideIcon } from "lucide-react/dist/esm/lucide-react.js";
-import { __iconNode as archiveNode } from "lucide-react/dist/esm/icons/archive.js";
-import { __iconNode as archiveXNode } from "lucide-react/dist/esm/icons/archive-x.js";
-import { __iconNode as blocksNode } from "lucide-react/dist/esm/icons/blocks.js";
-import { __iconNode as cameraNode } from "lucide-react/dist/esm/icons/camera.js";
+import { __iconNode as circleDotNode } from "lucide-react/dist/esm/icons/circle-dot.js";
 import { __iconNode as circleStopNode } from "lucide-react/dist/esm/icons/circle-stop.js";
-import { __iconNode as clipboardCopyNode } from "lucide-react/dist/esm/icons/clipboard-copy.js";
 import { __iconNode as cpuNode } from "lucide-react/dist/esm/icons/cpu.js";
 import { __iconNode as eyeNode } from "lucide-react/dist/esm/icons/eye.js";
-import { __iconNode as imageNode } from "lucide-react/dist/esm/icons/image.js";
-import { __iconNode as layersNode } from "lucide-react/dist/esm/icons/layers.js";
-import { __iconNode as layoutGridNode } from "lucide-react/dist/esm/icons/layout-grid.js";
-import { __iconNode as lockNode } from "lucide-react/dist/esm/icons/lock.js";
-import { __iconNode as lockOpenNode } from "lucide-react/dist/esm/icons/lock-open.js";
-import { __iconNode as micNode } from "lucide-react/dist/esm/icons/mic.js";
-import { __iconNode as monitorSmartphoneNode } from "lucide-react/dist/esm/icons/monitor-smartphone.js";
 import { __iconNode as pauseNode } from "lucide-react/dist/esm/icons/pause.js";
 import { __iconNode as pictureInPicture2Node } from "lucide-react/dist/esm/icons/picture-in-picture-2.js";
 import { __iconNode as playNode } from "lucide-react/dist/esm/icons/play.js";
 import { __iconNode as radioTowerNode } from "lucide-react/dist/esm/icons/radio-tower.js";
 import { __iconNode as targetNode } from "lucide-react/dist/esm/icons/target.js";
-import { __iconNode as userLockNode } from "lucide-react/dist/esm/icons/user-lock.js";
-import { __iconNode as volume2Node } from "lucide-react/dist/esm/icons/volume-2.js";
-import { __iconNode as volumeXNode } from "lucide-react/dist/esm/icons/volume-x.js";
-import { __iconNode as calendarNode } from "lucide-react/dist/esm/icons/calendar.js";
-import { __iconNode as calendarClockNode } from "lucide-react/dist/esm/icons/calendar-clock.js";
-import { __iconNode as flaskConicalNode } from "lucide-react/dist/esm/icons/flask-conical.js";
-import { __iconNode as circleDotNode } from "lucide-react/dist/esm/icons/circle-dot.js";
+import { __iconNode as trashNode } from "lucide-react/dist/esm/icons/trash.js";
 
 export * from "lucide-react/dist/esm/lucide-react.js";
 
@@ -44,94 +27,96 @@ function accent(name: string, node: IconNode, solid: ReadonlyArray<number>) {
   );
 }
 
-// Lucide draws these without a closed shape to fill.
 const SOLID = { fill: "currentColor", stroke: "none" };
 
-function added(name: string, node: IconNode, d: string) {
-  return createLucideIcon(name, [...node, ["path", { d, ...SOLID, key: "solid" }]]);
+function framed(name: string, ...inside: IconNode) {
+  return createLucideIcon(name, [
+    ["rect", { x: "2", y: "4", width: "20", height: "16", rx: "4", key: "frame" }],
+    ...inside,
+  ]);
 }
 
-const WINDOW: IconNode = [
-  ["rect", { x: "2", y: "4", width: "20", height: "16", rx: "3", key: "window" }],
-];
-
-export const PanelLeft = /* @__PURE__ */ added(
-  "panel-left",
-  WINDOW,
-  "M5 4h4.5v16H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z",
-);
+export const PanelLeft = /* @__PURE__ */ framed("panel-left", [
+  "path",
+  { d: "M7.5 9v6", key: "side" },
+]);
 export { PanelLeft as PanelLeftIcon };
-export const PanelRight = /* @__PURE__ */ added(
-  "panel-right",
-  WINDOW,
-  "M14.5 4H19a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-4.5z",
-);
+export const PanelRight = /* @__PURE__ */ framed("panel-right", [
+  "path",
+  { d: "M16.5 9v6", key: "side" },
+]);
 export { PanelRight as PanelRightIcon };
-export const PanelBottom = /* @__PURE__ */ added(
-  "panel-bottom",
-  WINDOW,
-  "M2 14h20v3a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z",
-);
+export const PanelBottom = /* @__PURE__ */ framed("panel-bottom", [
+  "path",
+  { d: "M8 15h8", key: "side" },
+]);
 export { PanelBottom as PanelBottomIcon };
-export const Calendar = /* @__PURE__ */ added(
-  "calendar",
-  calendarNode,
-  "M5 4h14a2 2 0 0 1 2 2v4H3V6a2 2 0 0 1 2-2z",
+// Lucide draws eight keys, which run together at 16px.
+export const Keyboard = /* @__PURE__ */ framed(
+  "keyboard",
+  ["path", { d: "M7 9.5h.01M12 9.5h.01M17 9.5h.01M7 14.5h.01M17 14.5h.01", key: "keys" }],
+  ["path", { d: "M11 14.5h2", key: "space" }],
 );
-export { Calendar as CalendarIcon };
-export const CalendarClock = /* @__PURE__ */ added(
-  "calendar-clock",
-  calendarClockNode,
-  "M5 4h14a2 2 0 0 1 2 2v2.2a8 8 0 0 0-9 1.8H3V6a2 2 0 0 1 2-2z",
-);
+export { Keyboard as KeyboardIcon };
+export const Palette = /* @__PURE__ */ createLucideIcon("palette", [
+  [
+    "path",
+    {
+      d: "M12 2.5a9.5 9.5 0 0 0 0 19c1.4 0 2.2-1 2.2-2.1 0-1.4-1-1.8-1-3 0-1.1.9-1.9 2-1.9h2.6a3.7 3.7 0 0 0 3.7-3.7c0-4.7-4.3-8.3-9.5-8.3z",
+      key: "board",
+    },
+  ],
+  ["circle", { cx: "7.6", cy: "12.2", r: "1.6", ...SOLID, key: "left" }],
+  ["circle", { cx: "11", cy: "7.6", r: "1.6", ...SOLID, key: "top" }],
+  ["circle", { cx: "16.2", cy: "9", r: "1.6", ...SOLID, key: "right" }],
+]);
+export { Palette as PaletteIcon };
+export const FolderTree = /* @__PURE__ */ createLucideIcon("folder-tree", [
+  ["path", { d: "M4 3v12a3 3 0 0 0 3 3h4M4 7h7", key: "trunk" }],
+  ["rect", { x: "11", y: "3.5", width: "10", height: "7", rx: "2", key: "first" }],
+  ["rect", { x: "11", y: "14.5", width: "10", height: "7", rx: "2", key: "second" }],
+]);
+export { FolderTree as FolderTreeIcon };
+export const MessageSquareText = /* @__PURE__ */ createLucideIcon("message-square-text", [
+  [
+    "path",
+    {
+      d: "M22 17a2 2 0 0 1-2 2H6.8a2 2 0 0 0-1.4.6l-2.2 2.2A.7.7 0 0 1 2 21.3V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z",
+      key: "bubble",
+    },
+  ],
+  ["path", { d: "M7.5 8.5h9M7.5 13.25h5", key: "text" }],
+]);
+export { MessageSquareText as MessageSquareTextIcon };
+export const CalendarClock = /* @__PURE__ */ createLucideIcon("calendar-clock", [
+  ["path", { d: "M21 9.5V8a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v9a4 4 0 0 0 4 4h2.5", key: "page" }],
+  ["path", { d: "M8 2v4M16 2v4M3 9.75h18", key: "head" }],
+  [
+    "path",
+    {
+      d: "M17.25 12a5.5 5.5 0 1 1 0 11a5.5 5.5 0 0 1 0-11zM16.5 14.5v3.6h3.2v-1.5H18v-2.1z",
+      fillRule: "evenodd",
+      ...SOLID,
+      key: "clock",
+    },
+  ],
+]);
 export { CalendarClock as CalendarClockIcon };
-export const FlaskConical = /* @__PURE__ */ added(
-  "flask-conical",
-  flaskConicalNode,
-  "M6.45 15h11.1l2.2 4.04A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96z",
-);
-export { FlaskConical as FlaskConicalIcon };
 // The dot keeps GitHub's proportion: that mark is what people know as an issue, and a larger dot reads as record.
-export const CircleDot = /* @__PURE__ */ added(
-  "circle-dot",
-  circleDotNode,
-  "M12 9.75a2.25 2.25 0 1 1 0 4.5a2.25 2.25 0 0 1 0-4.5z",
-);
+export const CircleDot = /* @__PURE__ */ createLucideIcon("circle-dot", [
+  ...circleDotNode.slice(0, 1),
+  ["circle", { cx: "12", cy: "12", r: "2.25", ...SOLID, key: "dot" }],
+]);
 export { CircleDot as CircleDotIcon };
-export const Archive = /* @__PURE__ */ accent("archive", archiveNode, [0]);
-export { Archive as ArchiveIcon };
-export const ArchiveX = /* @__PURE__ */ accent("archive-x", archiveXNode, [0]);
-export { ArchiveX as ArchiveXIcon };
-export const Blocks = /* @__PURE__ */ accent("blocks", blocksNode, [1]);
-export { Blocks as BlocksIcon };
-export const Camera = /* @__PURE__ */ accent("camera", cameraNode, [1]);
-export { Camera as CameraIcon };
 export const CircleStop = /* @__PURE__ */ accent("circle-stop", circleStopNode, [1]);
 export { CircleStop as CircleStopIcon, CircleStop as StopCircle, CircleStop as StopCircleIcon };
-export const ClipboardCopy = /* @__PURE__ */ accent("clipboard-copy", clipboardCopyNode, [0]);
-export { ClipboardCopy as ClipboardCopyIcon };
-export const Cpu = /* @__PURE__ */ accent("cpu", cpuNode, [13]);
+export const Cpu = /* @__PURE__ */ createLucideIcon("cpu", [
+  ...cpuNode.slice(0, 13),
+  ["rect", { x: "9.5", y: "9.5", width: "5", height: "5", rx: "1", ...SOLID, key: "core" }],
+]);
 export { Cpu as CpuIcon };
 export const Eye = /* @__PURE__ */ accent("eye", eyeNode, [1]);
 export { Eye as EyeIcon };
-export const Image = /* @__PURE__ */ accent("image", imageNode, [1]);
-export { Image as ImageIcon };
-export const Layers = /* @__PURE__ */ accent("layers", layersNode, [0]);
-export { Layers as LayersIcon, Layers as Layers3, Layers as Layers3Icon };
-export const LayoutGrid = /* @__PURE__ */ accent("layout-grid", layoutGridNode, [0]);
-export { LayoutGrid as LayoutGridIcon };
-export const Lock = /* @__PURE__ */ accent("lock", lockNode, [0]);
-export { Lock as LockIcon };
-export const LockOpen = /* @__PURE__ */ accent("lock-open", lockOpenNode, [0]);
-export { LockOpen as LockOpenIcon, LockOpen as Unlock, LockOpen as UnlockIcon };
-export const Mic = /* @__PURE__ */ accent("mic", micNode, [2]);
-export { Mic as MicIcon };
-export const MonitorSmartphone = /* @__PURE__ */ accent(
-  "monitor-smartphone",
-  monitorSmartphoneNode,
-  [3],
-);
-export { MonitorSmartphone as MonitorSmartphoneIcon };
 export const Pause = /* @__PURE__ */ accent("pause", pauseNode, [0, 1]);
 export { Pause as PauseIcon };
 export const PictureInPicture2 = /* @__PURE__ */ accent(
@@ -146,18 +131,18 @@ export const RadioTower = /* @__PURE__ */ accent("radio-tower", radioTowerNode, 
 export { RadioTower as RadioTowerIcon };
 export const Target = /* @__PURE__ */ accent("target", targetNode, [2]);
 export { Target as TargetIcon };
-export const UserLock = /* @__PURE__ */ accent("user-lock", userLockNode, [3]);
-export { UserLock as UserLockIcon };
-export const Volume2 = /* @__PURE__ */ accent("volume-2", volume2Node, [0]);
-export { Volume2 as Volume2Icon };
-export const VolumeX = /* @__PURE__ */ accent("volume-x", volumeXNode, [0]);
-export { VolumeX as VolumeXIcon };
-// Lucide's pencil is an outline as heavy as its box, and filled it turns into a blob at 16px.
-export const SquarePen = /* @__PURE__ */ added(
-  "square-pen",
-  [["path", { d: "M12 3H7a4 4 0 0 0-4 4v10a4 4 0 0 0 4 4h10a4 4 0 0 0 4-4v-5", key: "box" }]],
-  "M19.2 2.7a1.5 1.5 0 0 1 2.1 2.1L12.6 13.7c-.2.2-.4.3-.6.4l-2.6 1c-.3.1-.6-.2-.5-.5l1-2.6c.1-.2.2-.4.4-.6z",
-);
+// Lucide's pencil is an outline as heavy as its box, which closes up at 16px.
+export const SquarePen = /* @__PURE__ */ createLucideIcon("square-pen", [
+  ["path", { d: "M12 3H7a4 4 0 0 0-4 4v10a4 4 0 0 0 4 4h10a4 4 0 0 0 4-4v-5", key: "box" }],
+  [
+    "path",
+    {
+      d: "M19.2 2.7a1.5 1.5 0 0 1 2.1 2.1L12.6 13.7c-.2.2-.4.3-.6.4l-2.6 1c-.3.1-.6-.2-.5-.5l1-2.6c.1-.2.2-.4.4-.6z",
+      ...SOLID,
+      key: "pencil",
+    },
+  ],
+]);
 export {
   SquarePen as SquarePenIcon,
   SquarePen as Edit,
@@ -167,15 +152,18 @@ export {
   SquarePen as PenSquare,
   SquarePen as PenSquareIcon,
 };
-// Lucide draws the bars as three hairlines.
-export const ChartNoAxesColumn = /* @__PURE__ */ createLucideIcon(
-  "chart-no-axes-column",
-  [
-    { x: "3", y: "13", height: "8" },
-    { x: "10", y: "3", height: "18" },
-    { x: "17", y: "8", height: "13" },
-  ].map((bar) => ["rect", { ...bar, ...SOLID, width: "4", rx: "1.25", key: bar.x }]),
-);
+// The track runs on past both knobs, so it reads as a slider instead of two loose rings.
+export const Settings2 = /* @__PURE__ */ createLucideIcon("settings-2", [
+  ["path", { d: "M2.5 7H6M12 7h9.5M2.5 17H12M18 17h3.5", key: "tracks" }],
+  ["circle", { cx: "9", cy: "7", r: "3", key: "first" }],
+  ["circle", { cx: "15", cy: "17", r: "3", key: "second" }],
+]);
+export { Settings2 as Settings2Icon };
+export const Trash2 = /* @__PURE__ */ createLucideIcon("trash-2", trashNode);
+export { Trash2 as Trash2Icon };
+export const ChartNoAxesColumn = /* @__PURE__ */ createLucideIcon("chart-no-axes-column", [
+  ["path", { d: "M5 20v-5M12 20V4M19 20V10", strokeWidth: "3.25", key: "bars" }],
+]);
 export {
   ChartNoAxesColumn as ChartNoAxesColumnIcon,
   ChartNoAxesColumn as BarChart2,
