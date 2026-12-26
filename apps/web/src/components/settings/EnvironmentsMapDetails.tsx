@@ -45,7 +45,7 @@ import { savedBackendStatus } from "./SavedEnvironmentRows";
 type GT = ReturnType<typeof useGT>;
 
 const ACCESS_LEVELS = AuthMcpClientAccess.literals;
-export const accessLevel = (access: AuthMcpClientAccess) => ACCESS_LEVELS.indexOf(access);
+const accessLevel = (access: AuthMcpClientAccess) => ACCESS_LEVELS.indexOf(access);
 
 /** Colour says how a link is doing; a healthy one stays neutral so trouble stands out. */
 export function healthTone(health: PeerLinkHealth): string {
@@ -306,6 +306,10 @@ function FleetSummary({
   );
 }
 
+/** The columns its link rows share, so each lines up whatever the longest status is. */
+const LINK_ROWS =
+  "grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] gap-x-3 lg:grid-cols-[auto_minmax(0,10rem)_minmax(0,10rem)_minmax(0,1fr)_auto]";
+
 /** One link as a row: what it reaches, the access in words, where, and how it is doing. */
 function LinkButton({
   edge,
@@ -321,10 +325,10 @@ function LinkButton({
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
   const attention = linkNeedsAttention(edge.health);
   return (
-    <li>
+    <li className="col-span-full grid grid-cols-subgrid">
       <button
         type="button"
-        className="grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-x-3 rounded-md px-1.5 py-1 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset lg:grid-cols-[auto_minmax(0,10rem)_minmax(0,10rem)_minmax(0,1fr)_auto]"
+        className="col-span-full grid cursor-pointer grid-cols-subgrid items-center rounded-md px-1.5 py-1 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         onClick={() => onSelect({ kind: "edge", id: edge.id })}
       >
         <AccessMeter access={edge.link.access} className="text-foreground/80" />
@@ -672,7 +676,7 @@ function LinkList({
         {action}
       </div>
       {edges.length > 0 ? (
-        <ul className="-mx-1.5 max-h-48 overflow-y-auto">
+        <ul className={cn("-mx-1.5 max-h-48 overflow-y-auto", LINK_ROWS)}>
           {edges.map((edge) => (
             <LinkButton key={edge.id} edge={edge} label={labelOf(edge)} onSelect={onSelect} />
           ))}

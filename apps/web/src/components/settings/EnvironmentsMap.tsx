@@ -87,6 +87,8 @@ import {
   fleetFocusRects,
   fleetLinkAction,
   fleetLinkOffer,
+  fleetMainRoutes,
+  fleetMainRoutesKey,
   fleetMoreNodeId,
   fleetNeighborhood,
   fleetNodesInBox,
@@ -96,6 +98,7 @@ import {
   fleetStackPartial,
   fleetStacks,
   fleetTwoWayLinks,
+  fleetUsualAccess,
   type FleetArrow,
   type FleetColumn,
   type FleetDirection,
@@ -126,7 +129,6 @@ import {
 } from "@t3tools/client-runtime/environments-map";
 import {
   AccessMeter,
-  accessLevel,
   FleetDetails,
   type FleetDetailsProps,
   HealthGlyph,
@@ -143,9 +145,9 @@ import { isPressMove } from "~/lib/pressPointer";
 type GT = ReturnType<typeof useGT>;
 type Messages = ReturnType<typeof useMessages>;
 
-/** One ordinal scale for access, read only to full access: a link's line gets heavier and darker. */
-const ACCESS_STROKE_WIDTHS = [1.25, 1.75, 2.25, 2.75, 3.5];
-const ACCESS_STROKE_OPACITIES = [0.4, 0.5, 0.62, 0.76, 0.9];
+/** Every link is one weight at rest; the ones in focus step forward. */
+const LINK_STROKE = { rest: 1.25, lit: 1.75 };
+const LINK_REST_OPACITY = 0.45;
 /** Short maps get a short canvas; a tall one grows to this, then the fit shrinks it or it pans. */
 const CANVAS_HEIGHT = { min: 180, max: 840 };
 const ARROW_ROVE: Record<string, FleetDirection> = {
@@ -182,17 +184,17 @@ function healthBorder(health: PeerLinkHealth): string {
   return health.expiresInDays === null ? "border-border" : "border-warning/70";
 }
 
-/** How each route state is drawn: the one in use stands out, the rest stay quiet. */
+/** How each route state is drawn. Colour is kept for trouble: a working route is a plain line. */
 const ROUTE_STYLES: Record<
   FleetRouteState,
   { readonly wire: string; readonly width: number; readonly dash?: string; readonly pill: string }
 > = {
   "in-use": {
-    wire: "text-success",
-    width: 1.75,
-    pill: "border-success/70 font-medium text-foreground",
+    wire: "text-foreground/45",
+    width: 1.25,
+    pill: "border-foreground/45 font-medium text-foreground",
   },
-  standby: { wire: "text-muted-foreground/60", width: 1, pill: "border-border" },
+  standby: { wire: "text-muted-foreground/45", width: 1, pill: "border-border" },
   trying: { wire: "text-warning", width: 1, dash: "1 4", pill: "border-warning/60" },
   down: { wire: "text-muted-foreground/60", width: 1, dash: "4 4", pill: "border-dashed" },
   idle: { wire: "text-muted-foreground/40", width: 1, dash: "4 4", pill: "border-dashed" },
@@ -366,7 +368,7 @@ function useFleetLayout(
   canvasWidth: number | null,
 ) {
   const width = canvasWidth === null ? undefined : fleetLayoutWidth(canvasWidth);
-  const key = `${shapeKey}\n${width}`;
+  const key = `${shapeKey}\n${fleetMainRoutesKey(graph)}\n${width}`;
   const [laid, setLaid] = useState(() => ({ key, layout: layoutFleetGraph(graph, stacks, width) }));
   if (laid.key === key) return laid;
   const next = { key, layout: layoutFleetGraph(graph, stacks, width) };
@@ -891,8 +893,8 @@ function FleetCanvas({
   const selectSeveral = gt`Shift-click or Shift-drag to select several`;
 
   return (
-    <>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-t-xl border-b border-border/60 bg-background/50 px-3 py-1.5">
+    <div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-t-xl bg-background/50 px-3 pt-2.5 pb-1.5">
         <div className="w-48">
           <InputGroup>
             <InputGroupAddon>
@@ -992,6 +994,34 @@ function FleetCanvas({
               </MenuPopup>
             </Menu>
           )}
+          {/* Beside the canvas, not over it: nothing on the map can end up under the controls. */}
+          <div className="flex items-center">
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              aria-label={gt`Zoom out`}
+              onClick={() => zoom(0.8)}
+            >
+              <MinusIcon />
+            </Button>
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              aria-label={gt`Zoom in`}
+              onClick={() => zoom(1.25)}
+            >
+              <PlusIcon />
+            </Button>
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              aria-label={gt`Fit the map to view`}
+              disabled={held === null}
+              onClick={fit}
+            >
+              <MaximizeIcon />
+            </Button>
+          </div>
           <Popover>
             <PopoverTrigger
               render={
@@ -1011,6 +1041,7 @@ function FleetCanvas({
                 )}
                 <li>{gt`A link reaches one machine and stops there.`}</li>
               </ul>
+              <FleetLegend graph={graph} />
             </PopoverPopup>
           </Popover>
         </div>
@@ -1027,15 +1058,12 @@ function FleetCanvas({
         ref={setCanvas}
         data-dragging={dragging || undefined}
         data-glide={glide || undefined}
-        className="relative min-h-45 cursor-grab touch-none overflow-clip bg-background/50 select-none data-dragging:cursor-grabbing data-glide:transition-[height,background-size,background-position] data-glide:duration-200 data-glide:ease-out motion-reduce:transition-none"
+        className="relative min-h-45 cursor-grab touch-none overflow-clip bg-background/50 select-none data-dragging:cursor-grabbing data-glide:transition-[height] data-glide:duration-200 data-glide:ease-out motion-reduce:transition-none"
         style={
           view === null || size === null
             ? undefined
             : {
                 height: size.height,
-                backgroundImage: "radial-gradient(circle, var(--border) 1px, transparent 1.5px)",
-                backgroundSize: `${24 * view.scale}px ${24 * view.scale}px`,
-                backgroundPosition: `${view.x}px ${view.y}px`,
               }
         }
         onPointerDown={onPointerDown}
@@ -1072,48 +1100,19 @@ function FleetCanvas({
           />
         )}
       </div>
-      {/* Below the canvas, not over it: nothing on the map can end up under the controls. */}
-      <div className="flex items-center justify-between gap-3 bg-background/50 px-3 py-1">
-        <FleetLegend twoWay={fleetTwoWayLinks(graph).size > 0} />
-        <div className="flex shrink-0 items-center gap-1 rounded-lg border border-border/60 bg-popover/90 p-0.5 shadow-xs/5">
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            aria-label={gt`Zoom out`}
-            onClick={() => zoom(0.8)}
-          >
-            <MinusIcon />
-          </Button>
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            aria-label={gt`Zoom in`}
-            onClick={() => zoom(1.25)}
-          >
-            <PlusIcon />
-          </Button>
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            aria-label={gt`Fit the map to view`}
-            disabled={held === null}
-            onClick={fit}
-          >
-            <MaximizeIcon />
-          </Button>
-        </div>
-      </div>
-    </>
+    </div>
   );
 }
 
-/** How the two families of line are read: routes by state, links by weight. */
-function FleetLegend({ twoWay }: { readonly twoWay: boolean }) {
+/** How the lines are read, with the access a link grants when the map does not name it. */
+function FleetLegend({ graph }: { readonly graph: FleetGraph }) {
   const gt = useGT();
+  const m = useMessages();
+  const usual = fleetUsualAccess(graph);
   const sample = (state: FleetRouteState) => (
-    <svg aria-hidden viewBox="0 0 18 4" className={cn("h-1 w-4.5", ROUTE_STYLES[state].wire)}>
+    <svg aria-hidden viewBox="0 0 22 6" className={cn("h-1.5 w-5.5", ROUTE_STYLES[state].wire)}>
       <path
-        d="M0 2H18"
+        d="M0 3H22"
         stroke="currentColor"
         strokeWidth={ROUTE_STYLES[state].width + 0.25}
         strokeDasharray={ROUTE_STYLES[state].dash}
@@ -1123,31 +1122,38 @@ function FleetLegend({ twoWay }: { readonly twoWay: boolean }) {
   return (
     <ul
       aria-label={gt`How to read the lines`}
-      className="flex min-w-0 items-center gap-x-3 overflow-clip text-2xs whitespace-nowrap text-muted-foreground"
+      className="mt-2.5 space-y-1 border-t border-border/60 pt-2.5 text-xs text-muted-foreground"
     >
-      <li className="flex items-center gap-1.5">
+      <li className="flex items-center gap-2">
         {sample("in-use")}
         {routeStateLabel("in-use", gt)}
       </li>
-      <li className="flex items-center gap-1.5">
+      <li className="flex items-center gap-2">
         {sample("standby")}
         {routeStateLabel("standby", gt)}
       </li>
-      <li className="flex items-center gap-1.5">
+      <li className="flex items-center gap-2">
         {sample("down")}
         {gt`Offline`}
       </li>
-      <li className="flex items-center gap-1.5">
-        <svg aria-hidden viewBox="0 0 22 6" className="h-1.5 w-5.5 text-foreground/70">
-          <path d="M0 3L22 0.5V5.5Z" fill="currentColor" />
-        </svg>
-        {gt({ context: "noun, in a map legend: a line joining two linked machines" })`Link`}
-      </li>
-      {twoWay ? (
-        <li className="flex items-center gap-1.5">
-          <svg aria-hidden viewBox="0 0 22 8" className="h-2 w-5.5 text-foreground/70">
-            <path d="M5 4H17" stroke="currentColor" strokeWidth="1.75" />
-            <path d="M0 4L6 0.5V7.5ZM22 4L16 0.5V7.5Z" fill="currentColor" />
+      {usual === null ? null : (
+        <li className="flex items-center gap-2">
+          <svg aria-hidden viewBox="0 0 22 6" className="h-1.5 w-5.5 text-foreground/70">
+            <path d="M0 3H17" stroke="currentColor" strokeWidth={LINK_STROKE.rest} />
+            <path d="M16 0L22 3L16 6Z" fill="currentColor" />
+          </svg>
+          <span>
+            {gt({ context: "noun, in a map legend: a line joining two linked machines" })`Link`}
+            {" · "}
+            {m(accessConfig[usual].label)}
+          </span>
+        </li>
+      )}
+      {fleetTwoWayLinks(graph).size > 0 ? (
+        <li className="flex items-center gap-2">
+          <svg aria-hidden viewBox="0 0 22 6" className="h-1.5 w-5.5 text-foreground/70">
+            <path d="M5 3H17" stroke="currentColor" strokeWidth={LINK_STROKE.rest} />
+            <path d="M0 3L6 0V6ZM22 3L16 0V6Z" fill="currentColor" />
           </svg>
           {gt({ context: "in a map legend: a link that goes both ways" })`Two-way`}
         </li>
@@ -1399,6 +1405,13 @@ const FleetScene = memo(function FleetScene({
   const swallowClick = useRef(false);
   const focus = linkDrag === null ? (hover ?? selection) : null;
   const lit = focus === null ? null : fleetNeighborhood(graph, stacks, focus);
+  // A passing pointer only picks out lines. Machines step back once something is selected.
+  const chosen =
+    linkDrag !== null || selection === null
+      ? null
+      : focus === selection
+        ? lit
+        : fleetNeighborhood(graph, stacks, selection);
   const nodeById = new Map(graph.nodes.map((node) => [node.id, node]));
   const environmentById = new Map(
     environments.map((environment) => [
@@ -1408,6 +1421,7 @@ const FleetScene = memo(function FleetScene({
   );
   const links = graph.edges.filter(isLinkEdge);
   const pairs = fleetTwoWayLinks(graph);
+  const usualAccess = fleetUsualAccess(graph);
   const labelOf = (id: string) => nodeById.get(id)?.label ?? "";
   /** The other link of the two-way link `edge` is drawn for. */
   const backOf = (edge: FleetLinkEdge) => pairs.get(edge.id)?.back;
@@ -1420,7 +1434,7 @@ const FleetScene = memo(function FleetScene({
   const fade = (dimmed: boolean) =>
     cn(
       "transition-opacity duration-150 motion-reduce:transition-none",
-      dimmed && "opacity-40 forced-colors:opacity-60",
+      dimmed && "opacity-50 forced-colors:opacity-60",
     );
   // Lines run the length of the map and cross each other, so one out of focus fades further
   // than a machine does.
@@ -1437,9 +1451,17 @@ const FleetScene = memo(function FleetScene({
       dimmed && "border-border/50 font-normal text-muted-foreground/45",
     );
   const routeLit = (edge: FleetRouteEdge) => lit === null || lit.edges.has(edge.id);
+  const mainRoutes = fleetMainRoutes(graph);
+  const isMainRoute = (edge: FleetRouteEdge) => mainRoutes.get(edge.to)?.id === edge.id;
+  // A machine opens its other routes, and names them all, while it is the one in focus. At rest
+  // its card names the one in use.
+  const routeNamed = (edge: FleetRouteEdge) =>
+    focus?.kind === "node" &&
+    (focus.id === edge.to || (focus.id === FLEET_CLIENT_NODE_ID && isMainRoute(edge)));
+  const shownRoutes = routeEdges.filter((edge) => isMainRoute(edge) || routeNamed(edge));
   // Painted last, so the routes in focus lie over the ones that are not.
   const routePaintOrder =
-    lit === null ? routeEdges : routeEdges.toSorted((a, b) => +routeLit(a) - +routeLit(b));
+    lit === null ? shownRoutes : shownRoutes.toSorted((a, b) => +routeLit(a) - +routeLit(b));
   const linkLit = (edge: FleetLinkEdge) =>
     isSelected("edge", edge.id) || (lit?.edges.has(edge.id) ?? false);
   // Painted last, so the links in focus lie over the ones that are not.
@@ -1454,7 +1476,7 @@ const FleetScene = memo(function FleetScene({
       ? false
       : linkDrag !== null
         ? id !== linkDrag.sourceId && dragAction(id) === null
-        : (lit !== null && !lit.nodes.has(id)) || (matches !== null && !matches.has(id));
+        : (chosen !== null && !chosen.nodes.has(id)) || (matches !== null && !matches.has(id));
   // By the links it stands for: a host and a member can both be lit through other links.
   const stackLit = (stack: FleetStack) =>
     lit === null || stack.edgeIds.some((id) => lit.edges.has(id));
@@ -1527,7 +1549,7 @@ const FleetScene = memo(function FleetScene({
   });
   const nodeClass = (id: string) =>
     cn(
-      "absolute flex cursor-pointer items-center text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-inset forced-colors:focus-visible:outline-2 forced-colors:aria-pressed:outline-2",
+      "absolute flex cursor-pointer items-center text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-pressed:border-primary aria-pressed:bg-accent forced-colors:focus-visible:outline-2 forced-colors:aria-pressed:outline-2",
       fade(nodeDimmed(id)),
       linkDrag?.overId === id && "ring-2 ring-primary ring-inset",
     );
@@ -1605,16 +1627,18 @@ const FleetScene = memo(function FleetScene({
       aria-description={gt`Arrow keys move between machines. Enter opens a machine's details, with its routes and links. Space selects a machine for linking several at once. Tab from an environment reaches its link button. Plus and minus zoom, zero fits the map.`}
       onKeyDown={onKeyDown}
     >
-      {layout.columns.map((column) => (
-        <p
-          key={column.id}
-          aria-hidden
-          style={{ left: column.x }}
-          className="absolute top-0 text-2xs font-medium whitespace-nowrap text-muted-foreground"
-        >
-          {titles[column.id]}
-        </p>
-      ))}
+      {(layout.columns.some((column) => column.id === "targets") ? layout.columns : []).map(
+        (column) => (
+          <p
+            key={column.id}
+            aria-hidden
+            style={{ left: column.x }}
+            className="absolute top-0 text-2xs font-medium whitespace-nowrap text-muted-foreground"
+          >
+            {titles[column.id]}
+          </p>
+        ),
+      )}
       <svg
         width={layout.width}
         height={layout.height}
@@ -1655,18 +1679,21 @@ const FleetScene = memo(function FleetScene({
                 />
               );
             }
-            const level = accessLevel(line.access);
             const mine = lit === null || lit.nodes.has(line.sourceId ?? "");
             return (
               <g
                 key={`${stack.id}:${line.sourceId}`}
                 className={cn("text-foreground", fadeLine(lit !== null && !(onPath && mine)))}
-                opacity={lit !== null && onPath && mine ? 1 : ACCESS_STROKE_OPACITIES[level]}
+                opacity={lit !== null && onPath && mine ? 1 : LINK_REST_OPACITY}
               >
-                <path d={line.d} stroke="currentColor" strokeWidth={ACCESS_STROKE_WIDTHS[level]} />
+                <path
+                  d={line.d}
+                  stroke="currentColor"
+                  strokeWidth={lit !== null && onPath && mine ? LINK_STROKE.lit : LINK_STROKE.rest}
+                />
                 {line.arrow === null ? null : (
                   <path
-                    d={`M${line.arrow.x - 8} ${line.arrow.y - 4.5}L${line.arrow.x} ${line.arrow.y}L${line.arrow.x - 8} ${line.arrow.y + 4.5}Z`}
+                    d={`M${line.arrow.x - 6} ${line.arrow.y - 3}L${line.arrow.x} ${line.arrow.y}L${line.arrow.x - 6} ${line.arrow.y + 3}Z`}
                     fill="currentColor"
                   />
                 )}
@@ -1678,7 +1705,6 @@ const FleetScene = memo(function FleetScene({
           const geometry = layout.links.get(edge.id);
           if (geometry === undefined) return null;
           const selected = isSelected("edge", edge.id);
-          const level = accessLevel(edge.link.access);
           const back = backOf(edge);
           // A two-way link is drawn in halves, each leading into the machine its link reaches,
           // so a direction in trouble shows at its own end.
@@ -1693,7 +1719,7 @@ const FleetScene = memo(function FleetScene({
             <g
               key={edge.id}
               className={cn("pointer-events-none", fadeLine(lit !== null && !linkLit(edge)))}
-              opacity={linkLit(edge) ? 1 : ACCESS_STROKE_OPACITIES[level]}
+              opacity={linkLit(edge) ? 1 : LINK_REST_OPACITY}
             >
               {parts.map(([d, arrow, health]) => (
                 <g
@@ -1709,12 +1735,11 @@ const FleetScene = memo(function FleetScene({
                   <path
                     d={d}
                     stroke="currentColor"
-                    // Selection also thickens the line, for when colour is forced.
-                    strokeWidth={(ACCESS_STROKE_WIDTHS[level] ?? 2) + (selected ? 1 : 0)}
+                    strokeWidth={linkLit(edge) ? LINK_STROKE.lit : LINK_STROKE.rest}
                     strokeDasharray={healthDash(health)}
                   />
                   <path
-                    d={`M${arrow.x - arrow.dir * 7} ${arrow.y - 4}L${arrow.x} ${arrow.y}L${arrow.x - arrow.dir * 7} ${arrow.y + 4}Z`}
+                    d={`M${arrow.x - arrow.dir * 6} ${arrow.y - 3}L${arrow.x} ${arrow.y}L${arrow.x - arrow.dir * 6} ${arrow.y + 3}Z`}
                     fill="currentColor"
                   />
                 </g>
@@ -1754,7 +1779,7 @@ const FleetScene = memo(function FleetScene({
           />
         ) : null}
       </svg>
-      {routeEdges.map((edge) => {
+      {shownRoutes.filter(routeNamed).map((edge) => {
         const geometry = layout.routes.get(edge.id);
         if (geometry === undefined) return null;
         const { pill } = geometry;
@@ -1764,11 +1789,9 @@ const FleetScene = memo(function FleetScene({
             aria-hidden
             style={{ left: pill.x, top: pill.y, width: pill.width, height: pill.height }}
             className={cn(
-              "absolute flex items-center justify-center rounded-full border bg-background px-1.5 text-2xs leading-none text-muted-foreground",
-              routeLit(edge) && ROUTE_STYLES[edge.state].pill,
-              // Lit routes sit over the others, whose wires pass beside them on the way in.
-              routeLit(edge) && "z-1",
-              fadeName(!routeLit(edge)),
+              "absolute z-1 flex items-center justify-center rounded-full border bg-background px-1.5 text-2xs leading-none text-muted-foreground",
+              ROUTE_STYLES[edge.state].pill,
+              APPEAR,
             )}
           >
             <span className="truncate">
@@ -1783,14 +1806,10 @@ const FleetScene = memo(function FleetScene({
         const target = { kind: "edge", id: edge.id } as const;
         const back = backOf(edge);
         const health = back === undefined ? edge.health : worseLinkHealth(edge.health, back.health);
-        // With no clear place of its own, the name shows only while its link is the one in focus.
-        if (
-          badge.onDemand &&
-          !isSelected("edge", edge.id) &&
-          !(focus?.kind === "edge" && focus.id === edge.id)
-        ) {
-          return null;
-        }
+        // The access most links share is said once, in the help and the details. A link that
+        // differs keeps its name; any other shows it while it is the one in focus.
+        const own = isSelected("edge", edge.id) || (focus?.kind === "edge" && focus.id === edge.id);
+        if (!own && (badge.onDemand || edge.link.access === usualAccess)) return null;
         return (
           <button
             key={edge.id}
@@ -1799,14 +1818,12 @@ const FleetScene = memo(function FleetScene({
             tabIndex={-1}
             aria-pressed={isSelected("edge", edge.id)}
             aria-label={linkName(edge, back, labelOf, gt, m)}
-            // Hangs off its own lane and grows away from the lanes beside it.
+            // Ends at its own lane, in the gap between two cards.
             style={{
               top: badge.y,
               height: badge.height,
               maxWidth: badge.width,
-              ...(badge.side === 1
-                ? { left: badge.x }
-                : { right: layout.width - badge.x - badge.width }),
+              right: layout.width - badge.x - badge.width,
             }}
             className={cn(
               "absolute flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-1.5 text-2xs leading-none outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-pressed:border-primary aria-pressed:text-primary",
@@ -2030,7 +2047,7 @@ const FleetScene = memo(function FleetScene({
               {...focusProps(target, rect, node.label)}
               className={cn(
                 nodeClass(node.id),
-                "gap-2 rounded-full border border-foreground/25 bg-card px-3.5 text-foreground hover:border-foreground/50",
+                "gap-2 rounded-full border border-border bg-card px-3.5 text-foreground hover:border-foreground/30",
               )}
             >
               <ClientIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
@@ -2106,7 +2123,8 @@ const FleetScene = memo(function FleetScene({
                         )}`
                       : first.health.kind === "reachable" && first.health.expiresInDays === null
                         ? m(accessConfig[first.link.access].label)
-                        : `${m(accessConfig[first.link.access].label)} · ${healthLabel(first.health, gt)}`}
+                        : // The meter beside it says the access, so trouble gets the room.
+                          healthLabel(first.health, gt)}
                   </span>
                 )}
               </span>
@@ -2191,11 +2209,14 @@ const FleetScene = memo(function FleetScene({
           node.phase === "connected"
             ? status
             : gt`${{ status: environment ? savedBackendStatus(environment, m).text : status }}. Links unknown`;
+        const main = mainRoutes.get(node.id);
+        // A status that needs the room, such as links that did not load, has the line to itself.
+        const active = main?.state === "in-use" && node.outgoing === "loaded" ? main : undefined;
         const dimmed = !node.enabled || node.phase === "unsupported";
         const handle = layout.handles.get(node.id);
         const over = linkDrag?.overId === node.id;
         return (
-          <div key={node.id}>
+          <div key={node.id} className="group/machine">
             <button
               {...focusProps(
                 target,
@@ -2211,29 +2232,16 @@ const FleetScene = memo(function FleetScene({
               )}
               className={cn(
                 nodeClass(node.id),
-                "gap-2 rounded-lg border bg-card px-2.5 text-card-foreground shadow-sm/5 hover:border-foreground/45",
-                dimmed ? "border-dashed border-foreground/25" : "border-foreground/20",
+                "gap-2.5 rounded-lg border border-border bg-card px-2.5 text-card-foreground hover:border-foreground/30",
+                dimmed && "border-dashed",
                 over && "border-primary",
               )}
             >
-              <span
-                className={cn(
-                  "relative flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-foreground/80 forced-colors:border",
-                  dimmed && "opacity-60",
-                )}
-              >
-                <EnvironmentMachineIcon kind={node.machine ?? "server"} className="size-3.5" />
-                <span
-                  aria-hidden
-                  className={cn(
-                    "absolute -right-1 -bottom-1 size-2.5 rounded-full border-2 border-card",
-                    node.enabled
-                      ? connectionPhaseDotClassName(node.phase)
-                      : "bg-muted-foreground/40",
-                  )}
-                />
-              </span>
-              <span className={cn("min-w-0 flex-1 pr-1.5", dimmed && "opacity-70")}>
+              <EnvironmentMachineIcon
+                kind={node.machine ?? "server"}
+                className={cn("size-4 shrink-0 text-muted-foreground", dimmed && "opacity-60")}
+              />
+              <span className={cn("min-w-0 flex-1", dimmed && "opacity-70")}>
                 <span
                   className="line-clamp-2 text-xs leading-4 font-semibold [overflow-wrap:anywhere]"
                   dir={textDirection(node.label)}
@@ -2242,13 +2250,26 @@ const FleetScene = memo(function FleetScene({
                 </span>
                 <span
                   className={cn(
-                    "block truncate text-2xs leading-4",
+                    "flex items-center gap-1.5 text-2xs leading-4",
                     node.outgoing === "error" && node.phase === "connected"
                       ? "text-destructive"
                       : "text-muted-foreground",
                   )}
                 >
-                  {status}
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "size-1.5 shrink-0 rounded-full forced-colors:border",
+                      node.enabled
+                        ? connectionPhaseDotClassName(node.phase)
+                        : "bg-muted-foreground/40",
+                    )}
+                  />
+                  <span className="truncate">
+                    {active === undefined
+                      ? status
+                      : `${active.routeLabel ?? routeKindLabel(active.routeKind, gt)} · ${status}`}
+                  </span>
                 </span>
               </span>
             </button>
@@ -2268,7 +2289,10 @@ const FleetScene = memo(function FleetScene({
                 }}
                 className={cn(
                   "absolute flex size-4.5 cursor-crosshair touch-none items-center justify-center rounded-full bg-primary text-primary-foreground outline-none hover:scale-110 focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-inset motion-safe:transition-transform motion-safe:duration-150 forced-colors:border",
-                  fade(nodeDimmed(node.id)),
+                  // Shown on the machine under the pointer; always there without a pointer that hovers.
+                  linkDrag?.sourceId !== node.id &&
+                    !isSelected("node", node.id) &&
+                    "pointer-fine:not-focus-visible:not-group-hover/machine:not-group-focus-within/machine:opacity-0",
                 )}
                 {...handleProps(node.id)}
               >
