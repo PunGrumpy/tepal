@@ -59,10 +59,10 @@ const slideVars = (look: SlideLook, vp: Vp) =>
     "--hg-chrome": look.dark ? "#F5F6F8" : "#111318",
     // The theme tokens the shared Button reads, so its controls take each slide's colours.
     "--background": "var(--hg-bg)",
-    "--secondary": "color-mix(in srgb,var(--hg-bg) 84%,var(--hg-chrome))",
+    "--contrast-accent": "color-mix(in srgb,var(--hg-bg) 84%,var(--hg-chrome))",
+    "--input": "color-mix(in srgb,var(--hg-bg) 56%,var(--hg-chrome))",
     "--contrast-secondary-foreground": "var(--hg-chrome)",
     "--contrast-ring": "var(--hg-chrome)",
-    "--control-radius": "10px",
   });
 
 function useShareCopy(report: WrappedReport): ShareCardCopy {
@@ -302,7 +302,7 @@ export function WrappedStory({
 
         <div className="hg-chrome">
           {hideTransport ? null : (
-            <div className="hz-transport [--control-radius:999px]">
+            <div className="hz-transport">
               <Button
                 variant="secondary"
                 size="touch"
