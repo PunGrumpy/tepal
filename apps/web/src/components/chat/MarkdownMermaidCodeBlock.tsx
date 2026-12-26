@@ -48,14 +48,14 @@ export function MarkdownMermaidCodeBlock({
               <Button
                 type="button"
                 variant="ghost-muted"
-                size="icon-xs"
+                size="icon-sm"
                 onClick={() => setShowCode((value) => !value)}
                 aria-label={toggleLabel}
               />
             }
             label={toggleLabel}
           >
-            {showCode ? <WorkflowIcon className="size-3" /> : <CodeIcon className="size-3" />}
+            {showCode ? <WorkflowIcon /> : <CodeIcon />}
           </SharedTooltipTrigger>
         ) : null
       }

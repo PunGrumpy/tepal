@@ -90,7 +90,7 @@ export function MarkdownTable({ children, ...props }: ComponentProps<"table">) {
                   <Button
                     type="button"
                     variant="ghost-muted"
-                    size="icon-xs"
+                    size="icon-sm"
                     aria-label={copyLabel}
                   />
                 }
@@ -98,7 +98,7 @@ export function MarkdownTable({ children, ...props }: ComponentProps<"table">) {
             }
             label={copyLabel}
           >
-            {copied ? <CheckIcon className="size-3" /> : <CopyIcon className="size-3" />}
+            {copied ? <CheckIcon /> : <CopyIcon />}
           </SharedTooltipTrigger>
           <MenuPopup align="end">
             <MenuItem onClick={() => handleCopy("markdown")}>

@@ -2385,14 +2385,14 @@ function PreviewableMarkdownFence({
               <Button
                 type="button"
                 variant="ghost-muted"
-                size="icon-xs"
+                size="icon-sm"
                 onClick={() => setShowPreview(!showPreview)}
                 aria-label={label}
                 aria-pressed={rendered}
               />
             }
           >
-            {rendered ? <Code2Icon className="size-3" /> : <EyeIcon className="size-3" />}
+            {rendered ? <Code2Icon /> : <EyeIcon />}
           </SharedTooltipTrigger>
         )
       }

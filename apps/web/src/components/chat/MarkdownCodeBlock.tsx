@@ -1,5 +1,5 @@
 import { useGT } from "gt-react";
-import { PlayIcon, WrapTextIcon, CheckIcon, CopyIcon } from "lucide-react";
+import { PlayIcon, TextAlignStartIcon, WrapTextIcon, CheckIcon, CopyIcon } from "lucide-react";
 import { toHtml } from "hast-util-to-html";
 import React, { use, useEffect, useState, type ReactNode } from "react";
 
@@ -72,7 +72,7 @@ export function MarkdownCodeBlockFrame({
       <div
         {...headerProps}
         className={cn(
-          "chat-markdown-codeblock-header flex items-center justify-between gap-2 pt-1.5 pr-1.5 pb-0 pl-3 select-none",
+          "chat-markdown-codeblock-header flex min-h-10 items-center justify-between gap-2 border-b border-border/70 pr-1.5 pl-3 select-none",
           headerProps?.className,
         )}
       >
@@ -194,13 +194,13 @@ export function MarkdownCodeBlock({
         <Button
           type="button"
           variant="ghost-muted"
-          size="icon-xs"
+          size="icon-sm"
           onClick={handleCopy}
           aria-label={copyLabel}
         />
       }
     >
-      {copied ? <CheckIcon className="size-3" /> : <CopyIcon className="size-3" />}
+      {copied ? <CheckIcon /> : <CopyIcon />}
     </SharedTooltipTrigger>
   );
 
@@ -240,15 +240,15 @@ export function MarkdownCodeBlock({
               render={
                 <Button
                   type="button"
-                  variant={wrapped ? "secondary" : "ghost-muted"}
-                  size="icon-xs"
+                  variant="ghost-muted"
+                  size="icon-sm"
                   aria-pressed={wrapped}
                   onClick={() => setWrapOverride(!wrapped)}
                   aria-label={wrapLabel}
                 />
               }
             >
-              <WrapTextIcon className="size-3" />
+              {wrapped ? <WrapTextIcon /> : <TextAlignStartIcon />}
             </SharedTooltipTrigger>
           ) : null}
           {canRun ? (
@@ -258,13 +258,13 @@ export function MarkdownCodeBlock({
                 <Button
                   type="button"
                   variant="ghost-muted"
-                  size="icon-xs"
+                  size="icon-sm"
                   onClick={() => onRunShellCommand(command)}
                   aria-label={gt`Run in terminal`}
                 />
               }
             >
-              <PlayIcon className="size-3" />
+              <PlayIcon />
             </SharedTooltipTrigger>
           ) : null}
           {viewToggle}
