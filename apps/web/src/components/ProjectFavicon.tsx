@@ -34,39 +34,6 @@ function DynamicProjectIconFallback() {
 
 const DEFERRED_FAVICON_SETTLE_MS = 50;
 
-const LOGO_SAMPLE_SIZE = 16;
-
-/** Whether a logo is drawn on transparency, so a circle would cut the drawing and not a background. */
-function isCutoutLogo(image: HTMLImageElement): boolean {
-  const context = Object.assign(document.createElement("canvas"), {
-    width: LOGO_SAMPLE_SIZE,
-    height: LOGO_SAMPLE_SIZE,
-  }).getContext("2d");
-  if (!context) return false;
-  const scale = LOGO_SAMPLE_SIZE / Math.max(image.naturalWidth, image.naturalHeight, 1);
-  const width = image.naturalWidth * scale;
-  const height = image.naturalHeight * scale;
-  const center = LOGO_SAMPLE_SIZE / 2;
-  context.drawImage(image, center - width / 2, center - height / 2, width, height);
-  let pixels: Uint8ClampedArray;
-  try {
-    pixels = context.getImageData(0, 0, LOGO_SAMPLE_SIZE, LOGO_SAMPLE_SIZE).data;
-  } catch {
-    // Another environment's signed URL is cross-origin, which makes its pixels unreadable.
-    return false;
-  }
-  let outside = 0;
-  let opaque = 0;
-  for (let y = 0; y < LOGO_SAMPLE_SIZE; y++) {
-    for (let x = 0; x < LOGO_SAMPLE_SIZE; x++) {
-      if (Math.hypot(x + 0.5 - center, y + 0.5 - center) <= center) continue;
-      outside += 1;
-      opaque += (pixels[(y * LOGO_SAMPLE_SIZE + x) * 4 + 3] ?? 0) / 255;
-    }
-  }
-  return opaque / outside < 0.35;
-}
-
 function ProjectLogo(props: {
   readonly src: string;
   readonly className?: string | undefined;
@@ -76,13 +43,7 @@ function ProjectLogo(props: {
     <img
       src={props.src}
       alt=""
-      className={cn(
-        "size-3.5 shrink-0 rounded-full object-contain data-cutout:rounded-[25%]",
-        props.className,
-      )}
-      onLoad={({ currentTarget }) =>
-        currentTarget.toggleAttribute("data-cutout", isCutoutLogo(currentTarget))
-      }
+      className={cn("size-3.5 shrink-0 rounded-[25%] object-contain", props.className)}
       onError={props.onError}
     />
   );

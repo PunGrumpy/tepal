@@ -27,7 +27,7 @@ export function ProjectMonogram({
       <svg
         viewBox="0 0 24 24"
         className={cn(
-          "size-full overflow-hidden rounded-full select-none",
+          "size-full overflow-hidden rounded-[25%] select-none",
           projectIconTileClassName(color),
         )}
       >

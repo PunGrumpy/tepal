@@ -316,7 +316,7 @@ export const ChatHeader = memo(function ChatHeader({
     >
       <WorkspaceBreadcrumb
         ariaLabel={gt`Thread breadcrumb`}
-        className="pointer-events-auto relative z-10 flex h-9 max-w-full items-center rounded-full bg-card ps-1 pe-3.5 shadow-lift sm:h-8"
+        className="pointer-events-auto relative z-10 flex h-9 max-w-full items-center rounded-full bg-card ps-1.5 pe-3.5 shadow-lift sm:h-8"
       >
         {activeProject ? (
           <>
@@ -335,7 +335,7 @@ export const ChatHeader = memo(function ChatHeader({
                       type="button"
                       aria-label={gt`New thread in ${{ project: activeProjectName }}`}
                       onClick={onNewThreadInProject}
-                      className="inline-flex min-w-0 max-w-full cursor-pointer rounded-full p-0.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      className="inline-flex min-w-0 max-w-full cursor-pointer rounded-md p-0.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                       data-abandons-rename
                     />
                   }
