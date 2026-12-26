@@ -54,12 +54,12 @@ function Surface({
       data-variant={variant}
       className={cn(
         surfaceColors,
-        "relative isolate border-0 bg-transparent shadow-none [--chat-composer-attached-tint:transparent]",
+        "relative isolate border-0 bg-transparent shadow-none [--chat-composer-attached-tint:transparent] [--composer-banner-radius:var(--radius-2xl)]",
         variantColors[variant],
         detached
-          ? "[--chat-composer-attachment-overlap:0px] before:rounded-2xl"
+          ? "[--chat-composer-attachment-overlap:0px] before:rounded-(--composer-banner-radius)"
           : // Bleed the mask 1px past the seam to cover Chromium's fractional-pixel backdrop loss.
-            "[--chat-composer-attachment-overlap:calc(1rem+1px)] before:rounded-t-2xl before:mask-t-from-transparent before:mask-t-from-4 before:mask-t-to-black before:mask-t-to-4",
+            "[--chat-composer-attachment-overlap:calc(1rem+1px)] before:rounded-t-(--composer-banner-radius) before:mask-t-from-transparent before:mask-t-from-4 before:mask-t-to-black before:mask-t-to-4",
         "before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:border before:border-(--chat-composer-attached-outline)",
         "before:bg-(--chat-composer-attached-surface)/(--glass-opacity) before:bg-linear-to-b before:from-(--chat-composer-attached-tint) before:to-(--chat-composer-attached-tint) before:glass-backdrop",
         "before:shadow-composer dark:before:shadow-composer-dark",
@@ -121,14 +121,15 @@ function Root({
   width = "fill",
   ...props
 }: ComponentProps<typeof Surface> & {
-  density?: "default" | "comfortable" | "spacious";
+  density?: "default" | "spacious";
   width?: "fill" | "content";
 }) {
   return (
     <Surface
       className={cn(
+        // A 24px button has 12px corners and sits 4px in, so its curve runs parallel to this one.
+        "[--composer-banner-radius:var(--radius-xl)]",
         "min-w-0 px-1 py-(--composer-banner-padding-block) after:block after:h-(--chat-composer-attachment-overlap) text-xs/4 [--composer-banner-icon-column:--spacing(7)] [--composer-banner-padding-block:--spacing(1)] sm:[--composer-banner-icon-column:--spacing(6)]",
-        density === "comfortable" && "[--composer-banner-padding-block:--spacing(1.25)]",
         density === "spacious" && "px-3 [--composer-banner-padding-block:--spacing(3)]",
         width === "content" ? "w-fit max-w-full flex-none" : "@container",
         className,

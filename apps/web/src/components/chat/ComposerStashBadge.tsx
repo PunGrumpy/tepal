@@ -30,12 +30,7 @@ export const ComposerStashBadge = memo(function ComposerStashBadge(props: {
   );
 
   return (
-    <ComposerBanner.Root
-      density="comfortable"
-      width="content"
-      data-composer-shoulder-tab
-      className="ml-auto"
-    >
+    <ComposerBanner.Root width="content" data-composer-shoulder-tab className="ml-auto">
       <ComposerBanner.Row
         render={<button type="button" />}
         data-prompt-stash-badge="true"

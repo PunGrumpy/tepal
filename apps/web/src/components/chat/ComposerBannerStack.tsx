@@ -192,7 +192,6 @@ function NoticeCard({
       role={item.variant === "error" || item.variant === "warning" ? "alert" : undefined}
       variant={item.variant}
       detached={detached}
-      density="comfortable"
       data-chat-composer-collapsed-controls="true"
     >
       <ComposerBanner.Row layout="wrap-actions">
