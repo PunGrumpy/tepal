@@ -216,7 +216,7 @@ describe("IssuesPage selection", () => {
     await expect.element(screen.getByText("Could not load issues")).toBeVisible();
     expect(screen.container.textContent).not.toContain("pull requests");
     expect(
-      screen.container.querySelector('[data-slot="empty-media"] svg.lucide-issue'),
+      screen.container.querySelector('[data-slot="empty-media"] svg.lucide-circle-dot'),
     ).not.toBeNull();
   });
 

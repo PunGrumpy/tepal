@@ -91,10 +91,11 @@ export const FlaskConical = /* @__PURE__ */ added(
   "M6.45 15h11.1l2.2 4.04A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96z",
 );
 export { FlaskConical as FlaskConicalIcon };
+// The dot keeps GitHub's proportion: that mark is what people know as an issue, and a larger dot reads as record.
 export const CircleDot = /* @__PURE__ */ added(
   "circle-dot",
   circleDotNode,
-  "M12 8.5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 0 1 0-7z",
+  "M12 9.75a2.25 2.25 0 1 1 0 4.5a2.25 2.25 0 0 1 0-4.5z",
 );
 export { CircleDot as CircleDotIcon };
 export const Archive = /* @__PURE__ */ accent("archive", archiveNode, [0]);
