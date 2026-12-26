@@ -31,6 +31,7 @@ import {
   type FleetLinkEdge,
   type FleetNode,
   type FleetStack,
+  fleetHomeId,
   fleetLinkBackOffered,
   fleetNameMatches,
   fleetSummary,
@@ -117,6 +118,57 @@ export function HealthGlyph({ health }: { health: PeerLinkHealth }) {
     <ClockAlertIcon aria-hidden className={cn("size-3", tone)} />
   );
 }
+
+/** A line's colour is its direction, read from the machine whose links are shown. */
+export const LINE_TONE = {
+  out: "text-info-foreground",
+  in: "text-teal-600 dark:text-teal-300",
+} as const;
+
+/** A short stretch of such a line, beside the words for it. */
+export function LinkKey({
+  direction,
+  dash,
+}: {
+  readonly direction: keyof typeof LINE_TONE;
+  readonly dash?: string;
+}) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 19 8"
+      className={cn("h-2 w-[19px] shrink-0", LINE_TONE[direction])}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M1 4H17" strokeDasharray={dash} />
+      <path d="M14.5 1L17.5 4L14.5 7" />
+    </svg>
+  );
+}
+
+export const canWorkOnText = (count: number, gt: GT) =>
+  gt`${plural(
+    { count },
+    {
+      "=0": "No links to other machines",
+      one: part`Can work on ${n} machine`,
+      other: part`Can work on ${n} machines`,
+    },
+  )}`;
+
+const canWorkOnItText = (count: number, gt: GT) =>
+  gt`${plural(
+    { count },
+    {
+      "=0": "No known machine can work on it",
+      one: part`${n} machine can work on it`,
+      other: part`${n} machines can work on it`,
+    },
+  )}`;
 
 export interface FleetDetailsProps {
   readonly graph: FleetGraph;
@@ -260,8 +312,10 @@ function FleetSummary({
   const summary = fleetSummary(graph);
   const attention = links.filter((edge) => linkNeedsAttention(edge.health)).length;
   const { machines } = summary;
+  const homeId = fleetHomeId(graph);
+  const home = graph.nodes.find((node) => node.id === homeId);
   return (
-    <div className={SECTION}>
+    <div className={cn(SECTION, "flex flex-wrap items-baseline gap-x-6 gap-y-1")}>
       <Heading
         detail={
           summary.loading
@@ -302,6 +356,21 @@ function FleetSummary({
               },
             )}`}
       </Heading>
+      {home === undefined ? null : (
+        <p className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
+          <span className="font-medium text-foreground" dir={textDirection(home.label)}>
+            {home.label}
+          </span>
+          <span className="flex items-center gap-2">
+            <LinkKey direction="out" />
+            {canWorkOnText(links.filter((edge) => edge.from === home.id).length, gt)}
+          </span>
+          <span className="flex items-center gap-2">
+            <LinkKey direction="in" />
+            {canWorkOnItText(links.filter((edge) => edge.to === home.id).length, gt)}
+          </span>
+        </p>
+      )}
     </div>
   );
 }
@@ -658,12 +727,15 @@ function linksNote(node: FleetEnvironmentNode, gt: GT): string | null {
 
 function LinkList({
   title,
+  direction,
   action,
   edges,
   labelOf,
   onSelect,
 }: {
   readonly title: string | null;
+  /** The colour its links have on the map. */
+  readonly direction: keyof typeof LINE_TONE | null;
   readonly action?: ReactNode;
   readonly edges: ReadonlyArray<FleetLinkEdge>;
   readonly labelOf: (edge: FleetLinkEdge) => string;
@@ -672,7 +744,12 @@ function LinkList({
   return (
     <section>
       <div className="mb-1 flex min-h-6 items-center gap-3">
-        {title === null ? null : <h4 className="font-medium text-foreground">{title}</h4>}
+        {title === null ? null : (
+          <h4 className="flex items-center gap-2 font-medium text-foreground">
+            {direction === null ? null : <LinkKey direction={direction} />}
+            {title}
+          </h4>
+        )}
         {action}
       </div>
       {edges.length > 0 ? (
@@ -714,7 +791,7 @@ function NodeDetails({
           {node.label}
         </Heading>
         <p className="text-muted-foreground">
-          {gt`Each line from here is a saved route to an environment.`}
+          {gt`The lines from here lead to the machines this app connects to.`}
         </p>
       </div>
     );
@@ -723,14 +800,8 @@ function NodeDetails({
   const incoming = links.filter((edge) => edge.to === node.id);
   const linkedFrom = (
     <LinkList
-      title={gt`${plural(
-        { count: incoming.length },
-        {
-          "=0": "No known machine links here",
-          one: part`Linked from ${n} machine`,
-          other: part`Linked from ${n} machines`,
-        },
-      )}`}
+      title={canWorkOnItText(incoming.length, gt)}
+      direction={incoming.length > 0 ? "in" : null}
       edges={incoming}
       labelOf={(edge) => labelOf(edge.from)}
       onSelect={onSelect}
@@ -816,18 +887,8 @@ function NodeDetails({
         {environment && saved !== null ? <Reconnect environment={environment} /> : null}
         {note ? <p className="max-w-2xl text-muted-foreground">{note}</p> : null}
         <LinkList
-          title={
-            loaded
-              ? gt`${plural(
-                  { count: out.length },
-                  {
-                    "=0": "Links to no one",
-                    one: part`Links to ${n} machine`,
-                    other: part`Links to ${n} machines`,
-                  },
-                )}`
-              : null
-          }
+          title={loaded ? canWorkOnText(out.length, gt) : null}
+          direction={out.length > 0 ? "out" : null}
           action={<LinkAnother node={node} onLinkFrom={onLinkFrom} />}
           edges={out}
           labelOf={(edge) => labelOf(edge.to)}

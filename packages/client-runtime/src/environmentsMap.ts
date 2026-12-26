@@ -306,16 +306,16 @@ export function fleetUsualAccess(graph: FleetGraph): AuthMcpClientAccess | null 
   return usual;
 }
 
-/** Two machines linked to each other at the same access: two links the map draws as one line. */
+/** Two machines linked to each other at the same access: the details show the two together. */
 export interface FleetTwoWayLink {
-  /** The one the line is drawn and selected as: from the machine listed first. */
+  /** The link from the machine listed first. */
   readonly forward: FleetLinkEdge;
   readonly back: FleetLinkEdge;
 }
 
 /**
  * Every two-way link, under the id of each of its two links. Links at different access levels
- * say different things, so they stay two lines.
+ * say different things, so they stay apart.
  */
 export function fleetTwoWayLinks(graph: FleetGraph): ReadonlyMap<string, FleetTwoWayLink> {
   const links = new Map(graph.edges.filter(isLinkEdge).map((edge) => [edge.id, edge]));
@@ -331,10 +331,6 @@ export function fleetTwoWayLinks(graph: FleetGraph): ReadonlyMap<string, FleetTw
   return pairs;
 }
 
-/** The link whose line stands for `edge`: itself, or the other half of its two-way link. */
-export const fleetDrawnLinkId = (pairs: ReadonlyMap<string, FleetTwoWayLink>, edgeId: string) =>
-  pairs.get(edgeId)?.forward.id ?? edgeId;
-
 /** Worst first: expired, failing, not answering, expiring soon, fine. */
 export const linkTroubleRank = (health: PeerLinkHealth) =>
   health.kind === "expired"
@@ -346,10 +342,6 @@ export const linkTroubleRank = (health: PeerLinkHealth) =>
         : health.expiresInDays === null
           ? 4
           : 3;
-
-/** The health a two-way link's one label wears: that of the direction in more trouble. */
-export const worseLinkHealth = (left: PeerLinkHealth, right: PeerLinkHealth) =>
-  linkTroubleRank(right) < linkTroubleRank(left) ? right : left;
 
 /**
  * Whether the map offers to link a one-way link's target back to its source: the same rule
@@ -411,11 +403,6 @@ export const linkNeedsAttention = (health: PeerLinkHealth) =>
   health.kind !== "reachable" || health.expiresInDays !== null;
 
 const ACCESS_ORDER = AuthMcpClientAccess.literals;
-/**
- * How far apart two links enter one card while it has the room: an arrowhead plus the heaviest
- * line. A card with more links than that fits keeps its size and they close up.
- */
-const FLEET_LANE_PITCH = 12;
 const labelOrder = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
 /** Why an environment with no links is folded away: what the client knows of it, never a probe. */
@@ -745,24 +732,24 @@ export function fleetLinkOffer(
 export const fleetStackPartial = (stack: FleetStack) =>
   stack.kind === "targets" && stack.reachable < stack.memberIds.length;
 
-/** Changes exactly when the layout would: membership, labels, routes, wiring and open stacks. */
+/** Changes exactly when the layout would: machines, their names, their links and open stacks. */
 export function fleetShapeKey(graph: FleetGraph, stacks: ReadonlyArray<FleetStack>): string {
   return [
-    ...graph.nodes.map((node) => `${node.kind}\u0000${node.id}\u0000${node.label}`),
-    ...graph.edges.map((edge) =>
-      edge.kind === "link" ? `${edge.id}\u0000${edge.link.access}` : edge.id,
+    ...graph.nodes.map((node) =>
+      [
+        node.kind,
+        node.id,
+        node.label,
+        "machine" in node ? node.machine : "",
+        node.kind === "environment" && fleetLinksNoted(node),
+      ].join("\u0000"),
     ),
-    // Which environments fold follows their state, which nothing above carries.
-    ...stacks.map(
-      (stack) =>
-        `${stack.id}\u0000${stack.expanded}\u0000${fleetStackPartial(stack)}\u0000${stack.kind === "environments" ? stack.memberIds.join() : ""}`,
+    ...graph.edges.filter(isLinkEdge).map((edge) => edge.id),
+    ...stacks.map((stack) =>
+      [stack.id, stack.expanded, fleetStackPartial(stack), stack.memberIds.join()].join("\u0000"),
     ),
   ].join("\n");
 }
-
-/** Changes when another route becomes a machine's main one, which moves only the route names. */
-export const fleetMainRoutesKey = (graph: FleetGraph) =>
-  [...fleetMainRoutes(graph).values()].map((edge) => edge.id).join("\n");
 
 export interface FleetRect {
   readonly x: number;
@@ -776,48 +763,30 @@ export interface FleetPoint {
   readonly y: number;
 }
 
-export interface FleetRouteGeometry {
-  readonly d: string;
-  /** Where the route's kind is named, on the wire just before the environment. */
-  readonly pill: FleetRect;
+/** The boxes machines are drawn in: by what they are, then the ones this app is not connected to. */
+export type FleetRegionId = "servers" | "computers" | "away" | "linked";
+
+export interface FleetRegion {
+  readonly id: FleetRegionId;
+  readonly rect: FleetRect;
+  /** The middle of its name, which straddles its top edge. */
+  readonly tag: FleetPoint;
+  /** How this app reaches it: one line for all its machines, ending just above its name. */
+  readonly route: { readonly d: string; readonly arrow: FleetPoint } | null;
+  /** The machines drawn in it on their own. */
+  readonly nodeIds: ReadonlyArray<string>;
 }
 
-/**
- * Room for a link's access in words, ending at the lane it sits on. `onDemand` names one with no
- * clear place: shown only while its link is in focus.
- */
-export type FleetLinkBadge = FleetRect & { readonly onDemand: boolean };
-
-export interface FleetArrow {
-  readonly x: number;
-  readonly y: number;
-  readonly dir: 1 | -1;
+/** Where a machine's links leave and reach its card, and on which side the gutter lies. */
+export interface FleetPort extends FleetPoint {
+  readonly side: 1 | -1;
 }
 
-export interface FleetLinkGeometry {
-  readonly d: string;
-  /** Arrowhead tip and the horizontal direction it points. */
-  readonly arrow: FleetArrow;
-  /**
-   * Set for a two-way link, which is one line with an arrowhead at each end. `arrow` and
-   * `forward` are the half leading into the machine the drawn link reaches; `backArrow` and
-   * `back` the half leading into the one it leaves, which is the other link's.
-   */
-  readonly twoWay: {
-    readonly backArrow: FleetArrow;
-    readonly forward: string;
-    readonly back: string;
-  } | null;
-  /** Where a link between two environments names its access; a target's card shows its own. */
-  readonly badge: FleetLinkBadge | null;
-}
-
-/** A line a stack draws for all its machines: one environment's links, or the client's routes. */
-export interface FleetStackLine {
-  readonly sourceId: string | null;
-  readonly access: AuthMcpClientAccess | null;
-  readonly d: string;
-  readonly arrow: FleetPoint | null;
+/** The machines an environment can work on, written on its card. */
+export interface FleetCardLinks {
+  /** One row for each link shown, by link. Empty on a crowded map, which only counts them. */
+  readonly rows: ReadonlyMap<string, FleetRect>;
+  readonly more: { readonly edgeIds: ReadonlyArray<string>; readonly rect: FleetRect } | null;
 }
 
 export interface FleetStackGeometry {
@@ -825,143 +794,69 @@ export interface FleetStackGeometry {
   readonly rect: FleetRect;
   /** The stack's card. Opening the stack leaves it where it is, and the tray grows out below. */
   readonly face: FleetRect;
-  readonly lines: ReadonlyArray<FleetStackLine>;
   /** The panel an open stack draws its machines in, below its card. */
   readonly tray: FleetRect | null;
   /** In an open stack, the card standing for the machines it does not draw. */
   readonly more: FleetRect | null;
 }
 
-export type FleetColumn = "client" | "environments" | "targets";
-
 export interface FleetLayout {
+  readonly regions: ReadonlyArray<FleetRegion>;
   /** Every machine drawn on its own. Members of a closed stack are not here. */
   readonly nodes: ReadonlyMap<string, FleetRect>;
   readonly stacks: ReadonlyMap<string, FleetStackGeometry>;
-  readonly routes: ReadonlyMap<string, FleetRouteGeometry>;
-  /** Links drawn one by one. A stack's links are drawn by the stack. */
-  readonly links: ReadonlyMap<string, FleetLinkGeometry>;
-  /** Where an environment's links leave it and its link handle sits, on its right edge. */
-  readonly handles: ReadonlyMap<string, FleetPoint>;
-  readonly columns: ReadonlyArray<{ readonly id: FleetColumn; readonly x: number }>;
+  /** By environment, the links its card lists. */
+  readonly lists: ReadonlyMap<string, FleetCardLinks>;
+  /** By machine or stack. An environment's link handle sits on its port. */
+  readonly ports: ReadonlyMap<string, FleetPort>;
+  /** The middle of the empty column every link between two machines runs in. */
+  readonly gutter: number;
   readonly width: number;
   readonly height: number;
 }
 
-const HEADER = 28;
-const CLIENT = { height: 44 };
-const PILL = { height: 18 };
-/** How far apart route names sit in their column beside a card. */
-const FLEET_ROUTE_PITCH = 22;
-/** How far that column may reach into the gap above and below its card's place. */
-const PILL_OVERHANG = 9;
-/** `nameLine` is the most characters of a name the narrowest card sets on one line. */
-const CARD = { height: 56, twoLines: 68, nameLine: 17 };
-/** Routes enter a card as one bundle: this far apart, and never wider than `spread`. */
-const ROUTE_ENTRY = { pitch: 4, spread: 10 };
-const OFFER = { height: 44 };
-const TARGET = { height: 44 };
-/** `partial` is the room a closed stack adds to say how many of its machines answer. */
-const STACK = { height: 50, partial: 20, lift: 8 };
-
-/**
- * Every horizontal measure the map can give up or take. Heights never change with the width, so
- * what is drawn where, lane by lane, is the same at every width and only the columns move.
- */
-interface FleetMetrics {
-  /** The card for this app, where every route starts. */
-  readonly app: number;
-  /** The run from it to the route names. */
-  readonly wire: number;
-  readonly pill: number;
-  /** The run in which a machine's routes close up from their names to its card. */
-  readonly pillGap: number;
-  readonly card: number;
-  readonly target: number;
-  /** The run from the environments, past their lanes, to the machines they link to. */
-  readonly linkRun: number;
-  readonly laneFirst: number;
-  readonly betweenFirst: number;
-}
-
-const REGULAR: FleetMetrics = {
-  app: 136,
-  wire: 72,
-  pill: 82,
-  pillGap: 20,
-  card: 200,
-  target: 188,
-  linkRun: 92,
-  laneFirst: 24,
-  betweenFirst: 16,
-};
-/** The least each measure can be with its text still whole: a narrow settings column. */
-const COMPACT: FleetMetrics = {
-  app: 124,
-  wire: 28,
-  pill: 72,
-  pillGap: 14,
-  card: 182,
-  target: 146,
-  linkRun: 36,
-  laneFirst: 18,
-  betweenFirst: 14,
-};
-/** Past this the map is enlarged instead: longer wires would only pull the columns apart. */
-const ROOMY: FleetMetrics = {
-  app: 148,
-  wire: 112,
-  pill: 88,
-  pillGap: 26,
-  card: 212,
-  target: 220,
-  linkRun: 132,
-  laneFirst: 24,
-  betweenFirst: 16,
-};
-
-const mixMetrics = (from: FleetMetrics, to: FleetMetrics, t: number): FleetMetrics => {
-  const at = (key: keyof FleetMetrics) => Math.floor(from[key] + (to[key] - from[key]) * t);
-  return {
-    app: at("app"),
-    wire: at("wire"),
-    pill: at("pill"),
-    pillGap: at("pillGap"),
-    card: at("card"),
-    target: at("target"),
-    linkRun: at("linkRun"),
-    laneFirst: at("laneFirst"),
-    betweenFirst: at("betweenFirst"),
-  };
-};
-const CHIP = { width: 124, height: 26 };
-const CHIP_GAP = 6;
-const FRAME_PAD = 8;
-/** Between a stack's card and the tray it opens. */
-const TRAY_GAP = 4;
-/** Narrower than this a machine's name no longer reads, so a tray gives up a column instead. */
-const CHIP_MIN_WIDTH = 60;
-const GROUP_GAP = 28;
-const BAY_GAP = 12;
-const LANE_STEP = 14;
-const LANE_CLEARANCE = 10;
-const ARROW_LENGTH = 6;
-/** The least run a link keeps from the last lane to a machine: its turn and its arrowhead. */
-const LINK_RUN_MIN = 20;
-/** How far apart two hosts' links enter one machine, so each keeps its own last stretch. */
-const ENTRY_PITCH = 14;
-/**
- * The channel right of the cards that links between environments keep to themselves. Routes come
- * in on the left, so the two never cross.
- */
-const BETWEEN = { step: 14 };
-/**
- * Where those links meet a card's right edge: past its link handle, the outermost lane innermost,
- * `margin` short of the corner. The card never grows for them: the pitch gives way instead.
- */
-const LINK_PORT = { first: 10, pitch: FLEET_LANE_PITCH, margin: 3 };
+const CLIENT = { width: 168, height: 64 };
+/** From the bottom of this app's beacon to the first regions. */
+const TRUNK = { height: 62, turn: 16 };
+/** Two columns of cards need this much; a narrower map stacks its regions. */
+const TWO_COLUMNS_MIN = 560;
+const MAP_WIDTH = { max: 960, unmeasured: 760, stacked: 480, lone: 360 };
+/** The only region this app connects to takes both columns once it has this many cards. */
+const REGION_SPREADS_AT = 4;
+/** The empty column between two regions, or right of them when they are stacked. */
+const GUTTER = { between: 60, beside: 34, besideLane: 10 };
+/** `top` leaves room for the half of its name that lies inside. */
+const REGION = { pad: 12, top: 28, gap: 34, tag: 28 };
+const CARD_GAP = 10;
+/** Everything on a card starts at `text`, past its icon. */
+const CARD = { padY: 13, text: 51, right: 39, eyebrow: 16, line: 20 };
+/** `trim` is the room inside and under the last row, which the card's own edge already gives. */
+const LIST = { gap: 10, label: 16, first: 4, row: 24, pitch: 26, trim: 4, shown: 5 };
+/** With more environments than this, a card counts its links instead of listing them. */
+const LISTS_UP_TO = 8;
+/** `partial` is the room a stack adds to say how many of its machines answer. */
+const STACK = { height: 60, partial: 24, lift: 8 };
+const CHIP = { width: 124, height: 28, gap: 6 };
+const TRAY = { pad: 8, gap: 4 };
+/** A machine's links out run this far on one side of the gutter's middle, its links in on the other. */
+const LANE = 7;
+/** How far a line stays clear of the cards it joins: its start, and its arrowhead. */
+const CLEAR = { start: 4, tip: 7 };
 const CORNER = 8;
-const BADGE = { width: 120, height: 20, overhang: 5, gap: 4 };
+
+/** The width of a semibold Latin letter; one of a wide script takes about two. */
+const NAME_LETTER = 7.2;
+const WIDE =
+  /\p{Script=Han}|\p{Script=Hiragana}|\p{Script=Katakana}|\p{Script=Hangul}|\p{Extended_Pictographic}/u;
+const nameWidth = (label: string) =>
+  [...label].reduce(
+    (sum, char) => sum + (/\p{M}/u.test(char) ? 0 : WIDE.test(char) ? 2 : 1) * NAME_LETTER,
+    0,
+  );
+
+/** How many lines a card this wide gives a name: an estimate, so the card also cuts it there. */
+export const fleetNameLines = (label: string, cardWidth: number): 1 | 2 =>
+  nameWidth(label) > cardWidth - CARD.text - CARD.right ? 2 : 1;
 
 /** Horizontal, a vertical run at `viaX`, then horizontal again, with rounded turns. */
 function elbowPath(x0: number, y0: number, viaX: number, x1: number, y1: number): string {
@@ -981,768 +876,362 @@ function elbowPath(x0: number, y0: number, viaX: number, x1: number, y1: number)
   ].join("");
 }
 
-/** `elbowPath` cut halfway along its vertical run: the half it starts with, then the other. */
-function elbowHalves(x0: number, y0: number, viaX: number, x1: number, y1: number) {
-  const dy = y1 - y0;
-  const mid = (y0 + y1) / 2;
-  const r = Math.min(CORNER, Math.abs(dy) / 2, Math.abs(viaX - x0), Math.abs(x1 - viaX));
-  const sy = Math.sign(dy);
-  const inX = Math.sign(viaX - x0);
-  const outX = Math.sign(x1 - viaX);
+/** Down, across at `turnY`, then down again, with rounded turns. */
+function trunkPath(x0: number, y0: number, turnY: number, x1: number, y1: number): string {
+  const dx = x1 - x0;
+  if (Math.abs(dx) < 1) return `M${x0} ${y0}V${y1}`;
+  const r = Math.min(CORNER, Math.abs(dx) / 2);
+  const side = Math.sign(dx);
   return [
-    `M${x0} ${y0}H${viaX - inX * r}Q${viaX} ${y0} ${viaX} ${y0 + sy * r}V${mid}`,
-    `M${viaX} ${mid}V${y1 - sy * r}Q${viaX} ${y1} ${viaX + outX * r} ${y1}H${x1}`,
-  ] as const;
+    `M${x0} ${y0}`,
+    `V${turnY - r}`,
+    `Q${x0} ${turnY} ${x0 + side * r} ${turnY}`,
+    `H${x1 - side * r}`,
+    `Q${x1} ${turnY} ${x1} ${turnY + r}`,
+    `V${y1}`,
+  ].join("");
 }
 
-/** Straight to `fanX`, across any lanes so they only ever meet it square, then a curve. */
-const sCurve = (x0: number, y0: number, x1: number, y1: number, fanX = x0) => {
-  // A short run bends within itself, so it still arrives level instead of doubling back.
-  const reach = Math.max(Math.min(24, (x1 - fanX) * 0.6), (x1 - fanX) / 2);
-  const lead = fanX > x0 ? `H${fanX}` : "";
-  return `M${x0} ${y0}${lead}C${fanX + reach} ${y0} ${x1 - reach} ${y1} ${x1} ${y1}`;
-};
+type FleetCard =
+  | { readonly kind: "node"; readonly id: string; readonly node: FleetNode }
+  | { readonly kind: "stack"; readonly id: string; readonly stack: FleetStack };
 
-const frameColumns = (count: number) => Math.max(2, Math.min(4, Math.ceil(Math.sqrt(count / 2.2))));
+const COMPUTERS: ReadonlySet<EnvironmentMachineKind | null> = new Set([
+  "desktop",
+  "laptop",
+  "linux",
+  "mac-mini",
+  "mac-studio",
+] satisfies EnvironmentMachineKind[]);
 
-/** What an open stack draws: its shown machines, and one more card when some are left out. */
-const frameCells = (stack: FleetStack) =>
-  stack.shownIds.length + Number(stack.memberIds.length > stack.shownIds.length);
+/** Every region with something in it, in reading order. */
+function fleetRegions(graph: FleetGraph, stacks: ReadonlyArray<FleetStack>) {
+  const cards: Record<FleetRegionId, FleetCard[]> = {
+    servers: [],
+    computers: [],
+    away: [],
+    linked: [],
+  };
+  const stacked = new Set(stacks.flatMap((stack) => stack.memberIds));
+  for (const stack of stacks) {
+    cards[stack.kind === "targets" ? "linked" : "away"].push({
+      kind: "stack",
+      id: stack.id,
+      stack,
+    });
+  }
+  for (const node of graph.nodes) {
+    if (node.kind === "client" || stacked.has(node.id)) continue;
+    const region =
+      node.kind === "target" ? "linked" : COMPUTERS.has(node.machine) ? "computers" : "servers";
+    cards[region].push({ kind: "node", id: node.id, node });
+  }
+  return (["servers", "computers", "away", "linked"] as const)
+    .map((id) => ({ id, cards: cards[id] }))
+    .filter((region) => region.cards.length > 0);
+}
 
-const trayWidth = (columns: number) => FRAME_PAD * 2 + columns * (CHIP.width + CHIP_GAP) - CHIP_GAP;
-
-/** What an open stack adds below its card. */
-const trayHeight = (stack: FleetStack, columns: number) =>
-  TRAY_GAP +
-  FRAME_PAD * 2 +
-  Math.ceil(frameCells(stack) / columns) * (CHIP.height + CHIP_GAP) -
-  CHIP_GAP;
+/** A connected environment whose links cannot be listed says so where the list would be. */
+export const fleetLinksNoted = (node: FleetEnvironmentNode) =>
+  node.phase === "connected" && node.outgoing !== "loaded";
 
 /**
- * What an open stack of link targets has to stay within, both read off the map with every stack
- * closed: the width its tray can take without the view shrinking to show it, and where its
- * column stood, so opening one neither rescales the map nor moves a column.
- */
-interface FleetTrayRoom {
-  readonly width: number;
-  readonly bayX: number | null;
-}
-
-const closedStacks = (stacks: ReadonlyArray<FleetStack>) =>
-  stacks.some((stack) => stack.expanded)
-    ? stacks.map((stack) => (stack.expanded ? { ...stack, expanded: false } : stack))
-    : stacks;
-
-/** One line into a machine or a stack, from the environment holding the link. */
-interface BayEntry {
-  readonly key: string;
-  readonly from: string;
-}
-
-type BayItem =
-  | {
-      readonly kind: "target";
-      readonly targetId: string;
-      readonly label: string;
-      readonly access: AuthMcpClientAccess;
-      readonly entries: ReadonlyArray<BayEntry>;
-    }
-  | {
-      readonly kind: "stack";
-      readonly stack: FleetStack;
-      readonly label: string;
-      readonly access: AuthMcpClientAccess;
-      readonly entries: ReadonlyArray<BayEntry>;
-    };
-
-type ColumnEntry =
-  | { readonly kind: "host"; readonly id: string; readonly host: FleetNode }
-  | { readonly kind: "fold"; readonly id: string; readonly stack: FleetStack };
-
-interface FleetRow {
-  readonly entries: ColumnEntry[];
-  readonly items: ReadonlyArray<BayItem>;
-}
-
-/** One host's vertical run to a row of shared machines, kept to itself for its whole span. */
-interface FleetLane {
-  readonly id: string;
-  readonly from: number;
-  readonly to: number;
-  /** Where its links turn off towards their machines. */
-  readonly branches: ReadonlyArray<number>;
-  index: number;
-}
-
-const stackLineKey = (stackId: string, sourceId: string) => `${stackId}<${sourceId}`;
-
-const pushTo = <K, V>(into: Map<K, V[]>, key: K, value: V) => {
-  const list = into.get(key);
-  if (list === undefined) into.set(key, [value]);
-  else list.push(value);
-};
-
-/**
- * The map at the width it is given. It gives up gutters, wire runs and card width before the fit
- * has to shrink it, and takes more of each on a wide canvas, up to a point. With no width it is
- * laid out at its regular measures.
+ * This app on top, one line from it to each region of machines, and the machines in them as
+ * cards that list what each can work on. The cards never depend on what is in focus: the lines
+ * between machines are drawn over them for one machine at a time, by `fleetLinkLines`.
  */
 export function layoutFleetGraph(
   graph: FleetGraph,
   stacks: ReadonlyArray<FleetStack> = [],
   canvasWidth?: number,
 ): FleetLayout {
-  // The measures follow the map with every stack closed, so opening one moves no column.
-  const closed = closedStacks(stacks);
-  const { metrics, layout } = fitFleetMetrics(graph, closed, canvasWidth);
-  if (closed === stacks) return layout;
-  if (canvasWidth === undefined) {
-    const bayX = layout.columns.find((column) => column.id === "targets")?.x ?? null;
-    return layoutFleetGraphAt(graph, stacks, metrics, { width: Infinity, bayX });
+  const regions = fleetRegions(graph, stacks);
+  const outgoing = new Map<string, string[]>();
+  for (const edge of graph.edges) {
+    if (edge.kind !== "link") continue;
+    const own = outgoing.get(edge.from);
+    if (own === undefined) outgoing.set(edge.from, [edge.id]);
+    else own.push(edge.id);
   }
-  const bayX = layout.columns.find((column) => column.id === "targets")?.x ?? null;
-  // How much of the map the closed fit shows across: the room a tray has at that same scale.
-  const room = canvasWidth - fleetFitPadding(canvasWidth) * 2;
-  const shown = room / Math.min(FLEET_FIT_MAX_SCALE, room / layout.width);
-  return layoutFleetGraphAt(graph, stacks, metrics, { width: shown - (bayX ?? 0), bayX });
-}
+  const linked = outgoing.size > 0;
+  const listed = graph.nodes.filter((node) => node.kind === "environment").length <= LISTS_UP_TO;
 
-function fitFleetMetrics(
-  graph: FleetGraph,
-  stacks: ReadonlyArray<FleetStack>,
-  canvasWidth: number | undefined,
-): { readonly metrics: FleetMetrics; readonly layout: FleetLayout } {
-  const regular = layoutFleetGraphAt(graph, stacks, REGULAR);
-  if (canvasWidth === undefined) return { metrics: REGULAR, layout: regular };
-  const room = canvasWidth - fleetFitPadding(canvasWidth) * 2;
-  const narrow = room < regular.width;
-  // Narrower than regular, the map fits at full size. Wider, it is enlarged first.
-  const wanted = narrow ? room : room / FLEET_FIT_MAX_SCALE;
-  if (!narrow && wanted <= regular.width) return { metrics: REGULAR, layout: regular };
-  const limit = narrow ? COMPACT : ROOMY;
-  const end = layoutFleetGraphAt(graph, stacks, limit);
-  if (narrow ? end.width >= wanted : end.width <= wanted) return { metrics: limit, layout: end };
-  // Width is a maximum of sums of the measures, so it never exceeds this straight-line estimate.
-  const t = (wanted - regular.width) / (end.width - regular.width);
-  const metrics = mixMetrics(REGULAR, limit, t);
-  return { metrics, layout: layoutFleetGraphAt(graph, stacks, metrics) };
-}
+  const room = Math.min(
+    MAP_WIDTH.max,
+    canvasWidth === undefined
+      ? MAP_WIDTH.unmeasured
+      : canvasWidth - fleetFitPadding(canvasWidth) * 2,
+  );
+  const cardCount = regions.reduce((sum, region) => sum + region.cards.length, 0);
+  const wide = room >= TWO_COLUMNS_MIN && cardCount > 1;
+  const beside = linked && !wide ? GUTTER.beside : 0;
+  const width = wide
+    ? room
+    : Math.min(room, (cardCount > 1 ? MAP_WIDTH.stacked : MAP_WIDTH.lone) + beside);
+  const columnWidth = wide ? (width - GUTTER.between) / 2 : width - beside;
+  const columnX = (column: number) => column * (columnWidth + GUTTER.between);
+  const cardWidth = columnWidth - REGION.pad * 2;
+  const gutter = wide ? width / 2 : width - GUTTER.besideLane;
 
-/**
- * Routes run left of the environments and every link right of them: first the lanes between two
- * environments, then those to machines seen only through a link, each with its own entry. A stack takes one place
- * whatever it holds, so the cost follows what is drawn. Deterministic.
- */
-function layoutFleetGraphAt(
-  graph: FleetGraph,
-  stacks: ReadonlyArray<FleetStack>,
-  metrics: FleetMetrics,
-  room: FleetTrayRoom = { width: Infinity, bayX: null },
-): FleetLayout {
-  const CLIENT_SIZE = { width: metrics.app, height: CLIENT.height };
-  const PILL_SIZE = { width: metrics.pill, height: PILL.height };
+  const headerHeight = (label: string) =>
+    CARD.eyebrow + CARD.line * fleetNameLines(label, cardWidth);
+  const trayShape = (stack: FleetStack) => {
+    const cells = stack.shownIds.length + Number(stack.memberIds.length > stack.shownIds.length);
+    const fitting = Math.floor((cardWidth - TRAY.pad * 2 + CHIP.gap) / (CHIP.width + CHIP.gap));
+    const columns = Math.max(1, fitting);
+    const rows = Math.ceil(cells / columns);
+    return { columns, height: TRAY.pad * 2 + rows * (CHIP.height + CHIP.gap) - CHIP.gap };
+  };
+  const faceHeight = (stack: FleetStack) =>
+    STACK.height + (fleetStackPartial(stack) ? STACK.partial : 0);
+  const cardHeight = (card: FleetCard, open: boolean) => {
+    if (card.kind === "stack") {
+      const tray = open && card.stack.expanded ? TRAY.gap + trayShape(card.stack).height : 0;
+      return STACK.lift + faceHeight(card.stack) + tray;
+    }
+    const { node } = card;
+    const base = CARD.padY * 2 + headerHeight(node.label);
+    if (node.kind !== "environment") return base;
+    const links = outgoing.get(node.id)?.length ?? 0;
+    if (links === 0) return base + (fleetLinksNoted(node) ? LIST.first + LIST.label : 0);
+    if (!listed) return base + LIST.first + LIST.label;
+    const rows = Math.min(links, LIST.shown) + Number(links > LIST.shown);
+    return base + LIST.gap + LIST.label + LIST.first + rows * LIST.pitch - LIST.trim;
+  };
+
+  /** The shorter column takes the next one; of two as tall, the left. */
+  const shorter = (floors: ReadonlyArray<number>) => (floors[0]! <= floors[1]! ? 0 : 1);
+  /**
+   * Which columns each region and card stand in, decided as if every stack were closed, so
+   * opening one only pushes down what is below it.
+   */
+  const plan = (() => {
+    const floors = [0, wide ? 0 : Infinity];
+    const alone = regions[1]?.id !== "computers";
+    return regions.map((region, index) => {
+      const last = index === regions.length - 1;
+      const full =
+        wide &&
+        (index === 0
+          ? alone && region.cards.length >= (last ? 2 : REGION_SPREADS_AT)
+          : index > 1 && last && region.cards.length > 1);
+      const start = shorter(floors);
+      const top = full ? Math.max(...floors) : floors[start]!;
+      const inner = [top, top];
+      const columns = region.cards.map((card) => {
+        const column = full ? shorter(inner) : start;
+        inner[column]! += cardHeight(card, false) + CARD_GAP;
+        return column;
+      });
+      const bottom = Math.max(...inner) + REGION.top + REGION.gap;
+      if (full) floors.fill(bottom);
+      else floors[start] = bottom;
+      return { full, start, columns };
+    });
+  })();
+
   const nodes = new Map<string, FleetRect>();
   const stackGeometry = new Map<string, FleetStackGeometry>();
-  const routes = new Map<string, FleetRouteGeometry>();
-  const linkGeometry = new Map<string, FleetLinkGeometry>();
-  const handles = new Map<string, FleetPoint>();
-  const links = graph.edges.filter(isLinkEdge);
-  const byId = new Map(graph.nodes.map((node) => [node.id, node]));
-  const folds = stacks.filter((stack) => stack.kind === "environments");
-  const folded = new Set(folds.flatMap((stack) => stack.memberIds));
-  const hosts = graph.nodes.filter(
-    (node) => (node.kind === "environment" || node.kind === "connect") && !folded.has(node.id),
-  );
-  const hostIndex = new Map(hosts.map((host, index) => [host.id, index]));
-  const indexOf = (hostId: string) => hostIndex.get(hostId) ?? 0;
-  const routesOf = new Map<string, FleetRouteEdge[]>();
-  for (const edge of graph.edges) if (edge.kind === "route") pushTo(routesOf, edge.to, edge);
-  const accessRank = (access: AuthMcpClientAccess) => -ACCESS_ORDER.indexOf(access);
-  const labelOf = (id: string) => byId.get(id)?.label ?? "";
+  const lists = new Map<string, FleetCardLinks>();
+  const ports = new Map<string, FleetPort>();
 
-  const stacked = new Set(stacks.flatMap((stack) => stack.edgeIds));
-  const incomingOf = new Map<string, FleetLinkEdge[]>();
-  for (const link of links) {
-    if (byId.get(link.to)?.kind !== "target" || stacked.has(link.id)) continue;
-    pushTo(incomingOf, link.to, link);
-  }
-  const items: BayItem[] = [];
-  for (const stack of stacks) {
-    if (stack.kind !== "targets") continue;
-    items.push({
-      kind: "stack",
-      stack,
-      label: stack.firstLabel,
-      access: stack.sources[0]!.access,
-      entries: stack.sources.map((source) => ({
-        key: stackLineKey(stack.id, source.sourceId),
-        from: source.sourceId,
-      })),
-    });
-  }
-  for (const [targetId, unsorted] of incomingOf) {
-    // Top to bottom in the order of the hosts, so the upper line is the upper host's.
-    const incoming = unsorted
-      .slice()
-      .sort((left, right) => indexOf(left.from) - indexOf(right.from));
-    items.push({
-      kind: "target",
-      targetId,
-      label: labelOf(targetId),
-      access: incoming[0]!.link.access,
-      entries: incoming.map((link) => ({ key: link.id, from: link.from })),
-    });
-  }
-  const itemId = (item: BayItem) => (item.kind === "stack" ? item.stack.id : item.targetId);
-  const byName = (left: BayItem, right: BayItem) =>
-    labelOrder.compare(left.label, right.label) || (itemId(left) < itemId(right) ? -1 : 1);
-  const bayOf = new Map<string, BayItem[]>();
-  const bandOf = new Map<string, BayItem[]>();
-  for (const item of items
-    .filter((entry) => entry.entries.length === 1)
-    .slice()
-    .sort(
-      (left, right) =>
-        Number(right.kind === "stack") - Number(left.kind === "stack") ||
-        accessRank(left.access) - accessRank(right.access) ||
-        byName(left, right),
-    )) {
-    pushTo(bayOf, item.entries[0]!.from, item);
-  }
-  // Below the middle host of those linking to it: the shortest total reach, with ties going up.
-  const meanSource = (item: BayItem) =>
-    item.entries.reduce((sum, entry) => sum + indexOf(entry.from), 0) / item.entries.length;
-  for (const item of items
-    .filter((entry) => entry.entries.length > 1)
-    .slice()
-    .sort((left, right) => meanSource(left) - meanSource(right) || byName(left, right))) {
-    pushTo(bandOf, item.entries[Math.floor((item.entries.length - 1) / 2)]!.from, item);
-  }
-
-  // A machine with no links rides beside a shared row instead of pushing the hosts further apart.
-  const linked = new Set(links.flatMap((link) => [link.from, link.to]));
-  const rows: FleetRow[] = [];
-  let shared: FleetRow | null = null;
-  for (const host of hosts) {
-    const entry: ColumnEntry = { kind: "host", id: host.id, host };
-    if (shared !== null && !linked.has(host.id)) {
-      shared.entries.push(entry);
-      continue;
+  const placeStack = (stack: FleetStack, x: number, y: number) => {
+    const face = { x, y: y + STACK.lift, width: cardWidth, height: faceHeight(stack) };
+    const rect = { x, y, width: cardWidth, height: STACK.lift + face.height };
+    if (!stack.expanded) {
+      stackGeometry.set(stack.id, { rect, face, tray: null, more: null });
+      return;
     }
-    rows.push({ entries: [entry], items: bayOf.get(host.id) ?? [] });
-    const band = bandOf.get(host.id);
-    shared = band === undefined ? null : { entries: [], items: band };
-    if (shared !== null) rows.push(shared);
-  }
-  for (const stack of folds) {
-    const entry: ColumnEntry = { kind: "fold", id: stack.id, stack };
-    if (shared !== null) shared.entries.push(entry);
-    else rows.push({ entries: [entry], items: [] });
-  }
-
-  // Links between environments: shorter ones take the lanes nearer the cards, and two share a
-  // lane when no host lies between both pairs, so a chain of links reads as one line.
-  const reach = (link: FleetLinkEdge) => Math.abs(indexOf(link.to) - indexOf(link.from));
-  const low = (link: FleetLinkEdge) => Math.min(indexOf(link.from), indexOf(link.to));
-  const high = (link: FleetLinkEdge) => Math.max(indexOf(link.from), indexOf(link.to));
-  // A two-way link is drawn once, as the link from the machine listed first.
-  const pairs = fleetTwoWayLinks(graph);
-  const twoWay = (link: FleetLinkEdge) => pairs.has(link.id);
-  const between = links
-    .filter(
-      (link) =>
-        hostIndex.has(link.from) &&
-        hostIndex.has(link.to) &&
-        fleetDrawnLinkId(pairs, link.id) === link.id,
-    )
-    .slice()
-    .sort((left, right) => reach(left) - reach(right) || (left.id < right.id ? -1 : 1));
-  const betweenLanes: FleetLinkEdge[][] = [];
-  const betweenLane = new Map<string, number>();
-  for (const link of between) {
-    let index = 0;
-    while (
-      betweenLanes[index]?.some(
-        (other) => Math.max(low(other), low(link)) < Math.min(high(other), high(link)),
-      )
-    ) {
-      index += 1;
-    }
-    betweenLane.set(link.id, index);
-    (betweenLanes[index] ??= []).push(link);
-  }
-  // Such a link meets a card's right edge above its handle when the other machine is above,
-  // below it when it is below. Each arrowhead has its own port, the outer lane's nearer the
-  // middle so two never cross. Links out on a side share one port; a two-way link arrives at
-  // both its cards.
-  const leaves = new Set<string>();
-  const arrivalsOf = new Map<string, FleetLinkEdge[]>();
-  for (const link of between) {
-    const down = Math.sign(indexOf(link.to) - indexOf(link.from));
-    if (twoWay(link)) pushTo(arrivalsOf, `${link.from}:${down}`, link);
-    else leaves.add(`${link.from}:${down}`);
-    pushTo(arrivalsOf, `${link.to}:${-down}`, link);
-  }
-  for (const ports of arrivalsOf.values()) {
-    ports.sort((left, right) => betweenLane.get(right.id)! - betweenLane.get(left.id)!);
-  }
-  const routesInto = (hostId: string) => routesOf.get(hostId)?.length ?? 0;
-  // A card's size follows its name alone, so what attaches to it never stretches it. The name
-  // is measured in characters against the narrowest card, so no height changes with the width.
-  const cardHeight = (host: FleetNode) =>
-    host.kind === "connect"
-      ? OFFER.height
-      : host.label.length > CARD.nameLine
-        ? CARD.twoLines
-        : CARD.height;
-  const routeEntryPitch = (hostId: string) =>
-    routesInto(hostId) < 2
-      ? 0
-      : Math.min(ROUTE_ENTRY.pitch, ROUTE_ENTRY.spread / (routesInto(hostId) - 1));
-  const linkPortPitch = (host: FleetNode, side: number) => {
-    const key = `${host.id}:${side}`;
-    const ports = Number(leaves.has(key)) + (arrivalsOf.get(key)?.length ?? 0);
-    const room = cardHeight(host) / 2 - LINK_PORT.margin - LINK_PORT.first;
-    return ports < 2 ? 0 : Math.min(LINK_PORT.pitch, room / (ports - 1));
-  };
-  // The main route runs straight into the middle of the card, the others by turns above and below.
-  const pillsHeight = (hostId: string) =>
-    Math.floor(routesInto(hostId) / 2) * 2 * FLEET_ROUTE_PITCH + PILL.height;
-  const foldFace = { width: metrics.card - STACK.lift, height: STACK.height };
-  const closedWidth = metrics.target + STACK.lift;
-  /**
-   * A group of environments opens one machine wide, under its card. Link targets take the
-   * columns there is room for, and with no room to spare two narrow ones under the closed stack.
-   */
-  const trayShape = (stack: FleetStack) => {
-    if (stack.kind === "environments") return { columns: 1, width: metrics.card };
-    const wanted = frameColumns(frameCells(stack));
-    const fitting = Math.floor((room.width - FRAME_PAD * 2 + CHIP_GAP) / (CHIP.width + CHIP_GAP));
-    if (fitting >= 2) {
-      const columns = Math.min(wanted, fitting);
-      return { columns, width: Math.max(closedWidth, trayWidth(columns)) };
-    }
-    const width = Math.max(closedWidth, Math.min(room.width, trayWidth(2)));
-    return {
-      columns: (width - FRAME_PAD * 2 - CHIP_GAP) / 2 < CHIP_MIN_WIDTH ? 1 : 2,
-      width,
+    const shape = trayShape(stack);
+    const tray = {
+      x,
+      y: face.y + face.height + TRAY.gap,
+      width: cardWidth,
+      height: shape.height,
     };
-  };
-  /** `open` false is the place an entry takes with its stack closed, which is where it starts. */
-  const entryHeight = (entry: ColumnEntry, open: boolean) =>
-    entry.kind === "host"
-      ? // The place a card takes in the column: its own height, or what its route names need.
-        Math.max(cardHeight(entry.host), pillsHeight(entry.id) - PILL_OVERHANG * 2)
-      : STACK.height +
-        STACK.lift +
-        (open && entry.stack.expanded
-          ? trayHeight(entry.stack, trayShape(entry.stack).columns)
-          : 0);
-  /** Tall enough that each line in keeps its own entry. */
-  const faceHeight = (item: BayItem, least: number) =>
-    Math.max(least, 20 + (item.entries.length - 1) * ENTRY_PITCH);
-  const itemSize = (item: BayItem, open: boolean) => {
-    if (item.kind === "target") {
-      return { width: metrics.target, height: faceHeight(item, TARGET.height) };
-    }
-    const closed = {
-      width: closedWidth,
-      height:
-        faceHeight(item, STACK.height + (fleetStackPartial(item.stack) ? STACK.partial : 0)) +
-        STACK.lift,
-    };
-    if (!open || !item.stack.expanded) return closed;
-    const shape = trayShape(item.stack);
-    return {
-      width: shape.width,
-      height: closed.height + trayHeight(item.stack, shape.columns),
-    };
-  };
-  /** Places an open stack's machines in the tray below its card, and returns the card for the rest. */
-  const fillTray = (stack: FleetStack, face: FleetRect): FleetRect | null => {
-    const { columns, width } = trayShape(stack);
-    const chipWidth = (width - FRAME_PAD * 2 - (columns - 1) * CHIP_GAP) / columns;
+    const chipWidth = (cardWidth - TRAY.pad * 2 - (shape.columns - 1) * CHIP.gap) / shape.columns;
     const cell = (index: number): FleetRect => ({
-      x: face.x + FRAME_PAD + (index % columns) * (chipWidth + CHIP_GAP),
-      y:
-        face.y +
-        face.height +
-        TRAY_GAP +
-        FRAME_PAD +
-        Math.floor(index / columns) * (CHIP.height + CHIP_GAP),
+      x: x + TRAY.pad + (index % shape.columns) * (chipWidth + CHIP.gap),
+      y: tray.y + TRAY.pad + Math.floor(index / shape.columns) * (CHIP.height + CHIP.gap),
       width: chipWidth,
       height: CHIP.height,
     });
     stack.shownIds.forEach((memberId, index) => nodes.set(memberId, cell(index)));
-    return stack.memberIds.length > stack.shownIds.length ? cell(stack.shownIds.length) : null;
-  };
-  /** An open stack's footprint, its card and tray, and the tray alone. */
-  const openRects = (stack: FleetStack, face: FleetRect) => {
-    const { columns, width } = trayShape(stack);
-    const height = trayHeight(stack, columns);
-    return {
-      rect: { x: face.x, y: face.y, width, height: face.height + height },
-      tray: {
-        x: face.x,
-        y: face.y + face.height + TRAY_GAP,
-        width,
-        height: height - TRAY_GAP,
-      },
-    };
-  };
-
-  const pillX = metrics.app + metrics.wire;
-  const cardX = pillX + metrics.pill + metrics.pillGap;
-  const cardRight = cardX + metrics.card;
-  const betweenRight =
-    betweenLanes.length === 0
-      ? cardRight
-      : cardRight + metrics.betweenFirst + (betweenLanes.length - 1) * BETWEEN.step;
-
-  // Heights first: which lanes the channel needs, and so how wide it is, follows from them.
-  // Rows are spaced as if every stack were closed, so an open one grows down from where its
-  // card was and moves only what its tray would otherwise cover.
-  const placed: Array<{
-    readonly item: BayItem;
-    readonly y: number;
-    readonly size: { readonly width: number; readonly height: number };
-    /** The item's height with its stack closed: where its card ends. */
-    readonly closedHeight: number;
-  }> = [];
-  const column: Array<{ readonly entry: ColumnEntry; readonly center: number }> = [];
-  /** Where each entry's middle is with every stack closed: this app's card is set by these. */
-  const restCenters: number[] = [];
-  /** Where a card's routes arrive and its links leave: its middle. */
-  const anchors = new Map<string, number>();
-  // Two columns explain themselves; a third needs names to tell the machines apart.
-  const firstY = items.length === 0 ? 0 : HEADER;
-  let y = firstY;
-  let cardFloor = -Infinity;
-  let bayFloor = -Infinity;
-  for (const row of rows) {
-    const heights = row.entries.map((entry) => entryHeight(entry, false));
-    const cardsHeight = heights.reduce((sum, height) => sum + height + GROUP_GAP, -GROUP_GAP);
-    const sizes = row.items.map((item) => itemSize(item, false));
-    const bayHeight = sizes.reduce((sum, size) => sum + size.height + BAY_GAP, -BAY_GAP);
-    const rowHeight = Math.max(cardsHeight, bayHeight);
-    let restY = y + (rowHeight - cardsHeight) / 2;
-    row.entries.forEach((entry, index) => {
-      const rest = heights[index]!;
-      const cardY = Math.max(restY, cardFloor);
-      if (entry.kind === "host") {
-        const anchor = cardY + rest / 2;
-        const own = cardHeight(entry.host);
-        nodes.set(entry.id, { x: cardX, y: anchor - own / 2, width: metrics.card, height: own });
-        anchors.set(entry.id, anchor);
-        if (entry.host.kind === "environment") handles.set(entry.id, { x: cardRight, y: anchor });
-        column.push({ entry, center: anchor });
-        restCenters.push(restY + rest / 2);
-      } else {
-        const face = { x: cardX, y: cardY + STACK.lift, ...foldFace };
-        stackGeometry.set(entry.id, {
-          ...(entry.stack.expanded
-            ? openRects(entry.stack, face)
-            : { rect: { x: cardX, y: cardY, width: metrics.card, height: rest }, tray: null }),
-          face,
-          lines: [],
-          more: entry.stack.expanded ? fillTray(entry.stack, face) : null,
-        });
-        column.push({ entry, center: face.y + face.height / 2 });
-        restCenters.push(restY + STACK.lift + face.height / 2);
-      }
-      cardFloor = cardY + entryHeight(entry, true) + GROUP_GAP;
-      restY += rest + GROUP_GAP;
-    });
-    let restItemY = y + (rowHeight - bayHeight) / 2;
-    row.items.forEach((item, index) => {
-      const itemY = Math.max(restItemY, bayFloor);
-      const size = itemSize(item, true);
-      placed.push({ item, y: itemY, size, closedHeight: sizes[index]!.height });
-      bayFloor = itemY + size.height + BAY_GAP;
-      restItemY += sizes[index]!.height + BAY_GAP;
-    });
-    y += rowHeight + GROUP_GAP;
-  }
-  let height = Math.max(
-    firstY + CLIENT.height,
-    y - GROUP_GAP,
-    cardFloor - GROUP_GAP,
-    bayFloor - BAY_GAP,
-  );
-
-  const centerOf = (id: string) => anchors.get(id)!;
-
-  /** What a line into the item points at: the machine, or the stack's card, open or closed. */
-  const faceOf = (item: BayItem, itemY: number, closedHeight: number) =>
-    item.kind === "target"
-      ? { top: itemY, height: closedHeight }
-      : { top: itemY + STACK.lift, height: closedHeight - STACK.lift };
-  /** Where each line into the item arrives. */
-  const entryY = new Map<string, number>();
-  for (const { item, y: itemY, closedHeight } of placed) {
-    const face = faceOf(item, itemY, closedHeight);
-    item.entries.forEach((entry, index) => {
-      entryY.set(
-        entry.key,
-        face.top + face.height / 2 + (index - (item.entries.length - 1) / 2) * ENTRY_PITCH,
-      );
-    });
-  }
-  const portY = (link: FleetLinkEdge, hostId: string) => {
-    const side = Math.sign(indexOf(link.from === hostId ? link.to : link.from) - indexOf(hostId));
-    const key = `${hostId}:${side}`;
-    const port =
-      link.from === hostId && !twoWay(link)
-        ? 0
-        : Number(leaves.has(key)) + arrivalsOf.get(key)!.indexOf(link);
-    return (
-      centerOf(hostId) + side * (LINK_PORT.first + port * linkPortPitch(byId.get(hostId)!, side))
-    );
-  };
-
-  // One lane per host for each shared row it reaches.
-  const trunkOf = new Map<string, FleetLane>();
-  const lanes: FleetLane[] = [];
-  for (const [anchor, band] of bandOf) {
-    const byHost = new Map<string, BayEntry[]>();
-    for (const item of band) for (const entry of item.entries) pushTo(byHost, entry.from, entry);
-    for (const [hostId, mine] of byHost) {
-      const from = centerOf(hostId);
-      const branches = mine.map((entry) => entryY.get(entry.key)!);
-      const lane: FleetLane = {
-        id: `${hostId}>${anchor}`,
-        from,
-        to: branches.reduce((far, at) => (Math.abs(at - from) > Math.abs(far - from) ? at : far)),
-        branches,
-        index: 0,
-      };
-      for (const entry of mine) trunkOf.set(entry.key, lane);
-      lanes.push(lane);
-    }
-  }
-  const span = (lane: FleetLane) => Math.abs(lane.to - lane.from);
-  const passes = (lane: FleetLane, at: number) =>
-    at > Math.min(lane.from, lane.to) && at < Math.max(lane.from, lane.to);
-  // What `inner` nearer the cards costs: each of its turn-offs that has to cross `outer`, and
-  // `outer` leaving its host across it. Of two lanes the one that costs less goes inside.
-  const crossings = (inner: FleetLane, outer: FleetLane) =>
-    inner.branches.filter((at) => passes(outer, at)).length + Number(passes(inner, outer.from));
-  const taken: FleetLane[][] = [];
-  for (const lane of lanes
-    .slice()
-    .sort((left, right) => (left.id < right.id ? -1 : 1))
-    .slice()
-    .sort(
-      (left, right) => crossings(left, right) - crossings(right, left) || span(left) - span(right),
-    )) {
-    const top = Math.min(lane.from, lane.to) - LANE_CLEARANCE;
-    const bottom = Math.max(lane.from, lane.to) + LANE_CLEARANCE;
-    let index = 0;
-    while (
-      taken[index]?.some(
-        (other) => Math.min(other.from, other.to) < bottom && top < Math.max(other.from, other.to),
-      )
-    ) {
-      index += 1;
-    }
-    lane.index = index;
-    (taken[index] ??= []).push(lane);
-  }
-  const laneX = (lane: FleetLane) => betweenRight + metrics.laneFirst + lane.index * LANE_STEP;
-  const fanX =
-    taken.length === 0 ? betweenRight : betweenRight + metrics.laneFirst + taken.length * LANE_STEP;
-  // Machines an open stack pushed down can need a lane more. It comes out of the run to their
-  // column while that has any to give, so the column stays where it stood.
-  const bayX =
-    room.bayX === null
-      ? fanX + metrics.linkRun
-      : Math.max(room.bayX, fanX + Math.min(metrics.linkRun, LINK_RUN_MIN));
-  const endX = bayX - ARROW_LENGTH;
-  const lineInto = (entry: BayEntry) => {
-    const trunk = trunkOf.get(entry.key);
-    const targetY = entryY.get(entry.key)!;
-    return {
-      d:
-        trunk === undefined
-          ? sCurve(cardRight, centerOf(entry.from), endX, targetY, fanX)
-          : elbowPath(cardRight, trunk.from, laneX(trunk), endX, targetY),
-      arrow: { x: bayX, y: targetY },
-    };
-  };
-
-  let width = fanX;
-  for (const { item, y: itemY, size, closedHeight } of placed) {
-    width = Math.max(width, bayX + size.width);
-    if (item.kind === "target") {
-      nodes.set(item.targetId, { x: bayX, y: itemY, ...size });
-      for (const entry of item.entries) {
-        const line = lineInto(entry);
-        linkGeometry.set(entry.key, {
-          d: line.d,
-          arrow: { ...line.arrow, dir: 1 },
-          twoWay: null,
-          badge: null,
-        });
-      }
-      continue;
-    }
-    const { stack } = item;
-    const { top, height: faceHeight } = faceOf(item, itemY, closedHeight);
-    const face = { x: bayX, y: top, width: metrics.target, height: faceHeight };
     stackGeometry.set(stack.id, {
-      ...(stack.expanded
-        ? openRects(stack, face)
-        : { rect: { x: bayX, y: itemY, ...size }, tray: null }),
+      rect: { ...rect, height: rect.height + TRAY.gap + tray.height },
       face,
-      lines: item.entries.map((entry, index) => ({
-        sourceId: entry.from,
-        access: stack.sources[index]!.access,
-        ...lineInto(entry),
-      })),
-      more: stack.expanded ? fillTray(stack, face) : null,
+      tray,
+      more: stack.memberIds.length > stack.shownIds.length ? cell(stack.shownIds.length) : null,
     });
-  }
+  };
 
-  const clientCenterY =
-    restCenters.length === 0
-      ? firstY + CLIENT.height / 2
-      : (restCenters[0]! + restCenters.at(-1)!) / 2;
-  nodes.set(FLEET_CLIENT_NODE_ID, {
-    x: 0,
-    y: clientCenterY - CLIENT.height / 2,
-    ...CLIENT_SIZE,
-  });
-
-  // Every wire leaves the client at one point and opens out from there. A folded group of
-  // environments gets one wire, whatever its machines' routes are.
-  // Each route is named in a column beside its card, then closes up into the card's edge.
-  const mainRoutes = fleetMainRoutes(graph);
-  const wires = column.flatMap(
-    ({
-      entry,
-      center,
-    }): Array<{
-      entry: ColumnEntry;
-      edge: FleetRouteEdge | null;
-      portY: number;
-      entryY: number;
-    }> => {
-      if (entry.kind === "fold") return [{ entry, edge: null, portY: center, entryY: center }];
-      const hostRoutes = routesOf.get(entry.id) ?? [];
-      const main = mainRoutes.get(entry.id);
-      const others = hostRoutes.filter((edge) => edge !== main);
-      return hostRoutes.map((edge) => {
-        const turn = others.indexOf(edge) + 1;
-        const offset = Math.ceil(turn / 2) * (turn % 2 === 0 ? 1 : -1);
-        return {
-          entry,
-          edge,
-          portY: center + offset * FLEET_ROUTE_PITCH,
-          entryY: center + offset * routeEntryPitch(entry.id),
-        };
-      });
-    },
-  );
-  const pillRight = pillX + metrics.pill;
-  const closeX = pillRight + metrics.pillGap;
-  for (const wire of wires) {
-    const close =
-      wire.entryY === wire.portY
-        ? ""
-        : `H${pillRight}C${pillRight + metrics.pillGap / 2} ${wire.portY} ${closeX - metrics.pillGap / 2} ${wire.entryY} ${closeX} ${wire.entryY}`;
-    const d = `${sCurve(metrics.app, clientCenterY, pillX, wire.portY)}${close}H${cardX}`;
-    if (wire.edge === null) {
-      const geometry = stackGeometry.get(wire.entry.id)!;
-      stackGeometry.set(wire.entry.id, {
-        ...geometry,
-        lines: [{ sourceId: null, access: null, d, arrow: null }],
-      });
-      continue;
+  const placeList = (id: string, top: number, x: number) => {
+    const edgeIds = outgoing.get(id);
+    if (edgeIds === undefined) return;
+    if (!listed) {
+      lists.set(id, { rows: new Map(), more: null });
+      return;
     }
-    const pill = { x: pillX, y: wire.portY - PILL.height / 2, ...PILL_SIZE };
-    routes.set(wire.edge.id, { d, pill });
-    height = Math.max(height, pill.y + pill.height);
-  }
-
-  // A link between environments names its access on its own lane, in a gap between two cards:
-  // the one just past the environment it leaves, or the next one free, clear of other lanes where
-  // it can be. A link whose access is not the usual one picks first, as its name always shows. Where
-  // every place is taken by another name, it is shown only while its link is the one in focus.
-  const runs = between.map((link) => ({
-    link,
-    x: cardRight + metrics.betweenFirst + betweenLane.get(link.id)! * BETWEEN.step,
-    from: portY(link, link.from),
-    to: portY(link, link.to),
-  }));
-  const usualAccess = fleetUsualAccess(graph);
-  const unusual = ({ link }: (typeof runs)[number]) => link.link.access !== usualAccess;
-  const badges: FleetLinkBadge[] = [];
-  for (const run of [...runs.filter(unusual), ...runs.filter((run) => !unusual(run))]) {
-    const { link, x } = run;
-    const down = indexOf(link.to) > indexOf(link.from);
-    const gaps: number[] = [];
-    for (let index = low(link); index < high(link); index += 1) {
-      const above = nodes.get(hosts[index]!.id)!;
-      const below = nodes.get(hosts[index + 1]!.id)!;
-      gaps.push(above.y + above.height + GROUP_GAP / 2, below.y - GROUP_GAP / 2);
-    }
-    if (!down) gaps.reverse();
-    const place = (at: number): FleetLinkBadge => ({
-      x: x + BADGE.overhang - BADGE.width,
-      y: at - BADGE.height / 2,
-      width: BADGE.width,
-      height: BADGE.height,
-      onDemand: false,
+    const row = (index: number): FleetRect => ({
+      x: x + CARD.text - 6,
+      y: top + LIST.gap + LIST.label + LIST.first + index * LIST.pitch,
+      width: cardWidth - CARD.text - 2,
+      height: LIST.row,
     });
-    const clearOfLanes = (badge: FleetLinkBadge) =>
-      !runs.some(
-        (other) =>
-          other !== run &&
-          other.x > badge.x &&
-          other.x < badge.x + badge.width &&
-          Math.min(other.from, other.to) < badge.y + badge.height &&
-          Math.max(other.from, other.to) > badge.y,
-      );
-    const clearOfNames = (badge: FleetLinkBadge) =>
-      !badges.some(
-        (other) =>
-          other.x < badge.x + badge.width + BADGE.gap &&
-          badge.x < other.x + other.width + BADGE.gap &&
-          other.y < badge.y + badge.height + BADGE.gap &&
-          badge.y < other.y + other.height + BADGE.gap,
-      );
-    const options = gaps.map(place);
-    const clear =
-      options.find((option) => clearOfNames(option) && clearOfLanes(option)) ??
-      options.find(clearOfNames);
-    if (clear !== undefined) badges.push(clear);
-    const edgeX = cardRight + ARROW_LENGTH;
-    const startX = twoWay(link) ? edgeX : cardRight;
-    const [back, forward] = elbowHalves(startX, run.from, x, edgeX, run.to);
-    linkGeometry.set(link.id, {
-      d: elbowPath(startX, run.from, x, edgeX, run.to),
-      arrow: { x: cardRight, y: run.to, dir: -1 },
-      twoWay: twoWay(link)
-        ? { backArrow: { x: cardRight, y: run.from, dir: -1 }, forward, back }
+    const rest = edgeIds.slice(LIST.shown);
+    lists.set(id, {
+      rows: new Map(edgeIds.slice(0, LIST.shown).map((edgeId, index) => [edgeId, row(index)])),
+      more: rest.length === 0 ? null : { edgeIds: rest, rect: row(LIST.shown) },
+    });
+  };
+
+  const firstTop = CLIENT.height + TRUNK.height;
+  const floors = [firstTop, firstTop];
+  const clientX = wide ? width / 2 : columnWidth / 2;
+  const drawn = regions.map((region, index): FleetRegion => {
+    const { full, start, columns } = plan[index]!;
+    const top = full ? Math.max(...floors) : floors[start]!;
+    const inner = [top + REGION.top, top + REGION.top];
+    region.cards.forEach((card, cardIndex) => {
+      const column = columns[cardIndex]!;
+      const x = columnX(column) + REGION.pad;
+      const y = inner[column]!;
+      const side = wide && column === 1 ? -1 : 1;
+      const portX = side === 1 ? x + cardWidth : x;
+      if (card.kind === "stack") {
+        placeStack(card.stack, x, y);
+        ports.set(card.id, { x: portX, y: y + STACK.lift + STACK.height / 2, side });
+      } else {
+        const header = headerHeight(card.node.label);
+        nodes.set(card.id, { x, y, width: cardWidth, height: cardHeight(card, true) });
+        ports.set(card.id, { x: portX, y: y + CARD.padY + header / 2, side });
+        placeList(card.id, y + CARD.padY + header, x);
+      }
+      inner[column] = y + cardHeight(card, true) + CARD_GAP;
+    });
+    const height = Math.max(...inner) - CARD_GAP + REGION.pad - top;
+    const rect = {
+      x: full ? 0 : columnX(start),
+      y: top,
+      width: full ? width : columnWidth,
+      height,
+    };
+    // Only a region with nothing above it keeps its middle clear of the gutter's lines.
+    const tagX = full && top > firstTop ? columnWidth / 2 : rect.x + rect.width / 2;
+    const reached = region.id === "servers" || region.id === "computers";
+    const tipY = top - REGION.tag / 2 - 6;
+    const above = top === firstTop ? CLIENT.height + 2 : top - REGION.gap + 4;
+    const next = top + height + REGION.gap;
+    if (full) floors.fill(next);
+    else floors[start] = next;
+    return {
+      id: region.id,
+      rect,
+      tag: { x: tagX, y: top },
+      route: reached
+        ? {
+            d:
+              top === firstTop
+                ? trunkPath(clientX, above, above + TRUNK.turn, tagX, tipY)
+                : `M${tagX} ${above}V${tipY}`,
+            arrow: { x: tagX, y: tipY },
+          }
         : null,
-      badge: clear ?? { ...options[0]!, onDemand: true },
-    });
-  }
+      nodeIds: region.cards.flatMap((card) => (card.kind === "node" ? [card.id] : [])),
+    };
+  });
+  nodes.set(FLEET_CLIENT_NODE_ID, { x: clientX - CLIENT.width / 2, y: 0, ...CLIENT });
 
   return {
+    regions: drawn,
     nodes,
     stacks: stackGeometry,
-    routes,
-    links: linkGeometry,
-    handles,
-    columns: [
-      { id: "client", x: 0 },
-      ...(column.length > 0 ? [{ id: "environments" as const, x: cardX }] : []),
-      ...(placed.length > 0 ? [{ id: "targets" as const, x: bayX }] : []),
-    ],
+    lists,
+    ports,
+    gutter,
     width,
-    height,
+    height: Math.max(CLIENT.height, ...drawn.map((region) => region.rect.y + region.rect.height)),
   };
+}
+
+/** A line between two machines, read from the one in focus: what it can work on, or what can work on it. */
+export interface FleetLinkLine {
+  readonly key: string;
+  readonly direction: "out" | "in";
+  /** The link it stands for, or null for the line of a stack's links. */
+  readonly edge: FleetLinkEdge | null;
+  readonly d: string;
+  /** The end no other line shares, where a pointer can tell which one it is on. */
+  readonly end: string;
+  readonly arrow: FleetPoint & { readonly side: 1 | -1 };
+}
+
+/**
+ * The machine whose links the map shows while nothing else is in focus: the one this app runs
+ * on, else the first one with a link.
+ */
+export function fleetHomeId(graph: FleetGraph): string | null {
+  const links = graph.edges.filter(isLinkEdge);
+  const linked = new Set(links.flatMap((link) => [link.from, link.to]));
+  const here = graph.edges.find(
+    (edge) =>
+      edge.kind === "route" &&
+      edge.routeKind === "loopback" &&
+      edge.state === "in-use" &&
+      linked.has(edge.to),
+  );
+  return (
+    here?.to ??
+    graph.nodes.find((node) => node.kind === "environment" && linked.has(node.id))?.id ??
+    null
+  );
+}
+
+/** The links of one machine, stack or link as lines through the gutter. */
+export function fleetLinkLines(
+  graph: FleetGraph,
+  stacks: ReadonlyArray<FleetStack>,
+  layout: FleetLayout,
+  focus: FleetFocus,
+): FleetLinkLine[] {
+  const stackOf = new Map<string, string>();
+  for (const stack of stacks) for (const id of stack.memberIds) stackOf.set(id, stack.id);
+  const cardOf = (id: string) => stackOf.get(id) ?? id;
+  const links = graph.edges.filter(isLinkEdge);
+  const picked = focus.kind === "edge" ? links.find((link) => link.id === focus.id) : undefined;
+  const ownId = focus.kind === "edge" ? picked?.from : focus.id;
+  if (ownId === undefined) return [];
+  const own = layout.ports.get(cardOf(ownId));
+  if (own === undefined) return [];
+  const lines = new Map<string, FleetLinkLine>();
+  for (const edge of links) {
+    const direction =
+      edge.from === ownId ? "out" : edge.to === ownId || cardOf(edge.to) === ownId ? "in" : null;
+    if (direction === null) continue;
+    // One link in focus brings only the link that answers it.
+    if (picked !== undefined && edge !== picked && edge.from !== picked.to) continue;
+    const otherId = cardOf(direction === "out" ? edge.to : edge.from);
+    const other = layout.ports.get(otherId);
+    const key = `${direction}:${otherId}`;
+    if (other === undefined || other === own || lines.has(key)) continue;
+    const offset = direction === "out" ? -LANE : LANE;
+    const [from, to] = direction === "out" ? [own, other] : [other, own];
+    const x0 = from.x + from.side * CLEAR.start;
+    const x1 = to.x + to.side * CLEAR.tip;
+    const via = layout.gutter + offset;
+    const y0 = from.y + offset;
+    const y1 = to.y + offset;
+    const folded = stackOf.has(edge.to);
+    lines.set(key, {
+      key,
+      direction,
+      edge: folded ? null : edge,
+      d: elbowPath(x0, y0, via, x1, y1),
+      end: direction === "out" ? `M${via} ${y1}H${x1}` : `M${x0} ${y0}H${via}`,
+      arrow: { x: x1, y: y1, side: to.side },
+    });
+  }
+  return [...lines.values()];
 }
 
 /** What the arrow keys move between: every machine drawn, and each stack's controls. */
@@ -1896,8 +1385,8 @@ export interface FleetViewTransform {
 
 const FLEET_MIN_SCALE = 0.3;
 const FLEET_MAX_SCALE = 2;
-/** A small setup is enlarged to fill the canvas, but not until two machines look like a poster. */
-const FLEET_FIT_MAX_SCALE = 1.15;
+/** The map is laid out for its canvas, so its text is the size of the rest of the app's. */
+const FLEET_FIT_MAX_SCALE = 1;
 
 /** The canvas width a layout is made for: steps, so dragging a window edge relays it rarely. */
 export const fleetLayoutWidth = (canvasWidth: number) => Math.floor(canvasWidth / 16) * 16;

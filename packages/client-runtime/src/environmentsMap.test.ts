@@ -9,6 +9,7 @@ import {
   fleetEnvironmentNodeId,
   FLEET_STACK_SHOWN_MAX,
   fleetLinkAction,
+  fleetLinkLines,
   fleetLinkOffer,
   fleetNameMatches,
   fleetSearch,
@@ -17,6 +18,7 @@ import {
   layoutFleetGraph,
   type FleetConnectMachineInput,
   type FleetEnvironmentInput,
+  type FleetFocus,
   type FleetLayout,
   type FleetRect,
 } from "./environmentsMap.ts";
@@ -125,7 +127,6 @@ const overlaps = (a: FleetRect, b: FleetRect) =>
 /** Every box the layout draws that must not sit on another. */
 const solidRects = (layout: FleetLayout) => [
   ...[...layout.nodes].map(([key, rect]) => ({ key, rect, within: null as string | null })),
-  ...[...layout.routes].map(([key, geometry]) => ({ key, rect: geometry.pill, within: null })),
   ...[...layout.stacks].map(([key, geometry]) => ({ key, rect: geometry.rect, within: key })),
 ];
 
@@ -398,11 +399,26 @@ describe("layoutFleetGraph", () => {
     // Forty machines cost one node: 6 environments, the client, the Connect machine, 5 targets.
     expect(layout.nodes.size).toBe(13);
     expect(layout.stacks.size).toBe(1);
-    expect(layout.routes.size).toBe(9);
-    expect(layout.columns.map((column) => column.id)).toEqual([
-      "client",
-      "environments",
-      "targets",
+    expect(layout.regions.map((region) => region.id)).toEqual(["servers", "linked"]);
+  });
+
+  it("draws the links of the machine in focus only, a stack's as one line", () => {
+    const graph = largeSetup();
+    const stacks = fleetStacks(graph, new Set());
+    const layout = layoutFleetGraph(graph, stacks);
+    const drawn = (focus: FleetFocus) =>
+      fleetLinkLines(graph, stacks, layout, focus).map((line) => line.key);
+    expect(drawn({ kind: "node", id: node("nucbox") })).toEqual([
+      `out:stack:${node("nucbox")}:full-access`,
+      `out:${node("ci")}`,
+      `out:${node("cups")}`,
+      `in:${node("cups")}`,
     ]);
+    // A link in focus brings the one that answers it and nothing else.
+    expect(drawn({ kind: "edge", id: `link:${node("cups")}>${node("nucbox")}` })).toEqual([
+      `in:${node("nucbox")}`,
+      `out:${node("nucbox")}`,
+    ]);
+    expect(drawn({ kind: "node", id: node("fs-7") })).toEqual([`in:${node("nucbox")}`]);
   });
 });

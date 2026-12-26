@@ -20,17 +20,23 @@ import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import { useGT, useMessages, plural, part, n } from "gt-react";
 import {
-  AppWindowIcon,
-  ArrowUpDownIcon,
   CheckIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
   CircleHelpIcon,
+  CircleXIcon,
+  ClockAlertIcon,
   CloudIcon,
-  GlobeIcon,
+  LaptopIcon,
+  Link2Icon,
+  type LucideIcon,
   MaximizeIcon,
   MinusIcon,
   PlusIcon,
   SearchIcon,
+  ServerIcon,
   TriangleAlertIcon,
+  UnplugIcon,
   UnfoldVerticalIcon,
   FoldVerticalIcon,
   XIcon,
@@ -82,14 +88,15 @@ import {
   fitFleetLayout,
   fleetCanvasHeight,
   FLEET_CLIENT_NODE_ID,
-  fleetDrawnLinkId,
   fleetEnvironmentNodeId,
   fleetFocusRects,
   fleetLinkAction,
+  fleetHomeId,
+  fleetLinkLines,
   fleetLinkOffer,
   fleetMainRoutes,
-  fleetMainRoutesKey,
   fleetMoreNodeId,
+  fleetNameLines,
   fleetNeighborhood,
   fleetNodesInBox,
   fleetSearch,
@@ -97,10 +104,7 @@ import {
   fleetShapeKey,
   fleetStackPartial,
   fleetStacks,
-  fleetTwoWayLinks,
   fleetUsualAccess,
-  type FleetArrow,
-  type FleetColumn,
   type FleetDirection,
   type FleetEnvironmentInput,
   type FleetEnvironmentNode,
@@ -111,10 +115,11 @@ import {
   type FleetLayout,
   type FleetLinkAction,
   type FleetLinkEdge,
+  type FleetLinkLine,
   type FleetLinkOffer,
   type FleetNode,
   type FleetRect,
-  type FleetRouteEdge,
+  type FleetRegion,
   type FleetRouteState,
   type FleetStack,
   type FleetViewTransform,
@@ -123,17 +128,19 @@ import {
   layoutFleetGraph,
   linkNeedsAttention,
   linkTroubleRank,
-  worseLinkHealth,
   zoomFleetView,
   nextFleetNode,
 } from "@t3tools/client-runtime/environments-map";
 import {
   AccessMeter,
+  canWorkOnText,
   FleetDetails,
   type FleetDetailsProps,
   HealthGlyph,
   healthLabel,
   healthTone,
+  LINE_TONE,
+  LinkKey,
 } from "./EnvironmentsMapDetails";
 import { LinkEnvironmentDialog, type LinkEnvironmentPrefill } from "./LinkedEnvironmentsSettings";
 import { LinkSeveralEnvironmentsDialog } from "./LinkSeveralEnvironments";
@@ -145,11 +152,8 @@ import { isPressMove } from "~/lib/pressPointer";
 type GT = ReturnType<typeof useGT>;
 type Messages = ReturnType<typeof useMessages>;
 
-/** Every link is one weight at rest; the ones in focus step forward. */
-const LINK_STROKE = { rest: 1.25, lit: 1.75 };
-const LINK_REST_OPACITY = 0.45;
-/** Short maps get a short canvas; a tall one grows to this, then the fit shrinks it or it pans. */
-const CANVAS_HEIGHT = { min: 180, max: 840 };
+/** The canvas takes the height its map needs; past this the fit shrinks the map instead. */
+const CANVAS_HEIGHT = { min: 180, max: 2400 };
 const ARROW_ROVE: Record<string, FleetDirection> = {
   ArrowUp: "up",
   ArrowDown: "down",
@@ -158,7 +162,7 @@ const ARROW_ROVE: Record<string, FleetDirection> = {
 };
 const NO_STACKS: ReadonlySet<string> = new Set();
 const NO_SELECTION: ReadonlySet<string> = new Set();
-/** Search centres a machine at a scale it can be read at, however far out the map was. */
+/** Search centres a machine it cannot read where it is, at a scale it can. */
 const FOUND_MIN_SCALE = 0.85;
 
 /** What an opened stack adds fades in over the same time the view takes to make room for it. */
@@ -169,7 +173,7 @@ const APPEAR =
 function healthDash(health: PeerLinkHealth): string | undefined {
   if (health.kind === "expired") return "1 5";
   if (health.kind === "failing") return "8 3 1 3";
-  return health.kind === "unreachable" ? "5 4" : undefined;
+  return health.kind === "unreachable" ? "4 4" : undefined;
 }
 
 /** Worst first: a machine several hosts link to wears the health of its most troubled link. */
@@ -183,29 +187,6 @@ function healthBorder(health: PeerLinkHealth): string {
   if (health.kind === "unreachable") return "border-dashed border-foreground/35";
   return health.expiresInDays === null ? "border-border" : "border-warning/70";
 }
-
-/** How each route state is drawn. Colour is kept for trouble: a working route is a plain line. */
-const ROUTE_STYLES: Record<
-  FleetRouteState,
-  { readonly wire: string; readonly width: number; readonly dash?: string; readonly pill: string }
-> = {
-  "in-use": {
-    wire: "text-foreground/45",
-    width: 1.25,
-    pill: "border-foreground/45 font-medium text-foreground",
-  },
-  standby: { wire: "text-muted-foreground/45", width: 1, pill: "border-border" },
-  trying: { wire: "text-warning", width: 1, dash: "1 4", pill: "border-warning/60" },
-  down: { wire: "text-muted-foreground/60", width: 1, dash: "4 4", pill: "border-dashed" },
-  idle: { wire: "text-muted-foreground/40", width: 1, dash: "4 4", pill: "border-dashed" },
-  refused: {
-    wire: "text-destructive/80",
-    width: 1,
-    dash: "4 4",
-    pill: "border-dashed border-destructive/60 text-destructive",
-  },
-  offered: { wire: "text-muted-foreground/50", width: 1, dash: "1 4", pill: "border-dotted" },
-};
 
 function routeKindLabel(kind: ConnectionRouteKind, gt: GT): string {
   switch (kind) {
@@ -222,7 +203,7 @@ function routeKindLabel(kind: ConnectionRouteKind, gt: GT): string {
     case "ssh":
       return "SSH";
     case "public":
-      return gt({ context: "kind of network route: a public internet address" })`Public`;
+      return gt({ context: "how an environment is reached: over the internet" })`Public address`;
   }
 }
 
@@ -342,7 +323,7 @@ function useFleetGraph() {
     };
   });
   const graph = buildFleetGraph({
-    clientLabel: isElectron ? gt`This device` : gt`This browser`,
+    clientLabel: isElectron ? gt`This app` : gt`This browser`,
     environments: inputs,
     connectMachines: machines
       .filter((machine) => machine.connectOnly)
@@ -368,7 +349,7 @@ function useFleetLayout(
   canvasWidth: number | null,
 ) {
   const width = canvasWidth === null ? undefined : fleetLayoutWidth(canvasWidth);
-  const key = `${shapeKey}\n${fleetMainRoutesKey(graph)}\n${width}`;
+  const key = `${shapeKey}\n${width}`;
   const [laid, setLaid] = useState(() => ({ key, layout: layoutFleetGraph(graph, stacks, width) }));
   if (laid.key === key) return laid;
   const next = { key, layout: layoutFleetGraph(graph, stacks, width) };
@@ -417,8 +398,7 @@ export function EnvironmentsMap(
   const [linkRequest, setLinkRequest] = useState<LinkRequest | null>(null);
   const [batchRequest, setBatchRequest] = useState<BatchRequest | null>(null);
   const [dropped, setDropped] = useState<CodeOnlyDrop | null>(null);
-  const pairs = fleetTwoWayLinks(graph);
-  const present =
+  const selection =
     picked === null
       ? null
       : (picked.kind === "stack"
@@ -429,9 +409,6 @@ export function EnvironmentsMap(
           ).some((item) => item.id === picked.id)
         ? picked
         : null;
-  // Either link of a two-way link selects the one line drawn for both.
-  const selection =
-    present?.kind === "edge" ? { ...present, id: fleetDrawnLinkId(pairs, present.id) } : present;
   // A machine that left the map leaves the selection with it.
   const selected =
     ticked.size === 0
@@ -692,6 +669,11 @@ function FleetCanvas({
       : { width, height: held?.height ?? fleetCanvasHeight(layout, width, CANVAS_HEIGHT) };
   const view = held?.view ?? (size === null ? null : fitFleetLayout(layout, size));
   const glide = manual !== null && (held === null || held.glide);
+  // A finger scrolls the page past a map that is all in view, and moves one that is not.
+  const pannable =
+    view !== null &&
+    size !== null &&
+    (layout.width * view.scale > size.width || layout.height * view.scale > size.height);
   const setView = (next: FleetViewTransform, eased: boolean) => {
     if (size === null) return;
     setManual({ key: graphKey, view: next, height: size.height, glide: eased, undo: null });
@@ -766,6 +748,17 @@ function FleetCanvas({
   });
   const centre = (rect: FleetRect) => {
     if (size === null || view === null) return;
+    const left = rect.x * view.scale + view.x;
+    const top = rect.y * view.scale + view.y;
+    if (
+      view.scale >= FOUND_MIN_SCALE &&
+      left >= 0 &&
+      top >= 0 &&
+      left + rect.width * view.scale <= size.width &&
+      top + rect.height * view.scale <= size.height
+    ) {
+      return;
+    }
     const scale = Math.max(view.scale, FOUND_MIN_SCALE);
     setView(
       {
@@ -1058,7 +1051,8 @@ function FleetCanvas({
         ref={setCanvas}
         data-dragging={dragging || undefined}
         data-glide={glide || undefined}
-        className="relative min-h-45 cursor-grab touch-none overflow-clip bg-background/50 select-none data-dragging:cursor-grabbing data-glide:transition-[height] data-glide:duration-200 data-glide:ease-out motion-reduce:transition-none"
+        data-pannable={pannable || undefined}
+        className="relative min-h-45 cursor-grab touch-pan-y overflow-clip data-pannable:touch-none bg-background/50 select-none data-dragging:cursor-grabbing data-glide:transition-[height] data-glide:duration-200 data-glide:ease-out motion-reduce:transition-none"
         style={
           view === null || size === null
             ? undefined
@@ -1109,55 +1103,32 @@ function FleetLegend({ graph }: { readonly graph: FleetGraph }) {
   const gt = useGT();
   const m = useMessages();
   const usual = fleetUsualAccess(graph);
-  const sample = (state: FleetRouteState) => (
-    <svg aria-hidden viewBox="0 0 22 6" className={cn("h-1.5 w-5.5", ROUTE_STYLES[state].wire)}>
-      <path
-        d="M0 3H22"
-        stroke="currentColor"
-        strokeWidth={ROUTE_STYLES[state].width + 0.25}
-        strokeDasharray={ROUTE_STYLES[state].dash}
-      />
-    </svg>
-  );
+  const row = "flex items-center gap-2";
   return (
     <ul
       aria-label={gt`How to read the lines`}
       className="mt-2.5 space-y-1 border-t border-border/60 pt-2.5 text-xs text-muted-foreground"
     >
-      <li className="flex items-center gap-2">
-        {sample("in-use")}
-        {routeStateLabel("in-use", gt)}
+      <li className={row}>
+        <LinkKey direction="out" />
+        {gt({ context: "map legend: machines the machine in focus is linked to" })`It can work on`}
       </li>
-      <li className="flex items-center gap-2">
-        {sample("standby")}
-        {routeStateLabel("standby", gt)}
+      <li className={row}>
+        <LinkKey direction="in" />
+        {gt({ context: "map legend: machines linked to the machine in focus" })`Can work on it`}
       </li>
-      <li className="flex items-center gap-2">
-        {sample("down")}
-        {gt`Offline`}
+      <li className={row}>
+        <LinkKey direction="out" dash="4 4" />
+        {gt`Not answering`}
       </li>
       {usual === null ? null : (
-        <li className="flex items-center gap-2">
-          <svg aria-hidden viewBox="0 0 22 6" className="h-1.5 w-5.5 text-foreground/70">
-            <path d="M0 3H17" stroke="currentColor" strokeWidth={LINK_STROKE.rest} />
-            <path d="M16 0L22 3L16 6Z" fill="currentColor" />
-          </svg>
-          <span>
-            {gt({ context: "noun, in a map legend: a line joining two linked machines" })`Link`}
-            {" · "}
-            {m(accessConfig[usual].label)}
-          </span>
+        <li className={row}>
+          <AccessMeter access={usual} className="text-foreground/70" />
+          {gt({
+            context: "map legend: the access level of every link that does not name another",
+          })`${{ access: m(accessConfig[usual].label) }}, unless a link says otherwise`}
         </li>
       )}
-      {fleetTwoWayLinks(graph).size > 0 ? (
-        <li className="flex items-center gap-2">
-          <svg aria-hidden viewBox="0 0 22 6" className="h-1.5 w-5.5 text-foreground/70">
-            <path d="M5 3H17" stroke="currentColor" strokeWidth={LINK_STROKE.rest} />
-            <path d="M0 3L6 0V6ZM22 3L16 0V6Z" fill="currentColor" />
-          </svg>
-          {gt({ context: "in a map legend: a link that goes both ways" })`Two-way`}
-        </li>
-      ) : null}
     </ul>
   );
 }
@@ -1193,15 +1164,9 @@ function connectionStateText(
   }
 }
 
-function environmentStatusText(
-  node: FleetEnvironmentNode,
-  environment: EnvironmentPresentation | undefined,
-  refused: boolean,
-  linkCount: number,
-  gt: GT,
-): string {
-  if (node.phase !== "connected") return connectionStateText(node, environment, refused, gt);
-  switch (node.outgoing) {
+/** What stands where a connected environment's links would, when they cannot be listed. */
+function linksNoteText(outgoing: FleetEnvironmentNode["outgoing"], gt: GT): string | null {
+  switch (outgoing) {
     case "loading":
       return gt`Loading links…`;
     case "error":
@@ -1211,14 +1176,7 @@ function environmentStatusText(
     case "unknown":
       return gt`Links not readable from here`;
     case "loaded":
-      return gt`${plural(
-        { count: linkCount },
-        {
-          "=0": "No links out",
-          one: part`${n} link out`,
-          other: part`${n} links out`,
-        },
-      )}`;
+      return null;
   }
 }
 
@@ -1242,20 +1200,14 @@ function linkSummary(edge: FleetLinkEdge, gt: GT, m: Messages): string {
   return `${m(accessConfig[edge.link.access].label)}, ${healthLabel(edge.health, gt)}`;
 }
 
-/** A link in words, for the pointer and for assistive tech. A two-way link names each direction. */
-function linkName(
+/** A link in words, for the pointer and for assistive tech. */
+const linkName = (
   edge: FleetLinkEdge,
-  back: FleetLinkEdge | undefined,
   labelOf: (id: string) => string,
   gt: GT,
   m: Messages,
-): string {
-  const source = labelOf(edge.from);
-  const target = labelOf(edge.to);
-  return back === undefined
-    ? gt`Link from ${{ source }} to ${{ target }}: ${{ summary: linkSummary(edge, gt, m) }}`
-    : gt`Two-way link between ${{ source }} and ${{ target }}, ${{ access: m(accessConfig[edge.link.access].label) }}. ${{ source }} to ${{ target }}: ${{ forward: healthLabel(edge.health, gt) }}. ${{ target }} to ${{ source }}: ${{ back: healthLabel(back.health, gt) }}`;
-}
+): string =>
+  gt`Link from ${{ source: labelOf(edge.from) }} to ${{ target: labelOf(edge.to) }}: ${{ summary: linkSummary(edge, gt, m) }}`;
 
 /**
  * Says in place why a drop cannot be linked in one go, and offers what works: one machine at
@@ -1358,11 +1310,120 @@ function foldGroupLabel(group: FleetFoldGroup, gt: GT): string {
   }
 }
 
-const COLUMN_TITLES = (gt: GT): Record<FleetColumn, string> => ({
-  client: gt`This app`,
-  environments: gt`Environments`,
-  targets: gt`Linked machines`,
-});
+type FleetCardFocus = Exclude<FleetFocus, { kind: "edge" }>;
+
+/** What the pointer is on. A link on a card is that card's, so the lines stay with the card. */
+type FleetHover =
+  | FleetCardFocus
+  | { readonly kind: "edge"; readonly id: string; readonly cardId: string | null };
+
+const lineDash = (line: FleetLinkLine) =>
+  line.edge === null ? undefined : healthDash(line.edge.health);
+
+/** Servers go by the name of what they all are: a region of rented machines is the cloud. */
+function regionTitle(
+  region: FleetRegion,
+  nodeById: ReadonlyMap<string, FleetNode>,
+  gt: GT,
+): { readonly label: string; readonly icon: LucideIcon } {
+  switch (region.id) {
+    case "servers": {
+      const cloud = region.nodeIds.every((id) => {
+        const node = nodeById.get(id);
+        return node !== undefined && "machine" in node && node.machine === "cloud";
+      });
+      return cloud
+        ? {
+            label: gt({ context: "group of machines on a map: rented virtual machines" })`Cloud`,
+            icon: CloudIcon,
+          }
+        : {
+            label: gt({ context: "group of machines on a map" })`Servers`,
+            icon: ServerIcon,
+          };
+    }
+    case "computers":
+      return {
+        label: gt({ context: "group of machines on a map: desktops and laptops" })`Computers`,
+        icon: LaptopIcon,
+      };
+    case "away":
+      return { label: gt`Not connected`, icon: UnplugIcon };
+    case "linked":
+      return { label: gt`Linked machines`, icon: Link2Icon };
+  }
+}
+
+/** Whether a linked machine answers, as a mark that reads without its colour. */
+function LinkMark({ health }: { readonly health: PeerLinkHealth }) {
+  const className = "size-4 shrink-0";
+  if (health.kind === "expired") {
+    return <CircleXIcon aria-hidden className={cn(className, "text-destructive")} />;
+  }
+  if (health.kind === "failing") {
+    return <CircleAlertIcon aria-hidden className={cn(className, "text-destructive")} />;
+  }
+  if (health.kind === "unreachable") {
+    return <CircleAlertIcon aria-hidden className={cn(className, "text-warning")} />;
+  }
+  return health.expiresInDays === null ? (
+    <CircleCheckIcon aria-hidden className={cn(className, "text-success")} />
+  ) : (
+    <ClockAlertIcon aria-hidden className={cn(className, "text-warning")} />
+  );
+}
+
+/** The top of a machine's card: what it is, how it is reached or doing, and its name. */
+function CardHead({
+  icon,
+  label,
+  cardWidth,
+  mark,
+  dimmed = false,
+  children,
+}: {
+  readonly icon: ReactNode;
+  readonly label: string;
+  readonly cardWidth: number;
+  readonly mark: ReactNode;
+  readonly dimmed?: boolean;
+  readonly children: ReactNode;
+}) {
+  return (
+    <span className={cn("flex w-full items-center gap-3", dimmed && "opacity-60")}>
+      <span aria-hidden className="shrink-0 text-muted-foreground">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-xs leading-4 text-muted-foreground">{children}</span>
+        <span
+          className={cn(
+            "text-sm leading-5 font-semibold",
+            fleetNameLines(label, cardWidth) === 1
+              ? "block truncate"
+              : "line-clamp-2 wrap-anywhere",
+          )}
+          dir={textDirection(label)}
+        >
+          {label}
+        </span>
+      </span>
+      <span aria-hidden className="flex w-4 shrink-0 justify-center">
+        {mark}
+      </span>
+    </span>
+  );
+}
+
+/** The links a card leaves out still say when one of them is in trouble. */
+function MoreLinksMark({ edges }: { readonly edges: ReadonlyArray<FleetLinkEdge> }) {
+  const worst = edges.toSorted(byTrouble)[0];
+  return worst !== undefined && linkNeedsAttention(worst.health) ? (
+    <LinkMark health={worst.health} />
+  ) : (
+    <span aria-hidden className="size-4 shrink-0" />
+  );
+}
 
 interface LinkDrag {
   readonly sourceId: string;
@@ -1391,7 +1452,7 @@ const FleetScene = memo(function FleetScene({
 }) {
   const gt = useGT();
   const m = useMessages();
-  const [hover, setHover] = useState<FleetFocus | null>(null);
+  const [hover, setHover] = useState<FleetHover | null>(null);
   const [roving, setRoving] = useState(FLEET_CLIENT_NODE_ID);
   const [linkDrag, setLinkDrag] = useState<LinkDrag | null>(null);
   const handleDrag = useRef<{
@@ -1403,15 +1464,27 @@ const FleetScene = memo(function FleetScene({
   } | null>(null);
   // A drag ends with a click on the handle it started from; that click must not open the dialog.
   const swallowClick = useRef(false);
-  const focus = linkDrag === null ? (hover ?? selection) : null;
-  const lit = focus === null ? null : fleetNeighborhood(graph, stacks, focus);
-  // A passing pointer only picks out lines. Machines step back once something is selected.
+  // The lines show one machine's links: the one pointed at, else the selected one, else this
+  // one. Pointing at a line keeps it where it is and lets the others step back.
+  const pointed = hover?.kind === "edge" ? hover.cardId : hover?.id;
+  const homeId = fleetHomeId(graph);
+  const home: FleetFocus | null = homeId === null ? null : { kind: "node", id: homeId };
+  const focus: FleetFocus | null =
+    pointed === undefined || pointed === null || pointed === FLEET_CLIENT_NODE_ID
+      ? (selection ?? home)
+      : { kind: stacks.some((stack) => stack.id === pointed) ? "stack" : "node", id: pointed };
+  const lines =
+    linkDrag !== null || focus === null
+      ? []
+      : fleetLinkLines(graph, stacks, layout, focus)
+          // A dashed line goes under a solid one where they share a run.
+          .toSorted(
+            (a, b) => Number(lineDash(b) !== undefined) - Number(lineDash(a) !== undefined),
+          );
+  const pointedEdge = hover?.kind === "edge" ? hover.id : null;
+  // Machines step back once something is selected; a passing pointer only moves the lines.
   const chosen =
-    linkDrag !== null || selection === null
-      ? null
-      : focus === selection
-        ? lit
-        : fleetNeighborhood(graph, stacks, selection);
+    linkDrag !== null || selection === null ? null : fleetNeighborhood(graph, stacks, selection);
   const nodeById = new Map(graph.nodes.map((node) => [node.id, node]));
   const environmentById = new Map(
     environments.map((environment) => [
@@ -1420,15 +1493,11 @@ const FleetScene = memo(function FleetScene({
     ]),
   );
   const links = graph.edges.filter(isLinkEdge);
-  const pairs = fleetTwoWayLinks(graph);
   const usualAccess = fleetUsualAccess(graph);
   const labelOf = (id: string) => nodeById.get(id)?.label ?? "";
-  /** The other link of the two-way link `edge` is drawn for. */
-  const backOf = (edge: FleetLinkEdge) => pairs.get(edge.id)?.back;
   const routeEdges = graph.edges.filter(isRouteEdge);
   const focusRects = fleetFocusRects(layout);
   const tabStop = focusRects.has(roving) ? roving : FLEET_CLIENT_NODE_ID;
-  const titles = COLUMN_TITLES(gt);
   const isSelected = (kind: FleetFocus["kind"], id: string) =>
     selection?.kind === kind && selection.id === id;
   const fade = (dimmed: boolean) =>
@@ -1436,36 +1505,7 @@ const FleetScene = memo(function FleetScene({
       "transition-opacity duration-150 motion-reduce:transition-none",
       dimmed && "opacity-50 forced-colors:opacity-60",
     );
-  // Lines run the length of the map and cross each other, so one out of focus fades further
-  // than a machine does.
-  const fadeLine = (dimmed: boolean) =>
-    cn(
-      "transition-opacity duration-150 motion-reduce:transition-none",
-      dimmed && "opacity-25 forced-colors:opacity-40",
-    );
-  // A name on a line stays solid when out of focus, so the lines under it never show through:
-  // its text and outline step back instead.
-  const fadeName = (dimmed: boolean) =>
-    cn(
-      "transition-colors duration-150 motion-reduce:transition-none",
-      dimmed && "border-border/50 font-normal text-muted-foreground/45",
-    );
-  const routeLit = (edge: FleetRouteEdge) => lit === null || lit.edges.has(edge.id);
   const mainRoutes = fleetMainRoutes(graph);
-  const isMainRoute = (edge: FleetRouteEdge) => mainRoutes.get(edge.to)?.id === edge.id;
-  // A machine opens its other routes, and names them all, while it is the one in focus. At rest
-  // its card names the one in use.
-  const routeNamed = (edge: FleetRouteEdge) =>
-    focus?.kind === "node" &&
-    (focus.id === edge.to || (focus.id === FLEET_CLIENT_NODE_ID && isMainRoute(edge)));
-  const shownRoutes = routeEdges.filter((edge) => isMainRoute(edge) || routeNamed(edge));
-  // Painted last, so the routes in focus lie over the ones that are not.
-  const routePaintOrder =
-    lit === null ? shownRoutes : shownRoutes.toSorted((a, b) => +routeLit(a) - +routeLit(b));
-  const linkLit = (edge: FleetLinkEdge) =>
-    isSelected("edge", edge.id) || (lit?.edges.has(edge.id) ?? false);
-  // Painted last, so the links in focus lie over the ones that are not.
-  const paintOrder = lit === null ? links : links.toSorted((a, b) => +linkLit(a) - +linkLit(b));
   const dragAction = (targetId: string) =>
     linkDrag === null
       ? null
@@ -1477,13 +1517,11 @@ const FleetScene = memo(function FleetScene({
       : linkDrag !== null
         ? id !== linkDrag.sourceId && dragAction(id) === null
         : (chosen !== null && !chosen.nodes.has(id)) || (matches !== null && !matches.has(id));
-  // By the links it stands for: a host and a member can both be lit through other links.
-  const stackLit = (stack: FleetStack) =>
-    lit === null || stack.edgeIds.some((id) => lit.edges.has(id));
   const stackDimmed = (stack: FleetStack) =>
     linkDrag !== null
       ? false
-      : !stackLit(stack) || (matches !== null && !stack.memberIds.some((id) => matches.has(id)));
+      : (chosen !== null && !stack.memberIds.some((id) => chosen.nodes.has(id))) ||
+        (matches !== null && !stack.memberIds.some((id) => matches.has(id)));
   // A machine drawn on its own can be ticked for a batch link; the client and stacks cannot.
   const tickable = (id: string) => id !== FLEET_CLIENT_NODE_ID && layout.nodes.has(id);
   // A machine shown in the details but folded into a stack marks the stack it is in.
@@ -1491,7 +1529,7 @@ const FleetScene = memo(function FleetScene({
     selection?.kind === "node" &&
     !layout.nodes.has(selection.id) &&
     stack.memberIds.includes(selection.id);
-  const hoverProps = (target: FleetFocus) => ({
+  const hoverProps = (target: FleetHover) => ({
     onPointerEnter: () => setHover(target),
     onPointerLeave: () => setHover(null),
   });
@@ -1517,7 +1555,7 @@ const FleetScene = memo(function FleetScene({
     onReveal(rect);
   };
 
-  const focusProps = (target: FleetFocus, rect: FleetRect, label: string) => ({
+  const focusProps = (target: FleetCardFocus, rect: FleetRect, label: string) => ({
     type: "button" as const,
     "data-fleet-item": "",
     "data-fleet-node": target.id,
@@ -1549,7 +1587,7 @@ const FleetScene = memo(function FleetScene({
   });
   const nodeClass = (id: string) =>
     cn(
-      "absolute flex cursor-pointer items-center text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-pressed:border-primary aria-pressed:bg-accent forced-colors:focus-visible:outline-2 forced-colors:aria-pressed:outline-2",
+      "absolute flex cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-pressed:border-primary aria-pressed:bg-accent forced-colors:focus-visible:outline-2 forced-colors:aria-pressed:outline-2",
       fade(nodeDimmed(id)),
       linkDrag?.overId === id && "ring-2 ring-primary ring-inset",
     );
@@ -1617,8 +1655,14 @@ const FleetScene = memo(function FleetScene({
     },
   });
 
-  const dragSource = linkDrag === null ? undefined : layout.handles.get(linkDrag.sourceId);
+  const dragSource = linkDrag === null ? undefined : layout.ports.get(linkDrag.sourceId);
   const dragOver = linkDrag?.overId ?? null;
+  const connected = (id: string) => {
+    const node = nodeById.get(id);
+    return node?.kind === "environment" && node.phase === "connected";
+  };
+  // Only the machine the lines belong to wears their colour, so it is plain whose links they are.
+  const owner = linkDrag === null && focus?.kind === "node" ? focus.id : null;
 
   return (
     <div
@@ -1627,224 +1671,27 @@ const FleetScene = memo(function FleetScene({
       aria-description={gt`Arrow keys move between machines. Enter opens a machine's details, with its routes and links. Space selects a machine for linking several at once. Tab from an environment reaches its link button. Plus and minus zoom, zero fits the map.`}
       onKeyDown={onKeyDown}
     >
-      {(layout.columns.some((column) => column.id === "targets") ? layout.columns : []).map(
-        (column) => (
-          <p
-            key={column.id}
-            aria-hidden
-            style={{ left: column.x }}
-            className="absolute top-0 text-2xs font-medium whitespace-nowrap text-muted-foreground"
-          >
-            {titles[column.id]}
-          </p>
-        ),
-      )}
-      <svg
-        width={layout.width}
-        height={layout.height}
-        className="absolute top-0 left-0 overflow-visible"
-        fill="none"
-        strokeLinecap="round"
-      >
-        {routePaintOrder.map((edge) => {
-          const geometry = layout.routes.get(edge.id);
-          if (geometry === undefined) return null;
-          const style = ROUTE_STYLES[edge.state];
-          return (
-            <path
-              key={edge.id}
-              d={geometry.d}
-              stroke="currentColor"
-              strokeWidth={style.width}
-              strokeDasharray={style.dash}
-              className={cn(style.wire, fadeLine(!routeLit(edge)))}
-            />
-          );
-        })}
-        {stacks.map((stack) => {
-          const geometry = layout.stacks.get(stack.id);
-          if (geometry === undefined) return null;
-          const onPath = stackLit(stack);
-          return geometry.lines.map((line) => {
-            // A folded group of environments has one wire for all its routes, none in use.
-            if (line.access === null) {
-              return (
-                <path
-                  key={`${stack.id}:routes`}
-                  d={line.d}
-                  stroke="currentColor"
-                  strokeWidth={ROUTE_STYLES.idle.width}
-                  strokeDasharray={ROUTE_STYLES.idle.dash}
-                  className={cn(ROUTE_STYLES.idle.wire, fadeLine(lit !== null && !onPath))}
-                />
-              );
-            }
-            const mine = lit === null || lit.nodes.has(line.sourceId ?? "");
-            return (
-              <g
-                key={`${stack.id}:${line.sourceId}`}
-                className={cn("text-foreground", fadeLine(lit !== null && !(onPath && mine)))}
-                opacity={lit !== null && onPath && mine ? 1 : LINK_REST_OPACITY}
-              >
-                <path
-                  d={line.d}
-                  stroke="currentColor"
-                  strokeWidth={lit !== null && onPath && mine ? LINK_STROKE.lit : LINK_STROKE.rest}
-                />
-                {line.arrow === null ? null : (
-                  <path
-                    d={`M${line.arrow.x - 6} ${line.arrow.y - 3}L${line.arrow.x} ${line.arrow.y}L${line.arrow.x - 6} ${line.arrow.y + 3}Z`}
-                    fill="currentColor"
-                  />
-                )}
-              </g>
-            );
-          });
-        })}
-        {paintOrder.map((edge) => {
-          const geometry = layout.links.get(edge.id);
-          if (geometry === undefined) return null;
-          const selected = isSelected("edge", edge.id);
-          const back = backOf(edge);
-          // A two-way link is drawn in halves, each leading into the machine its link reaches,
-          // so a direction in trouble shows at its own end.
-          const parts: ReadonlyArray<readonly [string, FleetArrow, PeerLinkHealth]> =
-            geometry.twoWay !== null && back !== undefined
-              ? [
-                  [geometry.twoWay.forward, geometry.arrow, edge.health],
-                  [geometry.twoWay.back, geometry.twoWay.backArrow, back.health],
-                ]
-              : [[geometry.d, geometry.arrow, edge.health]];
-          return (
-            <g
-              key={edge.id}
-              className={cn("pointer-events-none", fadeLine(lit !== null && !linkLit(edge)))}
-              opacity={linkLit(edge) ? 1 : LINK_REST_OPACITY}
-            >
-              {parts.map(([d, arrow, health]) => (
-                <g
-                  key={d}
-                  className={
-                    selected
-                      ? "text-primary"
-                      : linkNeedsAttention(health)
-                        ? healthTone(health)
-                        : "text-foreground"
-                  }
-                >
-                  <path
-                    d={d}
-                    stroke="currentColor"
-                    strokeWidth={linkLit(edge) ? LINK_STROKE.lit : LINK_STROKE.rest}
-                    strokeDasharray={healthDash(health)}
-                  />
-                  <path
-                    d={`M${arrow.x - arrow.dir * 6} ${arrow.y - 3}L${arrow.x} ${arrow.y}L${arrow.x - arrow.dir * 6} ${arrow.y + 3}Z`}
-                    fill="currentColor"
-                  />
-                </g>
-              ))}
-            </g>
-          );
-        })}
-        {/* Pointer shortcut only: each link is also a row in its machines' details. Kept in a
-            fixed order apart from the painted lines, so focus never moves one under the pointer. */}
-        {links.map((edge) => {
-          const geometry = layout.links.get(edge.id);
-          if (geometry === undefined) return null;
-          const selected = isSelected("edge", edge.id);
-          return (
-            <path
-              key={edge.id}
-              aria-hidden
-              data-fleet-item=""
-              d={geometry.d}
-              stroke="transparent"
-              strokeWidth="14"
-              className="cursor-pointer"
-              onClick={() => onSelect(selected ? null : { kind: "edge", id: edge.id })}
-              {...hoverProps({ kind: "edge", id: edge.id })}
-            >
-              <title>{linkName(edge, backOf(edge), labelOf, gt, m)}</title>
-            </path>
-          );
-        })}
-        {linkDrag !== null && dragSource !== undefined ? (
-          <path
-            d={`M${dragSource.x} ${dragSource.y}C${dragSource.x + 48} ${dragSource.y} ${linkDrag.x - 48} ${linkDrag.y} ${linkDrag.x} ${linkDrag.y}`}
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeDasharray="5 4"
-            className="pointer-events-none text-primary"
-          />
-        ) : null}
-      </svg>
-      {shownRoutes.filter(routeNamed).map((edge) => {
-        const geometry = layout.routes.get(edge.id);
-        if (geometry === undefined) return null;
-        const { pill } = geometry;
+      {layout.regions.map((region) => {
+        const { label, icon: Icon } = regionTitle(region, nodeById, gt);
         return (
-          <span
-            key={edge.id}
-            aria-hidden
-            style={{ left: pill.x, top: pill.y, width: pill.width, height: pill.height }}
-            className={cn(
-              "absolute z-1 flex items-center justify-center rounded-full border bg-background px-1.5 text-2xs leading-none text-muted-foreground",
-              ROUTE_STYLES[edge.state].pill,
-              APPEAR,
-            )}
-          >
-            <span className="truncate">
-              {edge.routeLabel ?? routeKindLabel(edge.routeKind, gt)}
+          <div key={region.id} aria-hidden>
+            <div
+              style={{
+                left: region.rect.x,
+                top: region.rect.y,
+                width: region.rect.width,
+                height: region.rect.height,
+              }}
+              className="absolute rounded-2xl border border-border bg-foreground/2"
+            />
+            <span
+              style={{ left: region.tag.x, top: region.tag.y }}
+              className="absolute flex h-7 -translate-1/2 items-center gap-1.5 rounded-full border border-border border-t-foreground/20 bg-card px-3 text-sm whitespace-nowrap text-foreground"
+            >
+              <Icon className="size-4 shrink-0 text-muted-foreground" />
+              {label}
             </span>
-          </span>
-        );
-      })}
-      {links.map((edge) => {
-        const badge = layout.links.get(edge.id)?.badge;
-        if (!badge) return null;
-        const target = { kind: "edge", id: edge.id } as const;
-        const back = backOf(edge);
-        const health = back === undefined ? edge.health : worseLinkHealth(edge.health, back.health);
-        // The access most links share is said once, in the help and the details. A link that
-        // differs keeps its name; any other shows it while it is the one in focus.
-        const own = isSelected("edge", edge.id) || (focus?.kind === "edge" && focus.id === edge.id);
-        if (!own && (badge.onDemand || edge.link.access === usualAccess)) return null;
-        return (
-          <button
-            key={edge.id}
-            type="button"
-            data-fleet-item=""
-            tabIndex={-1}
-            aria-pressed={isSelected("edge", edge.id)}
-            aria-label={linkName(edge, back, labelOf, gt, m)}
-            // Ends at its own lane, in the gap between two cards.
-            style={{
-              top: badge.y,
-              height: badge.height,
-              maxWidth: badge.width,
-              right: layout.width - badge.x - badge.width,
-            }}
-            className={cn(
-              "absolute flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-1.5 text-2xs leading-none outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-pressed:border-primary aria-pressed:text-primary",
-              lit === null || lit.edges.has(edge.id) ? healthTone(health) : null,
-              badge.onDemand && "z-10 shadow-sm/5",
-              fadeName(lit !== null && !lit.edges.has(edge.id)),
-            )}
-            onClick={() => onSelect(isSelected("edge", edge.id) ? null : target)}
-            onFocus={() => setHover(target)}
-            onBlur={() => setHover(null)}
-            {...hoverProps(target)}
-          >
-            {back === undefined ? null : (
-              <ArrowUpDownIcon aria-hidden className="size-3 shrink-0" />
-            )}
-            <AccessMeter
-              access={edge.link.access}
-              className={cn(lit !== null && !lit.edges.has(edge.id) && "opacity-45")}
-            />
-            <span className="truncate">{m(accessConfig[edge.link.access].label)}</span>
-          </button>
+          </div>
         );
       })}
       {stacks.map((stack) => {
@@ -1883,7 +1730,7 @@ const FleetScene = memo(function FleetScene({
               }}. ${{ summary }}`;
         const partial = fleetStackPartial(stack);
         // The room the card adds below its name when some machines do not answer.
-        const partialBand = partial ? 20 : 0;
+        const partialBand = partial ? 24 : 0;
         const ToggleIcon = stack.expanded ? FoldVerticalIcon : UnfoldVerticalIcon;
         const hidden = count - stack.shownIds.length;
         return (
@@ -1900,7 +1747,7 @@ const FleetScene = memo(function FleetScene({
                   height: face.height,
                 }}
                 className={cn(
-                  "absolute rounded-lg border border-border bg-card transition-opacity duration-200 ease-out motion-reduce:transition-none",
+                  "absolute rounded-xl border border-border bg-card transition-opacity duration-200 ease-out motion-reduce:transition-none",
                   group !== null && "border-dashed",
                   stack.expanded && "opacity-0",
                 )}
@@ -1920,32 +1767,32 @@ const FleetScene = memo(function FleetScene({
               {...focusProps({ kind: "stack", id: stack.id }, face, spoken)}
               className={cn(
                 nodeClass(stack.id),
-                "flex-col items-stretch overflow-clip rounded-lg border bg-card hover:border-foreground/50",
-                partialBand > 0 ? "border-warning/60" : "border-foreground/25",
+                "flex-col items-stretch overflow-clip rounded-xl border bg-card hover:border-foreground/40",
+                partialBand > 0 ? "border-warning/60" : "border-border",
                 group !== null && "border-dashed",
                 holdsSelection(stack) && "ring-2 ring-primary ring-inset forced-colors:outline-2",
               )}
             >
-              <span className="flex min-h-0 min-w-0 flex-1 flex-col justify-center px-2.5 pr-8">
+              <span className="flex min-h-0 min-w-0 flex-1 flex-col justify-center px-3.5 pr-11">
                 <span className="flex items-center gap-1.5">
                   <span
                     dir="auto"
-                    className="truncate text-xs leading-4 font-semibold text-foreground"
+                    className="truncate text-sm leading-5 font-semibold text-foreground"
                   >
                     {group ?? rangeLabel}
                   </span>
                   {group === null ? null : (
-                    <span className="shrink-0 rounded-full bg-muted px-1.5 text-2xs leading-4 text-muted-foreground tabular-nums forced-colors:border">
+                    <span className="shrink-0 rounded-full bg-muted px-1.5 text-xs leading-4 text-muted-foreground tabular-nums forced-colors:border">
                       {count}
                     </span>
                   )}
                 </span>
                 {group !== null ? (
-                  <span className="block truncate text-2xs leading-4 text-muted-foreground">
+                  <span className="block truncate text-xs leading-4 text-muted-foreground">
                     {rangeLabel}
                   </span>
                 ) : (
-                  <span className="flex items-center gap-1.5 text-2xs leading-4 text-muted-foreground">
+                  <span className="flex items-center gap-1.5 text-xs leading-4 text-muted-foreground">
                     {only !== undefined && stack.sources.length === 1 ? (
                       <AccessMeter access={only.access} className="text-foreground/70" />
                     ) : null}
@@ -1965,7 +1812,7 @@ const FleetScene = memo(function FleetScene({
                 // The headline of a stack that is partly down: its own band, never cut short.
                 <span
                   style={{ height: partialBand }}
-                  className="flex shrink-0 items-center gap-1.5 border-t border-warning/30 bg-warning/16 px-2.5 text-2xs leading-none font-semibold text-warning-foreground forced-colors:border-t-2"
+                  className="flex shrink-0 items-center gap-1.5 border-t border-warning/30 bg-warning/16 px-3.5 text-xs leading-none font-medium text-warning-foreground forced-colors:border-t-2"
                 >
                   <TriangleAlertIcon aria-hidden className="size-3 shrink-0 text-warning" />
                   <span className="shrink-0 whitespace-nowrap tabular-nums">
@@ -2002,13 +1849,13 @@ const FleetScene = memo(function FleetScene({
               }
               aria-expanded={stack.expanded}
               style={{
-                left: face.x + face.width - 28,
-                top: face.y + (face.height - partialBand) / 2 - 11,
+                left: face.x + face.width - 36,
+                top: face.y + (face.height - partialBand) / 2 - 12,
               }}
-              className="absolute flex size-5.5 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+              className="absolute flex size-6 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
               onClick={() => onToggleStack(stack.id)}
             >
-              <ToggleIcon aria-hidden className="size-3.5" />
+              <ToggleIcon aria-hidden className="size-4" />
             </button>
             {more === null ? null : (
               // The rest are never drawn: the details list every machine, and can be searched.
@@ -2019,7 +1866,7 @@ const FleetScene = memo(function FleetScene({
                 tabIndex={fleetMoreNodeId(stack.id) === tabStop ? 0 : -1}
                 style={{ left: more.x, top: more.y, width: more.width, height: more.height }}
                 className={cn(
-                  "absolute flex cursor-pointer items-center rounded-md border border-dashed border-foreground/30 px-2 text-2xs leading-none text-muted-foreground outline-none hover:border-foreground/55 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                  "absolute flex cursor-pointer items-center rounded-md border border-dashed border-foreground/30 px-2 text-xs leading-none text-muted-foreground outline-none hover:border-foreground/55 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                   APPEAR,
                 )}
                 onClick={() => onSelect({ kind: "stack", id: stack.id })}
@@ -2040,32 +1887,81 @@ const FleetScene = memo(function FleetScene({
         if (rect === undefined) return null;
         const target = { kind: "node", id: node.id } as const;
         if (node.kind === "client") {
-          const ClientIcon = isElectron ? AppWindowIcon : GlobeIcon;
           return (
             <button
               key={node.id}
               {...focusProps(target, rect, node.label)}
+              className="absolute flex cursor-pointer flex-col items-center justify-between rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-pressed:bg-accent"
+            >
+              <span
+                className="max-w-full truncate text-sm leading-5 font-semibold text-foreground"
+                dir={textDirection(node.label)}
+              >
+                {node.label}
+              </span>
+              <span className="flex size-9 items-center justify-center rounded-full bg-info/30">
+                <span className="flex size-6 items-center justify-center rounded-full bg-info">
+                  <span className="size-3.5 rounded-full bg-white forced-colors:border" />
+                </span>
+              </span>
+            </button>
+          );
+        }
+        if (rect.height < 32) {
+          // Inside an open group: its name and state; the details have the rest.
+          const worst = links.filter((edge) => edge.to === node.id).toSorted(byTrouble)[0];
+          const state =
+            node.kind === "target"
+              ? worst === undefined
+                ? ""
+                : linkSummary(worst, gt, m)
+              : node.kind === "connect"
+                ? connectAvailabilityText(node.availability, gt)
+                : connectionStateText(node, environmentById.get(node.id), false, gt);
+          return (
+            <button
+              key={node.id}
+              {...focusProps(target, rect, `${node.label}, ${state}`)}
               className={cn(
                 nodeClass(node.id),
-                "gap-2 rounded-full border border-border bg-card px-3.5 text-foreground hover:border-foreground/30",
+                "items-center gap-1.5 rounded-lg border border-border bg-card px-2 text-foreground hover:border-foreground/40",
+                APPEAR,
               )}
             >
-              <ClientIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-              <span className="truncate text-xs font-semibold" dir={textDirection(node.label)}>
+              {node.kind === "target" && worst !== undefined ? (
+                <HealthGlyph health={worst.health} />
+              ) : (
+                <span
+                  aria-hidden
+                  className={cn(
+                    "size-2 shrink-0 rounded-full",
+                    node.kind === "environment" && node.enabled
+                      ? connectionPhaseDotClassName(node.phase)
+                      : "bg-muted-foreground/40",
+                  )}
+                />
+              )}
+              <span className="truncate text-xs leading-4" dir={textDirection(node.label)}>
                 {node.label}
               </span>
             </button>
           );
         }
-        const incoming = links.filter((edge) => edge.to === node.id);
+        const card = cn(
+          nodeClass(node.id),
+          "flex-col rounded-xl border border-border border-t-foreground/20 bg-card px-3.5 py-3 text-card-foreground hover:border-foreground/40",
+          owner === node.id && "border-info border-t-info hover:border-info",
+        );
         if (node.kind === "target") {
-          // One link in names its access here. Several are told apart by the one in focus:
+          const incoming = links.filter((edge) => edge.to === node.id);
+          // One link in names its access here. Several are told apart by the machine in focus:
           // hovering or selecting a host shows what that host may do on this machine.
-          const focused = incoming.filter((edge) => lit?.edges.has(edge.id));
+          const focused = incoming.filter((edge) =>
+            lines.some((line) => line.edge?.id === edge.id && line.direction === "out"),
+          );
           const shown =
             incoming.length === 1 ? incoming[0] : focused.length === 1 ? focused[0] : undefined;
           const first = shown ?? incoming.toSorted(byTrouble)[0];
-          const compact = rect.height < 32;
           return (
             <button
               key={node.id}
@@ -2077,96 +1973,42 @@ const FleetScene = memo(function FleetScene({
                   gt`known only through a link`,
                   ...incoming.map(
                     (edge) =>
-                      gt`from ${{ source: nodeById.get(edge.from)?.label ?? "" }}: ${{ summary: linkSummary(edge, gt, m) }}`,
+                      gt`from ${{ source: labelOf(edge.from) }}: ${{ summary: linkSummary(edge, gt, m) }}`,
                   ),
                 ].join(", "),
               )}
               className={cn(
-                nodeClass(node.id),
-                "gap-2 border bg-card text-foreground/90 hover:border-foreground/50 hover:text-foreground",
-                compact ? cn("rounded-md px-2", APPEAR) : "rounded-lg px-2.5",
-                first ? healthBorder(first.health) : "border-border",
+                card,
+                first && linkNeedsAttention(first.health) && healthBorder(first.health),
               )}
             >
-              <span className="flex w-3 shrink-0 justify-center">
-                {first ? <HealthGlyph health={first.health} /> : null}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span
-                  className={cn(
-                    "block truncate",
-                    compact ? "text-2xs leading-none" : "text-xs leading-4 font-medium",
-                  )}
-                  dir={textDirection(node.label)}
-                >
-                  {node.label}
-                </span>
-                {compact || !first ? null : (
-                  <span
-                    className={cn(
-                      "block truncate text-2xs leading-4",
-                      first.health.kind === "reachable" && first.health.expiresInDays === null
-                        ? "text-muted-foreground"
-                        : healthTone(first.health),
-                    )}
-                  >
-                    {shown === undefined
-                      ? gt({
-                          context:
-                            "how many machines hold a link to this machine; pairs with '# links out'",
-                        })`${plural(
-                          { count: incoming.length },
-                          {
-                            one: part`${n} link in`,
-                            other: part`${n} links in`,
-                          },
-                        )}`
-                      : first.health.kind === "reachable" && first.health.expiresInDays === null
-                        ? m(accessConfig[first.link.access].label)
-                        : // The meter beside it says the access, so trouble gets the room.
-                          healthLabel(first.health, gt)}
-                  </span>
-                )}
-              </span>
-              {compact || !shown ? null : (
-                <AccessMeter access={shown.link.access} className="text-foreground/70" />
-              )}
-            </button>
-          );
-        }
-        if (rect.height < 32) {
-          // Inside an open group of environments: its name and state; the details have the rest.
-          const state =
-            node.kind === "connect"
-              ? connectAvailabilityText(node.availability, gt)
-              : connectionStateText(node, environmentById.get(node.id), false, gt);
-          return (
-            <button
-              key={node.id}
-              {...focusProps(target, rect, `${node.label}, ${state}`)}
-              className={cn(
-                nodeClass(node.id),
-                "gap-1.5 rounded-md border border-dashed border-foreground/25 bg-card px-2 text-foreground/90 hover:border-foreground/50 hover:text-foreground",
-                APPEAR,
-              )}
-            >
-              <span
-                aria-hidden
-                className={cn(
-                  "size-2 shrink-0 rounded-full",
-                  node.kind === "environment" && node.enabled
-                    ? connectionPhaseDotClassName(node.phase)
-                    : "bg-muted-foreground/40",
-                )}
-              />
-              <span className="truncate text-2xs leading-none" dir={textDirection(node.label)}>
-                {node.label}
-              </span>
+              <CardHead
+                icon={<Link2Icon className="size-6" strokeWidth={1.15} />}
+                label={node.label}
+                cardWidth={rect.width}
+                mark={first ? <LinkMark health={first.health} /> : null}
+              >
+                {first === undefined
+                  ? null
+                  : shown === undefined
+                    ? gt({
+                        context:
+                          "how many machines hold a link to this machine; pairs with '# links out'",
+                      })`${plural(
+                        { count: incoming.length },
+                        {
+                          one: part`${n} link in`,
+                          other: part`${n} links in`,
+                        },
+                      )}`
+                    : linkNeedsAttention(first.health)
+                      ? healthLabel(first.health, gt)
+                      : m(accessConfig[first.link.access].label)}
+              </CardHead>
             </button>
           );
         }
         if (node.kind === "connect") {
-          const status = `${gt`Not added`} · ${connectAvailabilityText(node.availability, gt)}`;
           return (
             <button
               key={node.id}
@@ -2175,46 +2017,47 @@ const FleetScene = memo(function FleetScene({
                 rect,
                 gt`${{ label: node.label }}, on your T3 Connect account, not added to this app. ${{ status: connectAvailabilityText(node.availability, gt) }}`,
               )}
-              className={cn(
-                nodeClass(node.id),
-                "gap-2 rounded-lg border border-dashed border-foreground/30 bg-card/60 px-2.5 hover:border-foreground/55",
-              )}
+              className={cn(card, "border-dashed border-foreground/25")}
             >
-              <CloudIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-              <span className="min-w-0 flex-1">
-                <span
-                  className="block truncate text-xs leading-4 font-semibold text-foreground"
-                  dir={textDirection(node.label)}
-                >
-                  {node.label}
-                </span>
-                <span className="block truncate text-2xs leading-4 text-muted-foreground">
-                  {status}
-                </span>
-              </span>
+              <CardHead
+                icon={
+                  <EnvironmentMachineIcon
+                    kind={node.machine ?? "server"}
+                    className="size-6"
+                    strokeWidth={1.15}
+                  />
+                }
+                label={node.label}
+                cardWidth={rect.width}
+                mark={null}
+              >
+                {gt`Not added`} · {connectAvailabilityText(node.availability, gt)}
+              </CardHead>
             </button>
           );
         }
         const environment = environmentById.get(node.id);
         const routes = routeEdges.filter((edge) => edge.to === node.id);
-        const status = environmentStatusText(
+        const state = connectionStateText(
           node,
           environment,
           routes.length > 0 && routes.every((edge) => edge.state === "refused"),
-          links.filter((edge) => edge.from === node.id).length,
           gt,
         );
+        const note = node.phase === "connected" ? linksNoteText(node.outgoing, gt) : null;
+        const outgoing = links.filter((edge) => edge.from === node.id);
+        const workOn = canWorkOnText(outgoing.length, gt);
         // The card's state is short; the name carries the reason and what it leaves unknown.
         const spoken =
           node.phase === "connected"
-            ? status
-            : gt`${{ status: environment ? savedBackendStatus(environment, m).text : status }}. Links unknown`;
+            ? `${state}, ${note ?? workOn}`
+            : gt`${{ status: environment ? savedBackendStatus(environment, m).text : state }}. Links unknown`;
         const main = mainRoutes.get(node.id);
-        // A status that needs the room, such as links that did not load, has the line to itself.
-        const active = main?.state === "in-use" && node.outgoing === "loaded" ? main : undefined;
+        const active = main?.state === "in-use" ? main : undefined;
         const dimmed = !node.enabled || node.phase === "unsupported";
-        const handle = layout.handles.get(node.id);
-        const over = linkDrag?.overId === node.id;
+        const port = layout.ports.get(node.id);
+        const list = layout.lists.get(node.id);
+        const worst = outgoing.toSorted(byTrouble)[0];
         return (
           <div key={node.id} className="group/machine">
             <button
@@ -2231,64 +2074,143 @@ const FleetScene = memo(function FleetScene({
                 ].join(", "),
               )}
               className={cn(
-                nodeClass(node.id),
-                "gap-2.5 rounded-lg border border-border bg-card px-2.5 text-card-foreground hover:border-foreground/30",
+                card,
                 dimmed && "border-dashed",
-                over && "border-primary",
+                linkDrag?.overId === node.id && "border-primary",
               )}
             >
-              <EnvironmentMachineIcon
-                kind={node.machine ?? "server"}
-                className={cn("size-4 shrink-0 text-muted-foreground", dimmed && "opacity-60")}
-              />
-              <span className={cn("min-w-0 flex-1", dimmed && "opacity-70")}>
-                <span
-                  className="line-clamp-2 text-xs leading-4 font-semibold [overflow-wrap:anywhere]"
-                  dir={textDirection(node.label)}
-                >
-                  {node.label}
-                </span>
-                <span
-                  className={cn(
-                    "flex items-center gap-1.5 text-2xs leading-4",
-                    node.outgoing === "error" && node.phase === "connected"
-                      ? "text-destructive"
-                      : "text-muted-foreground",
-                  )}
-                >
+              <CardHead
+                icon={
+                  <EnvironmentMachineIcon
+                    kind={node.machine ?? "server"}
+                    className="size-6"
+                    strokeWidth={1.15}
+                  />
+                }
+                label={node.label}
+                cardWidth={rect.width}
+                dimmed={dimmed}
+                mark={
                   <span
-                    aria-hidden
                     className={cn(
-                      "size-1.5 shrink-0 rounded-full forced-colors:border",
+                      "size-2 shrink-0 rounded-full forced-colors:border",
                       node.enabled
                         ? connectionPhaseDotClassName(node.phase)
                         : "bg-muted-foreground/40",
                     )}
                   />
-                  <span className="truncate">
-                    {active === undefined
-                      ? status
-                      : `${active.routeLabel ?? routeKindLabel(active.routeKind, gt)} · ${status}`}
-                  </span>
+                }
+              >
+                {active === undefined
+                  ? state
+                  : `${active.routeLabel ?? routeKindLabel(active.routeKind, gt)}${routes.length > 1 ? ` +${routes.length - 1}` : ""}`}
+              </CardHead>
+              {list !== undefined && list.rows.size > 0 ? (
+                <span className="mt-2.5 block pl-9 text-xs leading-4 text-muted-foreground">
+                  {gt({
+                    context: "on a machine's card, above the list of machines it is linked to",
+                  })`Can work on`}
                 </span>
-              </span>
+              ) : list !== undefined ? (
+                <span className="mt-1 flex h-4 items-center gap-1.5 pl-9 text-xs leading-4 text-muted-foreground">
+                  {workOn}
+                  {worst !== undefined && linkNeedsAttention(worst.health) ? (
+                    <LinkMark health={worst.health} />
+                  ) : null}
+                </span>
+              ) : note === null ? null : (
+                <span
+                  className={cn(
+                    "mt-1 block w-full truncate pl-9 text-xs leading-4",
+                    node.outgoing === "error" ? "text-destructive" : "text-muted-foreground",
+                  )}
+                >
+                  {note}
+                </span>
+              )}
             </button>
-            {handle !== undefined && node.linking === "ready" ? (
+            {/* Pointer shortcuts only: each link is also a row in its machine's details. */}
+            {outgoing.map((edge) => {
+              const row = list?.rows.get(edge.id);
+              if (row === undefined) return null;
+              return (
+                <button
+                  key={edge.id}
+                  type="button"
+                  data-fleet-item=""
+                  tabIndex={-1}
+                  aria-pressed={isSelected("edge", edge.id)}
+                  aria-label={linkName(edge, labelOf, gt, m)}
+                  style={{ left: row.x, top: row.y, width: row.width, height: row.height }}
+                  className={cn(
+                    "absolute flex cursor-pointer items-center gap-2 rounded-md px-1.5 text-left text-sm leading-5 text-foreground outline-none hover:bg-accent aria-pressed:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                    fade(nodeDimmed(node.id)),
+                  )}
+                  onClick={() =>
+                    onSelect(isSelected("edge", edge.id) ? null : { kind: "edge", id: edge.id })
+                  }
+                  {...hoverProps({ kind: "edge", id: edge.id, cardId: node.id })}
+                >
+                  <LinkMark health={edge.health} />
+                  <span className="min-w-0 flex-1 truncate" dir={textDirection(labelOf(edge.to))}>
+                    {labelOf(edge.to)}
+                  </span>
+                  {/* The usual access is said once, in the help. A dropped connection is the
+                      mark's to say, and the other machine's card gives the reason. */}
+                  {linkNeedsAttention(edge.health) && edge.health.kind !== "unreachable" ? (
+                    <span className={cn("shrink-0 text-xs", healthTone(edge.health))}>
+                      {healthLabel(edge.health, gt)}
+                    </span>
+                  ) : edge.link.access === usualAccess ? null : (
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {m(accessConfig[edge.link.access].label)}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+            {list?.more == null ? null : (
+              <button
+                type="button"
+                data-fleet-item=""
+                tabIndex={-1}
+                style={{
+                  left: list.more.rect.x,
+                  top: list.more.rect.y,
+                  width: list.more.rect.width,
+                  height: list.more.rect.height,
+                }}
+                className={cn(
+                  "absolute flex cursor-pointer items-center gap-2 rounded-md px-1.5 text-left text-sm leading-5 text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                  fade(nodeDimmed(node.id)),
+                )}
+                onClick={() => onSelect(target)}
+                {...hoverProps(target)}
+              >
+                <MoreLinksMark
+                  edges={outgoing.filter((edge) => list.more?.edgeIds.includes(edge.id))}
+                />
+                {gt({
+                  context: "a card standing for the machines of a group that are not drawn",
+                })`and ${{ count: list.more.edgeIds.length }} more`}
+              </button>
+            )}
+            {port !== undefined && node.linking === "ready" ? (
               <button
                 type="button"
                 data-fleet-item=""
                 tabIndex={node.id === tabStop ? 0 : -1}
                 aria-label={gt`Link ${{ label: node.label }} to another machine`}
-                style={{ left: handle.x - 9, top: handle.y - 9 }}
+                style={{ left: port.x - 10, top: port.y - 10 }}
                 onFocus={(event) => {
                   // Its own bounds: it straddles the card's edge, so the card can be in view
                   // while half the handle is not.
                   if (event.currentTarget.matches(":focus-visible")) {
-                    onReveal({ x: handle.x - 9, y: handle.y - 9, width: 18, height: 18 });
+                    onReveal({ x: port.x - 10, y: port.y - 10, width: 20, height: 20 });
                   }
                 }}
                 className={cn(
-                  "absolute flex size-4.5 cursor-crosshair touch-none items-center justify-center rounded-full bg-primary text-primary-foreground outline-none hover:scale-110 focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-inset motion-safe:transition-transform motion-safe:duration-150 forced-colors:border",
+                  "absolute z-1 flex size-5 cursor-crosshair touch-none items-center justify-center rounded-full bg-primary text-primary-foreground outline-none hover:scale-110 focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-inset motion-safe:transition-transform motion-safe:duration-150 forced-colors:border",
                   // Shown on the machine under the pointer; always there without a pointer that hovers.
                   linkDrag?.sourceId !== node.id &&
                     !isSelected("node", node.id) &&
@@ -2296,12 +2218,82 @@ const FleetScene = memo(function FleetScene({
                 )}
                 {...handleProps(node.id)}
               >
-                <PlusIcon aria-hidden className="size-3" />
+                <PlusIcon aria-hidden className="size-3.5" />
               </button>
             ) : null}
           </div>
         );
       })}
+      {/* Over the boxes, which the lines cross to reach their cards; only a line's end is hit. */}
+      <svg
+        width={layout.width}
+        height={layout.height}
+        className="pointer-events-none absolute top-0 left-0 overflow-visible"
+        fill="none"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {layout.regions.map(({ id, route, nodeIds }) => {
+          if (route === null) return null;
+          const { x, y } = route.arrow;
+          const live = nodeIds.some(connected);
+          return (
+            <g
+              key={id}
+              stroke="currentColor"
+              className={live ? LINE_TONE.out : "text-foreground/30"}
+            >
+              <path d={route.d} strokeDasharray={live ? undefined : "4 4"} />
+              <path d={`M${x - 4.5} ${y - 5}L${x} ${y}L${x + 4.5} ${y - 5}`} />
+            </g>
+          );
+        })}
+        {lines.map((line) => {
+          const { edge, arrow } = line;
+          const back = arrow.x + arrow.side * 5;
+          return (
+            <g
+              key={line.key}
+              stroke="currentColor"
+              className={cn(
+                LINE_TONE[line.direction],
+                pointedEdge !== null && edge?.id !== pointedEdge && "opacity-30",
+              )}
+            >
+              <path d={line.d} strokeDasharray={lineDash(line)} />
+              <path
+                d={`M${back} ${arrow.y - 4.5}L${arrow.x} ${arrow.y}L${back} ${arrow.y + 4.5}`}
+              />
+              {edge === null ? null : (
+                <path
+                  aria-hidden
+                  data-fleet-item=""
+                  d={line.end}
+                  stroke="transparent"
+                  strokeWidth="14"
+                  strokeLinecap="butt"
+                  className="pointer-events-auto cursor-pointer"
+                  onClick={() =>
+                    onSelect(isSelected("edge", edge.id) ? null : { kind: "edge", id: edge.id })
+                  }
+                  {...hoverProps({ kind: "edge", id: edge.id, cardId: null })}
+                >
+                  <title>{linkName(edge, labelOf, gt, m)}</title>
+                </path>
+              )}
+            </g>
+          );
+        })}
+        {linkDrag !== null && dragSource !== undefined ? (
+          <path
+            d={`M${dragSource.x} ${dragSource.y}C${dragSource.x + dragSource.side * 48} ${dragSource.y} ${linkDrag.x - dragSource.side * 48} ${linkDrag.y} ${linkDrag.x} ${linkDrag.y}`}
+            stroke="currentColor"
+            strokeDasharray="5 4"
+            className="text-primary"
+          />
+        ) : null}
+      </svg>
       {[...selected].map((id) => {
         const rect = layout.nodes.get(id);
         if (rect === undefined) return null;
@@ -2315,7 +2307,7 @@ const FleetScene = memo(function FleetScene({
               width: rect.width + 6,
               height: rect.height + 6,
             }}
-            className="pointer-events-none absolute rounded-xl border-2 border-primary bg-primary/6"
+            className="pointer-events-none absolute rounded-2xl border-2 border-primary bg-primary/6"
           >
             <span className="absolute -top-2 -left-2 flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground forced-colors:border">
               <CheckIcon className="size-2.5" strokeWidth={3} />
