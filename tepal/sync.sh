@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Merges the newest T3 Code Nightly into the local branch, then checks and builds the result.
 # It never pushes or publishes. Run it again after you resolve a conflict or fix a failure.
+# .github/workflows/tepal-nightly.yml runs it every day.
 #
 #   bash tepal/sync.sh
 #
@@ -56,8 +57,9 @@ while IFS= read -r f; do
     if [ -f "$t" ]; then tests+=("${t#apps/web/}"); fi
   done
 done < <(git diff --name-only --diff-filter=d "$tag" HEAD -- apps/web/src)
+node apps/web/node_modules/playwright/cli.js install --only-shell chromium
 step "running ${#tests[@]} test files beside the code Tepal changes"
 (cd apps/web && vp test run --maxWorkers=1 "${tests[@]}")
 
 bash tepal/release.sh --dry-run
-step "ready. Push this commit to main, then run tepal/release.sh."
+step "ready. Pushing this commit to main publishes it."

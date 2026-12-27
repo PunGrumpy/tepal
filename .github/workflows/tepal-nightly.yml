@@ -1,0 +1,138 @@
+name: Tepal Nightly
+
+# Merges the newest T3 Code Nightly, checks it and opens a pull request from the `nightly` branch.
+# Merging that pull request publishes the build, see tepal-release.yml.
+on:
+  schedule:
+    - cron: "7 1 * * *" # 08:07 in Bangkok
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Naming bash turns on pipefail, so a failure before a pipe still fails the step.
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: tepal-nightly
+  cancel-in-progress: false
+
+env:
+  BASE: main
+  HEAD: nightly
+
+jobs:
+  # Runs T3 Code's code and its packages, so it gets no credential that can write.
+  check:
+    name: Merge and check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      changed: ${{ steps.result.outputs.changed }}
+      tag: ${{ steps.result.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Vite+
+        uses: ./.github/actions/setup-ci-deps
+        with:
+          install: "false"
+
+      # Continues an open pull request, so commits added to it stay and the branch only moves forward.
+      - name: Start from the open branch, or from main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -B "$HEAD" "origin/$BASE"
+          if git rev-parse -q --verify "origin/$HEAD" >/dev/null; then
+            git reset -q --hard "origin/$HEAD"
+            git merge --no-edit "origin/$BASE"
+          fi
+
+      - name: Merge and check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tepal/sync.sh 2>&1 | tee "$RUNNER_TEMP/sync.log"
+
+      - name: Pack the result
+        id: result
+        run: |
+          tag=$(git describe --tags --abbrev=0 --match 'v*-nightly.*')
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [ "$(git rev-parse HEAD)" = "$(git rev-parse "origin/$BASE")" ]; then
+            echo "Nothing new. Tepal is on $tag." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          mkdir "$RUNNER_TEMP/nightly"
+          git bundle create "$RUNNER_TEMP/nightly/nightly.bundle" "$HEAD" "^origin/$BASE"
+          {
+            echo "Merges T3 Code [$tag](https://github.com/pingdotgg/t3code/releases/tag/$tag)."
+            echo
+            echo "Types, translations, the tests beside Tepal's changes and the build passed. Nobody has looked at the screens, so new ones can still have T3 Code's look."
+            echo
+            echo "**Merging this publishes the build**, and Tepal installs it by itself where updates are scheduled."
+            both=$(sed -n '/changed by both/,/^sync: installing/p' "$RUNNER_TEMP/sync.log" | grep -v '^sync:' || true)
+            if [ -n "$both" ]; then
+              printf '\n<details><summary>Files that both T3 Code and Tepal changed</summary>\n\n```text\n%s\n```\n\n</details>\n' "$both"
+            fi
+          } > "$RUNNER_TEMP/nightly/body.md"
+
+      - name: Upload the result
+        if: steps.result.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly
+          path: ${{ runner.temp }}/nightly
+          retention-days: 3
+
+  propose:
+    name: Open the pull request
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # The workflow token may not push changes to workflow files, which most Nightlies have.
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          ssh-key: ${{ secrets.TEPAL_DEPLOY_KEY }}
+
+      - name: Download the result
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nightly
+          path: ${{ runner.temp }}/nightly
+
+      - name: Push and open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          before=$(git rev-parse -q --verify "origin/$HEAD" || true)
+          git fetch -q "$RUNNER_TEMP/nightly/nightly.bundle" "$HEAD"
+          commit=$(git rev-parse FETCH_HEAD)
+          git push origin "$commit:refs/heads/$HEAD"
+          title="feat: follow T3 Code ${TAG#v}"
+          open=$(gh pr list --head "$HEAD" --base "$BASE" --state open --json number --jq '.[0].number // empty')
+          seen=$(gh pr list --head "$HEAD" --base "$BASE" --state all --json headRefOid --jq "map(select(.headRefOid == \"$commit\")) | length")
+          if [ -n "$open" ] && [ "$before" = "$commit" ]; then
+            echo "Pull request #$open already has this build."
+          elif [ -n "$open" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$open" -f title="$title" -F body=@"$RUNNER_TEMP/nightly/body.md" --jq .html_url
+          elif [ "$seen" = 0 ]; then
+            gh pr create --head "$HEAD" --base "$BASE" --title "$title" --body-file "$RUNNER_TEMP/nightly/body.md"
+          else
+            echo "This build's pull request was closed, so it stays closed until there is something new."
+          fi | tee -a "$GITHUB_STEP_SUMMARY"

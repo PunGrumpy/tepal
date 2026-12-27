@@ -1,0 +1,85 @@
+name: Tepal Release
+
+# Builds and publishes what reached main. Run it by hand to get a draft, which no installer sees.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - apps/web/**
+      - packages/**
+      - pnpm-lock.yaml
+      - tepal/update.sh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Naming bash turns on pipefail, so a failure before a pipe still fails the step.
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: tepal-release
+  cancel-in-progress: false
+
+jobs:
+  # Runs T3 Code's code and its packages, so it gets no credential that can write.
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Vite+
+        uses: ./.github/actions/setup-ci-deps
+        with:
+          save-pnpm-store: "false"
+
+      - name: Build
+        run: |
+          git fetch -q --no-tags https://github.com/pingdotgg/t3code.git 'refs/tags/v*:refs/tags/v*'
+          bash tepal/release.sh --dry-run
+
+      - name: Upload the build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tepal
+          path: |
+            tepal/out/tepal.tar.gz
+            tepal/out/release.txt
+            tepal/out/update.sh
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout: tepal
+
+      - name: Download the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tepal
+          path: tepal/out
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT: ${{ github.event_name == 'workflow_dispatch' }}
+        run: bash tepal/release.sh --publish
