@@ -18,6 +18,7 @@ import {
   syntheticFileNameForLanguageId,
 } from "../../pierre-icons";
 import { Button } from "../ui/button";
+import { MiddleTruncate } from "../ui/middle-truncate";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { HighlightedCodeLines } from "./HighlightedCodeLines";
 import {
@@ -92,6 +93,15 @@ export function MarkdownCodeBlockFrame({
   );
 }
 
+const MAX_WHOLE_FILE_NAME = 32;
+
+/** Keeps the whole file name when a path is cut. A longer name is cut too, so its extension shows. */
+function fileNameTail(path: string): { tail?: number } {
+  const nameStart = path.lastIndexOf("/") + 1;
+  const tail = Array.from(path.slice(nameStart)).length;
+  return nameStart > 4 && tail > 0 && tail <= MAX_WHOLE_FILE_NAME ? { tail } : {};
+}
+
 function MarkdownCodeBlockTitleContent({
   fenceTitle,
   language,
@@ -106,9 +116,7 @@ function MarkdownCodeBlockTitleContent({
     return (
       <>
         <PierreEntryIcon pathValue={fenceTitle} kind="file" theme={theme} className="size-3.5" />
-        <span dir="ltr" className="truncate">
-          {fenceTitle}
-        </span>
+        <MiddleTruncate value={fenceTitle} {...fileNameTail(fenceTitle)} />
       </>
     );
   }
