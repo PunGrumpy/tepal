@@ -64,7 +64,7 @@ export function PullRequestLabelChip({
       {...(focusable && label.description ? { tabIndex: 0 } : {})}
       {...(color ? { style: { "--label": color } as CSSProperties } : {})}
     >
-      <span className="truncate" dir={textDirection(label.name)}>
+      <span className="truncate leading-4" dir={textDirection(label.name)}>
         {label.name}
       </span>
       {label.description ? <span className="sr-only">: {label.description}</span> : null}
