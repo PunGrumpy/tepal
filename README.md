@@ -102,7 +102,7 @@ APP_VERSION=0.1.19-nightly.YYYYMMDD.NNNN vp build
 
 ## Report a problem
 
-Restore the bundled frontend first. If the problem is still there, it belongs to [T3 Code](https://github.com/pingdotgg/t3code/issues). If it is gone, it belongs to Tepal, so please don't report it to T3 Code.
+Restore the bundled frontend first. If the problem is still there, it belongs to [T3 Code](https://github.com/pingdotgg/t3code/issues). If it is gone, it belongs to Tepal, so [report it here](https://github.com/PunGrumpy/tepal/issues/new?template=bug_report.yml) and not to T3 Code.
 
 ## Credits
 
