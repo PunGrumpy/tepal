@@ -19,7 +19,7 @@ T3 Code is on the left and Tepal is on the right, with the same data.
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | <img src=".github/readme/t3-sidebar.webp" width="256" alt="T3 Code's sidebar. Each thread takes two lines, and a question mark shows that one waits for an answer."> | <img src=".github/readme/tepal-sidebar.webp" width="336" alt="Tepal's sidebar. Each thread takes one line, and the waiting thread shows its question and two answers."> |
 
-**Nothing cuts the page.** The title and the panel buttons float over the conversation instead of sitting in a bar.
+**Nothing cuts the page.** The title and the panel buttons float over the conversation instead of sitting in a bar. They hide only the text right behind them.
 
 | T3 Code                                                                                                                  | Tepal                                                                                                                        |
 | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -36,7 +36,7 @@ Also different:
 > [!WARNING]
 > A custom frontend has full access to your T3 Code desktop app. It can read your conversations and projects, use your connected environments and run commands with your permissions. Read the source, and only install it if you trust it.
 
-You need the Nightly version of [T3 Code](https://t3.codes/download).
+You need the Nightly version of [T3 Code](https://t3.codes/download). You don't need the source code: the installer downloads a build that GitHub made from it.
 
 1. Download the installer and read it.
 
@@ -51,7 +51,7 @@ You need the Nightly version of [T3 Code](https://t3.codes/download).
    bash tepal-update.sh
    ```
 
-3. In T3 Code, choose **View > Use Custom Frontend…**, paste the folder path the installer printed and choose **Trust and Use**. On Windows and Linux, tap Alt to show the menu.
+3. In T3 Code, choose **View > Use Custom Frontend…**, paste the folder path the installer printed and choose **Trust and Use**. On Windows and Linux, tap Alt to show the menu. You do this once, because updates go into the same folder.
 
 Or give this to your coding agent:
 
@@ -67,7 +67,7 @@ Updating T3 Code does not update Tepal. Run the installer again, or let it check
 bash ~/.local/share/tepal/update.sh --schedule
 ```
 
-`--unschedule` stops that. Tepal follows T3 Code Nightly. A build that needs a newer T3 Code than yours waits until you update, and an older Tepal keeps working in a newer T3 Code. The app reloads by itself when a build changes.
+`--unschedule` stops that. Tepal follows T3 Code Nightly: GitHub looks for a new one every day, and a Tepal release follows once it is tested and approved. A build that needs a newer T3 Code than yours waits until you update, and an older Tepal keeps working in a newer T3 Code. The app reloads by itself when a build changes.
 
 ## Go back
 
@@ -90,14 +90,14 @@ bash ~/.local/share/tepal/update.sh --uninstall   # remove Tepal and its schedul
 
 Almost all of Tepal lives in [`apps/web`](apps/web), and the installer is in [`tepal`](tepal). The other folders are T3 Code, and their docs describe T3 Code.
 
-To run your own build you need [Vite+](https://viteplus.dev/guide/). Use the version **About T3 Code** shows, then pick the `apps/web/dist` folder in step 3.
+To run your own build you need [Vite+](https://viteplus.dev/guide/). Set `APP_VERSION` to the version **About T3 Code** shows, then pick the `apps/web/dist` folder in step 3.
 
 ```sh
 git clone --filter=blob:none https://github.com/PunGrumpy/tepal.git
 cd tepal
 vp i
 cd apps/web
-APP_VERSION=0.1.19-nightly.20261227.6859 vp build
+APP_VERSION=0.1.19-nightly.YYYYMMDD.NNNN vp build
 ```
 
 ## Report a problem
