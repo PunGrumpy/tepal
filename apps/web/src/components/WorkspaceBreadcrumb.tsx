@@ -81,7 +81,7 @@ export function WorkspacePageTitle({
   readonly children: ReactNode;
 }) {
   return (
-    <h1 className="flex h-9 min-w-0 items-center gap-2 rounded-full bg-card ps-3 pe-3.5 text-sm font-medium text-foreground shadow-lift sm:h-8 md:-ms-3.5 [&>svg]:size-4 [&>svg]:shrink-0">
+    <h1 className="flex h-9 min-w-0 items-center gap-2 rounded-full bg-card ps-3 pe-3.5 text-sm font-medium text-foreground shadow-lift-page-rim sm:h-8 md:-ms-3.5 [&>svg]:size-4 [&>svg]:shrink-0">
       {icon}
       <WorkspaceBreadcrumbText>{children}</WorkspaceBreadcrumbText>
     </h1>

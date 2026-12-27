@@ -315,14 +315,14 @@ export const ChatHeader = memo(function ChatHeader({
     >
       <WorkspaceBreadcrumb
         ariaLabel={gt`Thread breadcrumb`}
-        className="pointer-events-auto relative z-10 flex h-9 max-w-full items-center rounded-full bg-card ps-1.5 pe-3.5 shadow-lift sm:h-8"
+        className="pointer-events-auto relative z-10 flex h-9 max-w-full items-center rounded-full bg-card ps-1.5 pe-3.5 shadow-lift-page-rim sm:h-8"
       >
         {activeProject ? (
           <>
-            <WorkspaceBreadcrumbItem className="-me-0.5 sm:-me-1">
+            <WorkspaceBreadcrumbItem>
               {onNewThreadInProject === undefined ? (
                 <SharedTooltipTrigger
-                  render={<span className="inline-flex shrink-0 p-0.5" />}
+                  render={<span className="inline-flex shrink-0" />}
                   label={activeProjectName}
                 >
                   {projectIcon}
@@ -431,7 +431,7 @@ export const ChatHeader = memo(function ChatHeader({
               <ChevronDownIcon
                 aria-hidden
                 data-thread-title-chevron
-                className="absolute -end-3 size-3 text-muted-foreground opacity-0 transition-opacity group-hover/thread-title:opacity-100 group-focus-visible/thread-title:opacity-100"
+                className="absolute -end-3.5 size-3 text-muted-foreground opacity-0 transition-opacity group-hover/thread-title:opacity-100 group-focus-visible/thread-title:opacity-100"
               />
             </SharedTooltipTrigger>
           ) : (
@@ -467,7 +467,7 @@ export const ChatHeader = memo(function ChatHeader({
           ) : null}
         </WorkspaceBreadcrumbItem>
         {activeProjectName ? (
-          <WorkspaceBreadcrumbItem className="max-w-32 shrink-0 @max-md/header:hidden sm:ms-1">
+          <WorkspaceBreadcrumbItem className="ms-1.5 max-w-32 shrink-0 @max-md/header:hidden">
             <WorkspaceBreadcrumbText className="font-normal" dir={textDirection(activeProjectName)}>
               {activeProjectName}
             </WorkspaceBreadcrumbText>

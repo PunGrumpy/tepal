@@ -62,7 +62,7 @@ const buttonVariants = cva(
         "destructive-outline":
           "border-transparent bg-destructive/8 text-destructive-foreground [:hover,[data-pressed]]:bg-destructive/14",
         floating:
-          "[--control-icon-color:currentColor] rounded-full border-transparent bg-card text-foreground shadow-lift [:hover,[data-pressed]]:bg-accent",
+          "[--control-icon-color:currentColor] rounded-full border-transparent bg-card text-foreground shadow-lift-page-rim [:hover,[data-pressed]]:bg-accent",
         ghost:
           "[--control-icon-color:var(--contrast-muted-foreground)] border-transparent text-foreground data-pressed:bg-accent [:hover,[data-pressed]]:bg-accent",
         "ghost-muted":

@@ -59,6 +59,8 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   const gt = useGT();
   const ownerDocument = useOwnerWindow().document;
   const closeFromPanelByPointer = useRef(false);
+  // With the panel open, the right panel toggle sits in the panel's own tab bar.
+  const floatsOverPage = !(rightPanelOpen && showRightPanelControl);
   const threadPanelToggle = (
     <Toggle
       className="relative shrink-0 [-webkit-app-region:no-drag]"
@@ -90,7 +92,11 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
 
   return (
     <div
-      className="flex h-full shrink-0 items-center gap-1.5 [-webkit-app-region:no-drag]"
+      className={cn(
+        "flex shrink-0 items-center gap-1.5 rounded-full [-webkit-app-region:no-drag]",
+        // One rim for the group: a rim per button would paint over its neighbour.
+        floatsOverPage && "bg-background shadow-page-rim",
+      )}
       data-panel-layout-controls
     >
       {showThreadPanelControl ? threadPanelControl : null}

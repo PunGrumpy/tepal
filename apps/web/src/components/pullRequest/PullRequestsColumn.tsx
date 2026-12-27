@@ -131,10 +131,12 @@ export function PullRequestsColumn({
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- IntersectionObserver on the scroll marker condenses the topbar
   useEffect(() => {
     const marker = markerRef.current;
-    if (!marker) return;
+    const scroller = scrollRef.current;
+    if (!marker || !scroller) return;
+    const topbarHeight = Number.parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0;
     const observer = new IntersectionObserver(
       ([entry]) => setCondensed(entry ? !entry.isIntersecting : false),
-      { root: scrollRef.current },
+      { root: scroller, rootMargin: `-${topbarHeight}px 0px 0px` },
     );
     observer.observe(marker);
     return () => observer.disconnect();
@@ -187,13 +189,13 @@ export function PullRequestsColumn({
       <WorkspacePageHeader
         electron={isElectron}
         reserveNativeControls={!rightPanelOpen}
-        className="relative z-10"
+        className="floating-topbar"
       >
         {titlebarControls}
         {condensed ? (
           <WorkspaceBreadcrumb
             ariaLabel={gt`Pull request scope`}
-            className="pointer-events-auto flex h-9 items-center overflow-hidden rounded-full bg-card ps-3 pe-1.5 shadow-lift sm:h-8 md:-ms-3.5"
+            className="pointer-events-auto flex h-9 items-center overflow-hidden rounded-full bg-card ps-3 pe-1.5 shadow-lift-page-rim sm:h-8 md:-ms-3.5"
           >
             <WorkspaceBreadcrumbItem current className={cn(searchExpanded && "sr-only")}>
               <h1 className="truncate">
@@ -234,7 +236,7 @@ export function PullRequestsColumn({
         {condensed ? (
           <div
             ref={topbarSearchRef}
-            className="pointer-events-auto me-3 flex h-9 shrink items-center gap-0.5 rounded-full bg-card px-0.5 shadow-lift sm:h-8"
+            className="pointer-events-auto me-3 flex h-9 shrink items-center gap-0.5 rounded-full bg-card px-0.5 shadow-lift-page-rim sm:h-8"
           >
             <ExpandableSearch
               searchInput={searchInput}
@@ -253,9 +255,9 @@ export function PullRequestsColumn({
 
       <div
         ref={scrollRef}
-        className="topbar-scroll-fade scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto"
+        className="topbar-scroll-fade under-topbar scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto"
       >
-        <WorkspacePageContainer width="expanded" className="min-h-full gap-5 pt-5">
+        <WorkspacePageContainer width="expanded" className="min-h-full gap-5 pt-3">
           <div className="flex flex-col gap-3">
             <div ref={inFlowSearchRef} className="flex flex-wrap items-center gap-2">
               <div className="min-w-0 basis-full @lg/pr-list:min-w-48 @lg/pr-list:basis-0 @lg/pr-list:flex-1">
