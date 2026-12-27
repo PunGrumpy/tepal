@@ -308,7 +308,7 @@ export const ChatHeader = memo(function ChatHeader({
     <div
       ref={breadcrumbContainerRef}
       className={cn(
-        "flex min-w-0 flex-1 items-center gap-2 sm:gap-3 md:-ms-3",
+        "@container/header flex min-w-0 flex-1 items-center gap-2 sm:gap-3 md:-ms-3.5",
         rightPanelOpen ? "pr-12" : "pr-32 sm:pr-28",
       )}
       onContextMenu={handleHeaderContextMenu}
@@ -467,7 +467,7 @@ export const ChatHeader = memo(function ChatHeader({
           ) : null}
         </WorkspaceBreadcrumbItem>
         {activeProjectName ? (
-          <WorkspaceBreadcrumbItem className="ms-1.5 min-w-0 shrink-[4] max-lg:hidden">
+          <WorkspaceBreadcrumbItem className="ms-1.5 max-w-32 shrink-0 @max-md/header:hidden">
             <WorkspaceBreadcrumbText className="font-normal" dir={textDirection(activeProjectName)}>
               {activeProjectName}
             </WorkspaceBreadcrumbText>

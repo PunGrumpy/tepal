@@ -195,7 +195,7 @@ export function PullRequestsColumn({
         {condensed ? (
           <WorkspaceBreadcrumb
             ariaLabel={gt`Pull request scope`}
-            className="pointer-events-auto flex h-9 items-center overflow-hidden rounded-full bg-card ps-3 pe-1.5 shadow-lift sm:h-8 md:-ms-3"
+            className="pointer-events-auto flex h-9 items-center overflow-hidden rounded-full bg-card ps-3 pe-1.5 shadow-lift sm:h-8 md:-ms-3.5"
           >
             <WorkspaceBreadcrumbItem current className={cn(searchExpanded && "sr-only")}>
               <h1 className="truncate">

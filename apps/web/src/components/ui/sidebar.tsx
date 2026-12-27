@@ -793,7 +793,7 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
         "relative flex min-w-0 w-full flex-1 flex-col bg-background surface-grain",
         // Beside the sidebar the page is a sheet raised on the sidebar's ground. Its header gives up
         // the gap above and below, so its title stays level with the window's own controls.
-        "md:peer-data-[slot=sidebar]:my-(--workspace-sheet-gap) md:peer-data-[slot=sidebar]:me-(--workspace-sheet-gap) md:peer-data-[slot=sidebar]:h-[calc(100dvh-2*var(--workspace-sheet-gap))] md:peer-data-[slot=sidebar]:rounded-xl md:peer-data-[slot=sidebar]:shadow-rest md:peer-data-[slot=sidebar]:[--workspace-topbar-height:calc(var(--workspace-window-topbar-height)-2*var(--workspace-sheet-gap))] md:peer-data-[state=collapsed]:ms-(--workspace-sheet-gap)",
+        "md:peer-data-[slot=sidebar]:my-(--workspace-sheet-gap) md:peer-data-[slot=sidebar]:me-(--workspace-sheet-gap) md:peer-data-[slot=sidebar]:h-[calc(100dvh-2*var(--workspace-sheet-gap))] md:peer-data-[slot=sidebar]:rounded-(--workspace-sheet-radius) md:peer-data-[slot=sidebar]:shadow-rest md:peer-data-[slot=sidebar]:[--workspace-topbar-height:calc(var(--workspace-window-topbar-height)-2*var(--workspace-sheet-gap))] md:peer-data-[state=collapsed]:ms-(--workspace-sheet-gap)",
         className,
       )}
       data-slot="sidebar-inset"

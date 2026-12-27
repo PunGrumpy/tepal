@@ -789,7 +789,7 @@ export function IssuesPage() {
             </WorkspacePageTitle>
             <div className="min-w-0 flex-1" />
             <div
-              className="flex items-center gap-1 [-webkit-app-region:no-drag]"
+              className="flex items-center gap-1 md:-me-3.5 wco:me-0 [-webkit-app-region:no-drag]"
               data-workspace-titlebar-controls
             >
               <PanelLayoutControls

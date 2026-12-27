@@ -411,6 +411,8 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
               }
               className={cn(
                 "pointer-events-auto",
+                // Floating beside the title pill, it takes the pill's height.
+                !isSidebarVisible && "-ms-0.5 size-9! sm:ms-0 sm:size-8!",
                 isSidebarVisible && stageBackdropVariant && "relative top-auto translate-y-0",
               )}
               aria-label={gt`Toggle main sidebar`}

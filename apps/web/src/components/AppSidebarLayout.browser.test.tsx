@@ -45,6 +45,8 @@ describe("sidebar toggle shortcut", () => {
   });
 
   it("aligns the sidebar toggle icon with the sidebar icon column on Linux", async () => {
+    // The icon column only shows while the sidebar is open, whatever an earlier test left stored.
+    localStorage.removeItem("chat_thread_sidebar_open");
     await page.viewport(1280, 800);
     using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
     document.documentElement.classList.add("wco");
