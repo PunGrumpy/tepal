@@ -1,123 +1,115 @@
-<p align="center">
-  <a href="https://t3.codes">
-    <img src="./assets/prod/t3-black-web-icon-192x192.png" width="80" height="80" alt="T3 Code logo" />
-  </a>
-</p>
+# Tepal
 
-<h1 align="center">T3 Code</h1>
+A quieter interface for the [T3 Code](https://t3.codes) desktop app. Your threads, agents and settings stay as they are.
 
-<p align="center">The open-source control plane for coding agents.</p>
+Tepal is unofficial. It is based on T3 Code's source code, and it is not affiliated with, endorsed by or maintained by T3 Tools, Inc.
 
-<p align="center">
-  <a href="https://t3.codes/download"><strong>Download</strong></a> ·
-  <a href="https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824">iOS</a> ·
-  <a href="https://play.google.com/store/apps/details?id=com.t3tools.t3code">Android</a> ·
-  <a href="https://app.t3.codes">Web</a> ·
-  <a href="./docs/README.md">Docs</a> ·
-  <a href="https://discord.gg/jn4EGJjrvv">Discord</a>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/tepal-dark.webp">
+  <img src=".github/readme/tepal-light.webp" alt="A thread in Tepal. The sidebar shows thread groups in trays, and one thread asks its question right in its row. A card beside the chat shows the branch and the changes.">
+</picture>
 
-<p align="center">
-  <a href="https://t3.codes">
-    <img src="./.github/readme/hero.webp" width="100%" alt="T3 Code on desktop with a finished Claude thread, next to the phone app asking to approve a command from Codex" />
-  </a>
-</p>
+## What is different
 
-T3 Code runs the coding agents on your machine and gives them one fast interface. Start a thread at your desk, then approve the next step from your phone.
+T3 Code is on the left and Tepal is on the right, with the same data.
 
-It works with Claude Code, Codex, OpenCode, Grok Build, Antigravity, Kiro, Pi, Muse Code, fx, GitHub Copilot, and any [ACP](./docs/user/providers-acp.md) agent. If an agent is set up on your computer, T3 Code can control it.
+**Thread groups come first.** Each group sits in its own tray, with one line per thread. You can read an agent's question and answer it from the sidebar.
 
-## What you get
+| T3 Code                                                                                                                                                              | Tepal                                                                                                                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <img src=".github/readme/t3-sidebar.webp" width="256" alt="T3 Code's sidebar. Each thread takes two lines, and a question mark shows that one waits for an answer."> | <img src=".github/readme/tepal-sidebar.webp" width="336" alt="Tepal's sidebar. Each thread takes one line, and the waiting thread shows its question and two answers."> |
 
-- **Your subscriptions.** T3 Code does not resell tokens. It drives the agents you are already signed in to.
-- **Every agent in one place.** Change models in the middle of a thread. Let Claude hand a task to Codex.
-- **Desktop, web, and phone.** One server, and every client shows the same threads. There are apps for iOS and Android.
-- **Remote ready.** Run agents on any machine. Connect over your local network, Tailscale, or [T3 Connect](./docs/user/remote-access.md).
-- **Git built in.** Each thread can work in its own worktree. Review the diff, then commit, push, and open a pull request with one button.
-- **Fast.** Performance is a feature here. We measure it, and we treat a dropped frame as a bug.
-- **Open.** Source code is MIT licensed. If you don't like something, fork it under your own branding (see [Trademarks and forks](#trademarks-and-forks)).
+**Nothing cuts the page.** The title and the panel buttons float over the conversation instead of sitting in a bar.
+
+| T3 Code                                                                                                                  | Tepal                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| <img src=".github/readme/t3-thread.webp" alt="A thread in T3 Code, with the project and the title in a bar at the top."> | <img src=".github/readme/tepal-thread.webp" alt="The same thread in Tepal, with the title in a pill over the conversation."> |
+
+Also different:
+
+- **Usage fits on one page.** Cost, tokens, requests and cache hits by model sit above one table.
+- **Environments are a map.** You see each machine, where it runs and how this device reaches it.
+- **Every feature is still there.** Tepal restyles T3 Code and is not meant to remove anything. Fonts follow your T3 Code settings.
 
 ## Install
 
-### Desktop app
+> [!WARNING]
+> A custom frontend has full access to your T3 Code desktop app. It can read your conversations and projects, use your connected environments and run commands with your permissions. Read the source, and only install it if you trust it.
 
-[Download T3 Code](https://t3.codes/download) for macOS, Windows, or Linux. You can also use a package manager:
+You need the Nightly version of [T3 Code](https://t3.codes/download).
 
-| Platform       | Command                                                              |
-| -------------- | -------------------------------------------------------------------- |
-| macOS          | `brew install --cask t3-code`                                        |
-| Windows        | `winget install T3Tools.T3Code` or `scoop install extras/t3code`     |
-| Arch Linux     | `yay -S t3code-bin`                                                  |
-| Nix            | `nix profile add github:NixOS/nixpkgs/nixos-unstable#t3code`         |
-| Debian, Ubuntu | `.deb` from [Releases](https://github.com/pingdotgg/t3code/releases) |
+1. Download the installer and read it.
 
-If you haven't added the Extras bucket, run `scoop bucket add extras` before installing with Scoop.
+   ```sh
+   curl -fsSLo tepal-update.sh https://github.com/PunGrumpy/tepal/releases/latest/download/update.sh
+   less tepal-update.sh
+   ```
 
-### Command line
+2. Run it. It checks your T3 Code version and the download's checksum, then writes to `~/.local/share/tepal`.
 
-This installs the `t3` command. Run `t3` to start the server and open the web app.
+   ```sh
+   bash tepal-update.sh
+   ```
 
-```bash
-curl -fsSL https://t3.codes/install.sh | sh
+3. In T3 Code, choose **View > Use Custom Frontend…**, paste the folder path the installer printed and choose **Trust and Use**. On Windows and Linux, tap Alt to show the menu.
+
+Or give this to your coding agent:
+
+```text
+Install Tepal by following the Install section of https://github.com/PunGrumpy/tepal. Read update.sh before you run it and tell me what it does. Then tell me which folder to choose in T3 Code.
 ```
 
-On Windows, in PowerShell:
+## Update
 
-```powershell
-irm https://t3.codes/install.ps1 | iex
+Updating T3 Code does not update Tepal. Run the installer again, or let it check at login and every 6 hours:
+
+```sh
+bash ~/.local/share/tepal/update.sh --schedule
 ```
 
-To try it once without an install, run `npx t3@latest`.
+`--unschedule` stops that. A build that needs a newer T3 Code than yours is not installed. The app reloads by itself when a build changes.
 
-### Phone
+## Go back
 
-Get the app from the [App Store](https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824) or [Google Play](https://play.google.com/store/apps/details?id=com.t3tools.t3code). Then follow [remote access](./docs/user/remote-access.md) to connect it to your computer.
+**View > Restore Bundled Frontend** brings T3 Code's own interface back, even if this one is stuck.
 
-### Sign in to an agent
+```sh
+bash ~/.local/share/tepal/update.sh --rollback    # the build before this one
+bash ~/.local/share/tepal/update.sh --uninstall   # remove Tepal and its schedule
+```
 
-T3 Code needs one agent that is installed and signed in. For example, install [Claude Code](https://claude.com/product/claude-code) and run `claude auth login`, or install [Codex CLI](https://developers.openai.com/codex/cli) and run `codex login`.
+## Platforms
 
-[Provider setup](./docs/user/install.md#providers) has the steps for each agent. [Install T3 Code](./docs/user/install.md) covers nightly builds, AppImage, WSL, and NixOS.
+| Platform | State                                                                                                                                 |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| macOS    | Used every day.                                                                                                                       |
+| Linux    | The installer is tested, the desktop app is not. It can't detect your T3 Code version, so set `TEPAL_APP_VERSION` to have it checked. |
+| Windows  | Not tested. The installer needs Bash, and there is no schedule.                                                                       |
 
-## "Wait, what are you selling me?"
+## Source
 
-Nothing. We built T3 Code because we wanted the best possible development experience with agents. We were inspired by existing solutions like the Codex desktop app, Conductor, Claude Desktop and Cursor Glass, but none met our bar.
+Almost all of Tepal lives in [`apps/web`](apps/web), and the installer is in [`tepal`](tepal). The other folders are T3 Code, and their docs describe T3 Code.
 
-We wanted something performant, remote-ready, and truly open. If we ever go the wrong direction, we want you to have everything you need to fork the source code and build the tool that you want, under your own name and branding.
+To run your own build you need [Vite+](https://viteplus.dev/guide/). Use the version **About T3 Code** shows, then pick the `apps/web/dist` folder in step 3.
 
-## Documentation
+```sh
+git clone --filter=blob:none https://github.com/PunGrumpy/tepal.git
+cd tepal
+vp i
+cd apps/web
+APP_VERSION=0.1.19-nightly.20261227.6859 vp build
+```
 
-- [Install and first run](./docs/user/install.md)
-- [Remote access from a phone or another machine](./docs/user/remote-access.md)
-- [Permission modes](./docs/user/permission-modes.md)
-- [Source control](./docs/user/source-control.md)
-- [Connect outside agents over MCP](./docs/user/outside-agents.md)
-- [FAQ](./docs/user/faq.md)
+## Report a problem
 
-[All docs](./docs/README.md) has the full list.
+Restore the bundled frontend first. If the problem is still there, it belongs to [T3 Code](https://github.com/pingdotgg/t3code/issues). If it is gone, it belongs to Tepal, so please don't report it to T3 Code.
 
-## Contributing
+## Credits
 
-We have limited review capacity. Small, focused fixes are the most likely to be merged. Features need an approved discussion first.
-
-- Read [CONTRIBUTING.md](./CONTRIBUTING.md) before you report a bug or open a pull request.
-- Put feature requests in [Ideas](https://github.com/pingdotgg/t3code/discussions/categories/ideas).
-- Build from source with the [development runbook](./docs/operations/00_development.md#first-checkout). The [architecture overview](./docs/internals/01_architecture.md) explains how it works.
-- Get help in [Discord](https://discord.gg/jn4EGJjrvv).
+- [T3 Code](https://github.com/pingdotgg/t3code) by T3 Tools, Inc.
+- [refurnish](https://github.com/maria-rcks/refurnish) by maria-rcks showed how to do this as a custom frontend.
+- Icons are based on [Lucide](https://lucide.dev). The Agent icon is Vercel's.
 
 ## License
 
-The source code in this repository is licensed under the [MIT License](./LICENSE).
-
-## Trademarks and forks
-
-The MIT license applies **only to the source code**. It does not grant any rights to T3 Tools, Inc.'s trademarks, branding, or trade dress, including the **T3 Code** name, wordmark, logos, and application icons.
-
-If you fork, redistribute, or build on T3 Code's source code:
-
-- **Use your own branding.** Replace the T3 Code name, wordmark, logos, and application icons in any public fork, redistributed build, website, package, or app store listing.
-- **Be explicitly clear that your project is unofficial.** Do not use the T3 Code name, wordmark, logo, or branding in your own projects without making it unmistakably clear that your project is unofficial and not affiliated with or endorsed by T3 Tools, Inc.
-
-Using our name, wordmark, logo, or branding in a way that suggests official status or affiliation is trademark infringement and unlawful. **Any project indicating or implying that it is an official version of T3 Code when it is not will be pursued to the full extent of the law.**
-
-See [TRADEMARK.md](./TRADEMARK.md) for the full trademark and branding policy.
+The source code is under the [MIT License](LICENSE). T3 Code's name and logo belong to T3 Tools, Inc. and are not covered by it. See the [trademark policy](TRADEMARK.md). The Agent icon is not covered either.
