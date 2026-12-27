@@ -1,6 +1,7 @@
 name: Tepal Release
 
-# Builds and publishes what reached main. Run it by hand to get a draft, which no installer sees.
+# Builds and publishes what reached main. Run by hand on main, it makes a draft, which no installer sees.
+# Run by hand on another branch, it only builds: gh run download <run id> --name tepal
 on:
   push:
     branches:
@@ -60,6 +61,7 @@ jobs:
 
   publish:
     name: Publish
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
