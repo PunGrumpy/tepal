@@ -26,6 +26,12 @@ export interface ConnectionDiagnosisHop {
 export interface ConnectionDiagnosis {
   /** Names the part that failed, e.g. "Mac mini's tunnel is offline". */
   readonly headline: string;
+  /** What the headline is about, for copy that already names the host. */
+  readonly failure: {
+    readonly hop: ConnectionHop;
+    readonly cause: Located["cause"];
+    readonly reason: ConnectionAttemptError["reason"] | null;
+  };
   readonly retryAttempt: number | null;
   readonly hops: ReadonlyArray<ConnectionDiagnosisHop>;
   readonly steps: ReadonlyArray<string>;
@@ -505,6 +511,7 @@ export function presentConnectionDiagnosis(
 
   return {
     headline: headline(host, located, failure, resolve),
+    failure: { hop: located.hop, cause: located.cause, reason: failure?.reason ?? null },
     retryAttempt:
       presentConnectionState(input.state).phase === "reconnecting" ? input.state.attempt : null,
     hops,

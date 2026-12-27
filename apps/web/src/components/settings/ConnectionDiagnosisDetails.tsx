@@ -22,6 +22,7 @@ import { useNowSecond } from "../../hooks/useNowSecond";
 import { cn } from "../../lib/utils";
 import { retryClerkLoad } from "../clerk/clerkLoadFailure";
 import { Button } from "../ui/button";
+import { connectionDiagnosisBrief } from "./connectionDiagnosisBrief";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 
 /**
@@ -58,13 +59,15 @@ export function useConnectionDiagnosis(environment: EnvironmentPresentation) {
   return { diagnosis, state, relayOnly };
 }
 
-/** The failure headline alone, for banners outside Settings. */
-export function ConnectionDiagnosisHeadline({
+/** The failure headline without the host's name, for a notice whose title already says it. */
+export function ConnectionDiagnosisBrief({
   environment,
 }: {
   readonly environment: EnvironmentPresentation;
 }) {
-  return useConnectionDiagnosis(environment).diagnosis?.headline ?? null;
+  const m = useMessages();
+  const { diagnosis } = useConnectionDiagnosis(environment);
+  return diagnosis && connectionDiagnosisBrief(diagnosis, m);
 }
 
 const HOP_MARK = { ok: "✓", failed: "✕", unchecked: "–" } as const;
