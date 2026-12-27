@@ -1,0 +1,34 @@
+name: Tepal problem or idea
+description: Something looks wrong or could be better in Tepal, the interface.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        First choose **View > Restore Bundled Frontend** in T3 Code. If the problem is still there, report it to [T3 Code](https://github.com/pingdotgg/t3code/issues) instead.
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you see, or what would you like?
+      description: For a problem, say where it is and how to get there.
+      placeholder: In a long thread, the title covers the first line of a code block.
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Tepal version and system
+      description: "To find the version, run `grep release ~/.local/share/tepal/current.txt`"
+      placeholder: tepal-20261227.6872-f639458, macOS
+    validations:
+      required: true
+
+  - type: upload
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: This page is public, so hide private project and thread names first.
+    validations:
+      required: false
+      accept: ".png,.jpg,.jpeg,.gif,.webp,.mp4,.mov"
