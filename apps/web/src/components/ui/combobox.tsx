@@ -120,11 +120,11 @@ function ComboboxSearchInput({
   ...props
 }: React.ComponentProps<typeof ComboboxInput> & { pending?: boolean }) {
   return (
-    <label className="block min-w-0 shrink-0 cursor-text px-2 pt-2">
-      <div className="relative rounded-full bg-accent focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/50">
+    <label className="block min-w-0 shrink-0 cursor-text px-1 pt-1">
+      <div className="relative rounded-lg bg-accent focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/50">
         <SearchIcon
           aria-hidden="true"
-          className="pointer-events-none absolute top-2 left-2.5 size-4 shrink-0 text-muted-foreground/55"
+          className="pointer-events-none absolute top-2 left-2 size-4 shrink-0 text-muted-foreground/55"
         />
         <ComboboxInput
           // The wrapping label has no text, so without this the field has no accessible name.

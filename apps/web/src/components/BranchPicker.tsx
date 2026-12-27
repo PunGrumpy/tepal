@@ -136,7 +136,7 @@ export function BranchPicker({
             {isLoadingRefs ? gt`Loading refs...` : <T>No refs found.</T>}
           </ComboboxEmpty>
           <div className="relative flex min-h-0 w-full max-h-56 flex-1 flex-col overflow-hidden">
-            <ComboboxListVirtualized className="flex size-full min-h-0 min-w-0 flex-col">
+            <ComboboxListVirtualized flush className="flex size-full min-h-0 min-w-0 flex-col">
               <LegendList<string>
                 ref={branchScrollRef}
                 data={filteredItems}
@@ -153,7 +153,7 @@ export function BranchPicker({
                 onEndReached={fetchNextBranchPage}
                 onEndReachedThreshold={0.5}
                 className={cn(
-                  "min-h-0 max-h-56 scrollbar-gutter-stable overflow-x-hidden overscroll-y-contain ps-1 pe-0 py-2",
+                  "min-h-0 max-h-56 scrollbar-gutter-stable overflow-x-hidden overscroll-y-contain ps-1 pe-0 py-1",
                   getVirtualizedScrollFadeClassName({
                     top: showTopBranchScrollFade,
                     bottom: showBottomBranchScrollFade,

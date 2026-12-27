@@ -97,24 +97,24 @@ function MenuSearchInput({
   ...props
 }: Omit<InputProps, "className" | "size" | "unstyled" | "nativeInput"> & { busy?: boolean }) {
   return (
-    <label className="block min-w-0 shrink-0 cursor-text px-2 pt-1.5 pb-1">
-      <div className="relative -translate-y-px border-b border-border/70 pb-1.5 transition-colors focus-within:border-ring">
+    <label className="block min-w-0 shrink-0 cursor-text pb-1">
+      <div className="relative rounded-lg bg-accent focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/50">
         {busy ? (
           <Spinner
             aria-hidden="true"
             size="md"
             tone="muted"
-            className="pointer-events-none absolute top-1.5 left-0"
+            className="pointer-events-none absolute top-2 left-2"
           />
         ) : (
           <SearchIcon
             aria-hidden="true"
-            className="pointer-events-none absolute top-1.5 left-0 size-4 shrink-0 text-muted-foreground/55"
+            className="pointer-events-none absolute top-2 left-2 size-4 shrink-0 text-muted-foreground/55"
           />
         )}
         <Input
           {...props}
-          className="rounded-none bg-transparent text-sm [&_input]:h-6.5 [&_input]:pl-5 [&_input]:font-sans [&_input]:leading-6.5"
+          className="rounded-none bg-transparent text-sm [&_input]:h-8 [&_input]:pe-3 [&_input]:pl-8 [&_input]:font-sans [&_input]:leading-8"
           size="sm"
           unstyled
           onKeyDown={(event) => {
