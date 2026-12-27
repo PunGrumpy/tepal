@@ -19,7 +19,8 @@ build() {
   app=${app#v}
   commit=$(git rev-parse HEAD)
   release=tepal-${app#*-nightly.}-${commit:0:7}
-  (cd apps/web && APP_VERSION=$app vp build)
+  # On GitHub the build would otherwise take this repository for the app's own and link to release notes that don't exist.
+  (cd apps/web && APP_VERSION=$app T3CODE_DESKTOP_UPDATE_REPOSITORY=pingdotgg/t3code vp build)
   rm -rf "${OUT:?}"
   mkdir -p "$OUT/stage"
   cp -R apps/web/dist "$OUT/stage/app"
