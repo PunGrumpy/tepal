@@ -243,6 +243,6 @@ case ${1:-} in
   --unschedule) unschedule ;;
   --rollback) rollback ;;
   --uninstall) uninstall ;;
-  -h | --help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//' ;;
+  -h | --help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) die "unknown option $1. Try --help." ;;
 esac

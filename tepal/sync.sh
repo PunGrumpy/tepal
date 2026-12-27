@@ -42,8 +42,11 @@ step "installing packages"
 vp i --frozen-lockfile >/dev/null
 step "checking types"
 # Plain tsc reports TS2871 on a line T3 Code's own check accepts.
-types=$(effect-tsgo tsc --noEmit -p apps/web/tsconfig.json --singleThreaded | grep ' error ' | grep -v ' error TS2871:' || true)
-[ -z "$types" ] || die "type errors:"$'\n'"$types"
+if ! types=$(effect-tsgo tsc --noEmit -p apps/web/tsconfig.json --singleThreaded); then
+  [ -n "$types" ] || die "the type check stopped without a result"
+  types=$(echo "$types" | grep -v ' error TS2871:' || true)
+  [ -z "$types" ] || die "type errors:"$'\n'"$types"
+fi
 step "checking translations"
 (cd apps/web && vp exec gt generate --check >/dev/null)
 
