@@ -1,7 +1,7 @@
 import type { ProviderInstanceConfig } from "@t3tools/contracts/providerInstance";
 import type { ServerProvider } from "@t3tools/contracts/server";
 import { useMessages } from "gt-react";
-import { DownloadIcon } from "lucide-react";
+import { DownloadIcon, InfoIcon } from "lucide-react";
 
 import { providerAccountTextStyle } from "../chat/ProviderAccountTag";
 import { cn } from "../../lib/utils";
@@ -51,6 +51,8 @@ export function ProviderInstanceRow({
   const plan = version.progress === null ? summary.account : undefined;
   const versionWarning = version.problem !== null || hasCompatibilityWarning;
   const versionNotice = version.problem ?? version.advisory?.title;
+  const VersionIcon =
+    version.problem === null && version.advisory?.checkFailed ? InfoIcon : DownloadIcon;
 
   return (
     <button
@@ -87,7 +89,7 @@ export function ProviderInstanceRow({
           ) : null}
           {versionNotice ? (
             <>
-              <DownloadIcon
+              <VersionIcon
                 aria-hidden
                 className={cn(
                   "size-3.5 shrink-0 self-center",
