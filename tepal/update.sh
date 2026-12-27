@@ -3,7 +3,7 @@
 # Not affiliated with T3 Tools, Inc.
 #
 #   bash update.sh                install, or update to the latest build
-#   bash update.sh --schedule     check at login and every 6 hours, without sudo
+#   bash update.sh --schedule     check at login, every 6 hours and when T3 Code updates (macOS), without sudo
 #   bash update.sh --unschedule   stop checking
 #   bash update.sh --rollback     go back to the previous build and skip the current one
 #   bash update.sh --uninstall    remove Tepal and the schedule
@@ -19,6 +19,7 @@ BASE=${TEPAL_RELEASES_URL:-https://github.com/PunGrumpy/tepal/releases}
 DIR=${TEPAL_DIR:-$HOME/.local/share/tepal}
 LABEL=io.github.pungrumpy.tepal.update
 PLIST=$HOME/Library/LaunchAgents/$LABEL.plist
+APP_PLISTS=("/Applications/T3 Code (Nightly).app/Contents/Info.plist" "$HOME/Applications/T3 Code (Nightly).app/Contents/Info.plist")
 UNITS=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
 
 say() { printf 'tepal: %s\n' "$*"; }
@@ -35,10 +36,10 @@ sha256() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum 
 
 app_version() {
   if [ -n "${TEPAL_APP_VERSION:-}" ]; then echo "$TEPAL_APP_VERSION"; return; fi
-  local app
-  for app in "/Applications/T3 Code (Nightly).app" "$HOME/Applications/T3 Code (Nightly).app"; do
-    if [ -f "$app/Contents/Info.plist" ]; then
-      /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist"
+  local plist
+  for plist in "${APP_PLISTS[@]}"; do
+    if [ -f "$plist" ]; then
+      /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist"
       return
     fi
   done
@@ -53,6 +54,8 @@ check_app() { # version the build was made for
   want=$(sortable "$1")
   [ -n "$want" ] || die "the release names an unknown T3 Code version: $1"
   if [ -z "$(sortable "$have")" ]; then
+    # The app is missing for a moment while it updates itself, and the schedule runs again once it is back.
+    if [ "$(uname -s)" = Darwin ] && [ -f "$DIR/current.txt" ]; then die "couldn't find T3 Code Nightly. Nothing was changed."; fi
     say "couldn't detect T3 Code Nightly. This build is for $1 or newer."
   elif [[ $(sortable "$have") < $want ]]; then
     die "this build needs T3 Code $1 or newer, and you have $have. Update T3 Code first. Nothing was changed."
@@ -165,6 +168,7 @@ schedule() {
 <key>EnvironmentVariables</key><dict><key>TEPAL_DIR</key><string>$DIR</string></dict>
 <key>RunAtLoad</key><true/>
 <key>StartInterval</key><integer>21600</integer>
+<key>WatchPaths</key><array><string>${APP_PLISTS[0]}</string><string>${APP_PLISTS[1]}</string></array>
 <key>ProcessType</key><string>Background</string>
 <key>StandardOutPath</key><string>$DIR/update.log</string>
 <key>StandardErrorPath</key><string>$DIR/update.log</string>
@@ -196,7 +200,7 @@ UNIT
       ;;
     *) die "there is no schedule for $(uname -s). Run this script again to update." ;;
   esac
-  say "checking at login and every 6 hours"
+  say "checking at login, every 6 hours and, on macOS, when T3 Code updates"
 }
 
 unschedule() {
@@ -217,9 +221,10 @@ unschedule() {
 }
 
 uninstall() {
-  unschedule
   [ -e "$DIR" ] || { say "nothing is installed in $DIR"; return; }
   owned || die "Tepal didn't create $DIR, so it stays"
+  # The schedule may belong to another TEPAL_DIR.
+  if grep -qsF "$DIR/update.sh" "$PLIST" "$UNITS/$LABEL.service"; then unschedule; fi
   rm -rf -- "${DIR:?}"
   say "removed $DIR. In T3 Code, choose View > Restore Bundled Frontend."
 }
@@ -239,6 +244,6 @@ case ${1:-} in
   --unschedule) unschedule ;;
   --rollback) rollback ;;
   --uninstall) uninstall ;;
-  -h | --help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//' ;;
+  -h | --help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) die "unknown option $1. Try --help." ;;
 esac
