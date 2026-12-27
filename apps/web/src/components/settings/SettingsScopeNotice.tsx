@@ -189,7 +189,7 @@ export function SettingsScopeNotice({
       );
       if (!choice.action) return row;
       return (
-        <div key={key} className="group/choice relative first:rounded-t-xl last:rounded-b-xl">
+        <div key={key} className="group/choice relative first:rounded-t-2xl last:rounded-b-2xl">
           {row}
           <span className="absolute inset-y-0 end-11 hidden items-center opacity-0 transition-opacity group-focus-within/choice:opacity-100 group-hover/choice:opacity-100 pointer-coarse:opacity-100 sm:flex">
             {choice.action}

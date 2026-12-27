@@ -887,7 +887,7 @@ function FleetCanvas({
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-t-xl bg-background/50 px-3 pt-2.5 pb-1.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-t-2xl bg-background/50 px-1.5 pt-1.5 pb-1.5">
         <div className="w-48">
           <InputGroup>
             <InputGroupAddon>
