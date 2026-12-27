@@ -782,7 +782,7 @@ export function IssuesPage() {
           <WorkspacePageHeader
             electron={isElectron}
             reserveNativeControls={!rightPanelState.isOpen}
-            className="floating-topbar"
+            className="relative z-10"
           >
             <WorkspacePageTitle icon={<IssueGlyph.issue />}>
               <T context="page title, list of issues">Issues</T>
@@ -812,8 +812,8 @@ export function IssuesPage() {
             </div>
           </WorkspacePageHeader>
 
-          <div className="topbar-scroll-fade under-topbar scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto">
-            <WorkspacePageContainer width="expanded" className="min-h-full gap-5 pt-3">
+          <div className="topbar-scroll-fade scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto">
+            <WorkspacePageContainer width="expanded" className="min-h-full gap-5 pt-5">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="min-w-0 basis-full @lg/issue-list:min-w-48 @lg/issue-list:basis-0 @lg/issue-list:flex-1">
                   <PullRequestSearchInput

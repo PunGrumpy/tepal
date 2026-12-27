@@ -2,7 +2,7 @@ import type { LegendListRef } from "@legendapp/list/react";
 import { CHAT_LIST_ANCHOR_OFFSET } from "@t3tools/shared/chatList";
 import { observeResize } from "~/lib/observeResize";
 import type { MessagesTimelineRow } from "./MessagesTimeline.logic";
-import { timelineTopInset, type RememberedTimelinePosition } from "./timelineScrollAnchoring";
+import type { RememberedTimelinePosition } from "./timelineScrollAnchoring";
 import type { TimelineViewport } from "./timelineViewport";
 
 // A streaming reply moves the end every frame, so the target may never hold
@@ -84,7 +84,6 @@ export function resolveTimelineOpeningTarget(
   rows: ReadonlyArray<MessagesTimelineRow>,
   position: RememberedTimelinePosition | undefined,
   anchorLastUserMessage: boolean,
-  topInset = 0,
 ): { readonly index: number; readonly rowId: string; readonly offsetWithinRow: number } | null {
   if (position?.atEnd === false) {
     return {
@@ -95,9 +94,7 @@ export function resolveTimelineOpeningTarget(
   }
   const index = anchorLastUserMessage ? lastUserMessageRowIndex(rows) : -1;
   const row = rows[index];
-  return row
-    ? { index, rowId: row.id, offsetWithinRow: -CHAT_LIST_ANCHOR_OFFSET - topInset }
-    : null;
+  return row ? { index, rowId: row.id, offsetWithinRow: -CHAT_LIST_ANCHOR_OFFSET } : null;
 }
 
 /**
@@ -152,12 +149,7 @@ export function startTimelinePositionRestore({
   }
   let cancelled = false;
   const rows = list.getState().data as ReadonlyArray<MessagesTimelineRow>;
-  const target = resolveTimelineOpeningTarget(
-    rows,
-    position,
-    anchorLastUserMessage,
-    timelineTopInset(viewport.scrollNode),
-  );
+  const target = resolveTimelineOpeningTarget(rows, position, anchorLastUserMessage);
   const anchorsUserMessage = target !== null && position?.atEnd !== false;
   const index = target?.index ?? -1;
   // Reading history or finding: follow lets go before the restore claims the viewport.

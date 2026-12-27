@@ -167,7 +167,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --workspace-controls-left: calc(env(safe-area-inset-left) + var(--workspace-controls-left-inset));
   --workspace-controls-right: calc(env(safe-area-inset-right) + 0.75rem);
   --workspace-native-controls-inset: 0px;
-  --workspace-titlebar-scroll-fade-height: 1.5rem;
+  /* Taller than a line of text: a shorter fade shows half of a line and reads as a cut. */
+  --workspace-titlebar-scroll-fade-height: 2rem;
   --chat-content-max-width: 46rem;
   --html-preview-max-width: var(--chat-content-max-width);
   --thread-details-panel-width: 17.5rem;
@@ -694,14 +695,11 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
       black 100%
     ),
     var(--composer-fade-mask, linear-gradient(black, black)), linear-gradient(black, black);
-  -webkit-mask-position:
-    0 var(--topbar-fade-offset, 0px),
-    bottom,
-    right;
+  -webkit-mask-position: top, bottom, right;
   -webkit-mask-repeat: no-repeat;
   -webkit-mask-size:
     100% calc(var(--workspace-titlebar-scroll-fade-height) + 1px),
-    100% calc(100% - var(--topbar-fade-offset, 0px) - var(--workspace-titlebar-scroll-fade-height)),
+    100% calc(100% - var(--workspace-titlebar-scroll-fade-height)),
     var(--app-scrollbar-width) 100%;
   mask-image:
     linear-gradient(
@@ -715,29 +713,15 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
       black 100%
     ),
     var(--composer-fade-mask, linear-gradient(black, black)), linear-gradient(black, black);
-  mask-position:
-    0 var(--topbar-fade-offset, 0px),
-    bottom,
-    right;
+  mask-position: top, bottom, right;
   mask-repeat: no-repeat;
   mask-size:
     100% calc(var(--workspace-titlebar-scroll-fade-height) + 1px),
-    100% calc(100% - var(--topbar-fade-offset, 0px) - var(--workspace-titlebar-scroll-fade-height)),
+    100% calc(100% - var(--workspace-titlebar-scroll-fade-height)),
     var(--app-scrollbar-width) 100%;
 }
 
-/* The title and panel buttons float over the conversation instead of sitting in a bar, so
-   messages scroll under them and fade out there: text beside the title would read as part of it.
-   scroll-padding-top records how much they cover, and every scroll target in the timeline reads
-   it from there. */
-.messages-timeline-scroll.topbar-scroll-fade {
-  --topbar-fade-offset: max(0px, var(--chat-header-height, 0px) - 1rem);
-  height: calc(100% + var(--chat-header-height, 0px));
-  margin-top: calc(-1 * var(--chat-header-height, 0px));
-  scroll-padding-top: var(--chat-header-height, 0px);
-}
-
-/* The composer floats too, so messages fade out before it. Behind its glass a bright picture
+/* The composer floats, so messages fade out before it. Behind its glass a bright picture
    turned the card into a patchy slab and showed around its corners. The timeline publishes how
    much the composer covers; a read-only timeline covers nothing and keeps its last line whole. */
 .messages-timeline-scroll {
@@ -765,22 +749,6 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 [data-chat-header] {
   z-index: 10;
   background: transparent;
-  pointer-events: none;
-}
-
-/* A page's title and controls float over its list, so rows scroll to the window's top edge.
-   Pair `floating-topbar` on the header with `under-topbar` on the scroller after it. */
-@utility floating-topbar {
-  position: relative;
-  z-index: 10;
-  pointer-events: none;
-}
-
-@utility under-topbar {
-  --topbar-fade-offset: calc(var(--workspace-topbar-height) - 1rem);
-  margin-top: calc(-1 * var(--workspace-topbar-height));
-  padding-top: var(--workspace-topbar-height);
-  scroll-padding-top: var(--workspace-topbar-height);
 }
 
 /* Virtualizers own their native scroll element, so they cannot use ScrollArea's

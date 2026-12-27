@@ -131,12 +131,10 @@ export function PullRequestsColumn({
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- IntersectionObserver on the scroll marker condenses the topbar
   useEffect(() => {
     const marker = markerRef.current;
-    const scroller = scrollRef.current;
-    if (!marker || !scroller) return;
-    const topbarHeight = Number.parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0;
+    if (!marker) return;
     const observer = new IntersectionObserver(
       ([entry]) => setCondensed(entry ? !entry.isIntersecting : false),
-      { root: scroller, rootMargin: `-${topbarHeight}px 0px 0px` },
+      { root: scrollRef.current },
     );
     observer.observe(marker);
     return () => observer.disconnect();
@@ -189,7 +187,7 @@ export function PullRequestsColumn({
       <WorkspacePageHeader
         electron={isElectron}
         reserveNativeControls={!rightPanelOpen}
-        className="floating-topbar"
+        className="relative z-10"
       >
         {titlebarControls}
         {condensed ? (
@@ -255,9 +253,9 @@ export function PullRequestsColumn({
 
       <div
         ref={scrollRef}
-        className="topbar-scroll-fade under-topbar scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto"
+        className="topbar-scroll-fade scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto"
       >
-        <WorkspacePageContainer width="expanded" className="min-h-full gap-5 pt-3">
+        <WorkspacePageContainer width="expanded" className="min-h-full gap-5 pt-5">
           <div className="flex flex-col gap-3">
             <div ref={inFlowSearchRef} className="flex flex-wrap items-center gap-2">
               <div className="min-w-0 basis-full @lg/pr-list:min-w-48 @lg/pr-list:basis-0 @lg/pr-list:flex-1">

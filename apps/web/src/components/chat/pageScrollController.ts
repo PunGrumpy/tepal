@@ -119,12 +119,12 @@ function getPageScrollVelocityPxPerMs({
 
 function getPageScrollDistancePx({
   containerHeightPx,
-  scrollPaddingPx,
+  scrollPaddingBottomPx,
 }: {
   containerHeightPx: number;
-  scrollPaddingPx: number;
+  scrollPaddingBottomPx: number;
 }): number {
-  return Math.max(0, containerHeightPx - PAGE_SCROLL_ALIGNMENT_OFFSET_PX - scrollPaddingPx);
+  return Math.max(0, containerHeightPx - PAGE_SCROLL_ALIGNMENT_OFFSET_PX - scrollPaddingBottomPx);
 }
 
 function getDirection(key: PageScrollKey): -1 | 1 {
@@ -188,12 +188,12 @@ export function animatePageScroll(
 
 export function createPageScrollController({
   getContainer,
-  getScrollPaddingPx,
+  getScrollPaddingBottomPx,
   onScrollStart,
   env = getPageScrollEnv(),
 }: {
   getContainer: () => PageScrollContainer | null;
-  getScrollPaddingPx: () => number;
+  getScrollPaddingBottomPx: () => number;
   onScrollStart?: (key: PageScrollKey) => void;
   env?: PageScrollEnv;
 }) {
@@ -210,7 +210,7 @@ export function createPageScrollController({
   const readPageScrollDistance = (container: PageScrollContainer) =>
     getPageScrollDistancePx({
       containerHeightPx: container.getBoundingClientRect().height,
-      scrollPaddingPx: getScrollPaddingPx(),
+      scrollPaddingBottomPx: getScrollPaddingBottomPx(),
     });
 
   const cancelDiscreteAnimation = () => {
