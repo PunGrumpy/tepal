@@ -73,7 +73,7 @@ function IssueRowImpl({
         className={cn(
           PULL_REQUEST_ROW_CLASS,
           PULL_REQUEST_PAGE_ROW_CLASS,
-          "@container/issue-row-meta",
+          "@container/issue-row-meta container-unskipped",
         )}
       >
         <span className="mt-0.75 inline-flex shrink-0 self-start">

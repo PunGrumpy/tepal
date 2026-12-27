@@ -81,7 +81,7 @@ function renderExplicitProjectIcon(
   if (icon?.kind === "lucide") {
     const colorClassName = projectIconColorClassName(icon.color);
     const iconClassName = cn(
-      "@container inline-flex size-3.5 shrink-0 items-center justify-center",
+      "@container container-unskipped inline-flex size-3.5 shrink-0 items-center justify-center",
       colorClassName,
       className,
     );
