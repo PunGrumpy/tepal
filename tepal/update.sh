@@ -221,9 +221,10 @@ unschedule() {
 }
 
 uninstall() {
-  unschedule
   [ -e "$DIR" ] || { say "nothing is installed in $DIR"; return; }
   owned || die "Tepal didn't create $DIR, so it stays"
+  # The schedule may belong to another TEPAL_DIR.
+  if grep -qsF "$DIR/update.sh" "$PLIST" "$UNITS/$LABEL.service"; then unschedule; fi
   rm -rf -- "${DIR:?}"
   say "removed $DIR. In T3 Code, choose View > Restore Bundled Frontend."
 }
