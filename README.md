@@ -61,13 +61,13 @@ Install Tepal by following the Install section of https://github.com/PunGrumpy/t
 
 ## Update
 
-Updating T3 Code does not update Tepal. Run the installer again, or let it check at login and every 6 hours:
+Updating T3 Code does not update Tepal. Run the installer again, or let it check at login, every 6 hours and, on macOS, whenever T3 Code updates itself:
 
 ```sh
 bash ~/.local/share/tepal/update.sh --schedule
 ```
 
-`--unschedule` stops that. A build that needs a newer T3 Code than yours is not installed. The app reloads by itself when a build changes.
+`--unschedule` stops that. Tepal follows T3 Code Nightly. A build that needs a newer T3 Code than yours waits until you update, and an older Tepal keeps working in a newer T3 Code. The app reloads by itself when a build changes.
 
 ## Go back
 
