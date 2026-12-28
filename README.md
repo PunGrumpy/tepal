@@ -108,8 +108,8 @@ Restore the bundled frontend first. If the problem is still there, it belongs to
 
 - [T3 Code](https://github.com/pingdotgg/t3code) by T3 Tools, Inc.
 - [refurnish](https://github.com/maria-rcks/refurnish) by maria-rcks showed how to do this as a custom frontend.
-- Icons are based on [Lucide](https://lucide.dev). The Agent icon is Vercel's.
+- Icons are based on [Lucide](https://lucide.dev). The Agent icon was drawn for Tepal, after the agent faces [evilrabbit](https://x.com/evilrabbit_/status/2126035153118183931) showed.
 
 ## License
 
-The source code is under the [MIT License](LICENSE). T3 Code's name and logo belong to T3 Tools, Inc. and are not covered by it. See the [trademark policy](TRADEMARK.md). The Agent icon is not covered either.
+The source code is under the [MIT License](LICENSE). T3 Code's name and logo belong to T3 Tools, Inc. and are not covered by it. See the [trademark policy](TRADEMARK.md).
