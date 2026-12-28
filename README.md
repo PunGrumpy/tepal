@@ -67,7 +67,7 @@ Updating T3 Code does not update Tepal. Run the installer again, or let it check
 bash ~/.local/share/tepal/update.sh --schedule
 ```
 
-`--unschedule` stops that. Tepal follows T3 Code Nightly: GitHub looks for a new one every day, and a Tepal release follows once it is tested and approved. A build that needs a newer T3 Code than yours waits until you update, and an older Tepal keeps working in a newer T3 Code. The app reloads by itself when a build changes.
+`--unschedule` stops that. Tepal follows T3 Code Nightly: GitHub looks for a new one several times a day, and a Tepal release follows once it is tested and approved. A build that needs a newer T3 Code than yours waits until you update, and an older Tepal keeps working in a newer T3 Code. The app reloads by itself when a build changes.
 
 ## Go back
 

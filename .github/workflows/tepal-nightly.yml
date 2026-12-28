@@ -4,7 +4,8 @@ name: Tepal Nightly
 # Merging that pull request publishes the build, see tepal-release.yml.
 on:
   schedule:
-    - cron: "7 1 * * *" # 08:07 in Bangkok
+    # GitHub sometimes skips a scheduled run, so one a day can leave Tepal behind.
+    - cron: "7 1,5,9,13 * * *" # 08:07, 12:07, 16:07 and 20:07 in Bangkok
   workflow_dispatch:
 
 permissions:

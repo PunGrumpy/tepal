@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Merges the newest T3 Code Nightly into the local branch, then checks and builds the result.
 # It never pushes or publishes. Run it again after you resolve a conflict or fix a failure.
-# .github/workflows/tepal-nightly.yml runs it every day.
+# .github/workflows/tepal-nightly.yml runs it several times a day.
 #
 #   bash tepal/sync.sh
 #
