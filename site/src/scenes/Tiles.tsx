@@ -1,7 +1,7 @@
 import { Laptop, Server } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Stage } from '../kit'
-import { icon, Tile } from './Hero'
+import { icon, Panels, Tile } from './Hero'
 import './scenes.css'
 
 function Still({ name, children }: { name: string; children: ReactNode }) {
@@ -16,10 +16,10 @@ export function FloatingTitle() {
   return (
     <Still name="tp-float">
       <div className="tp-page">
-        <div className="tp-said">Check it again</div>
         <p>The retry job charged twice when the first call timed out but still went through. I now send the same key with both calls, so the second one returns the first charge.</p>
         <p>I ran the old failing case ten times and it charged once each time. The three orders from last week still need a refund.</p>
-        <div className="tp-title"><Tile letter="S" hue="#fb923c" /><b>Double charge</b></div>
+        <div className="tp-title"><Tile letter="S" hue="#fb923c" /><b>Refunds</b></div>
+        <Panels />
       </div>
     </Still>
   )
@@ -32,7 +32,6 @@ const METRICS = [
   { name: 'Cost', value: '$41.20', scale: 1 },
   { name: 'Tokens', value: '18.4M', scale: 0.86 },
   { name: 'Requests', value: '312', scale: 0.7 },
-  { name: 'Cache hits', value: '91%', scale: 0.94 },
 ]
 
 export function Usage() {
@@ -50,6 +49,11 @@ export function Usage() {
             </div>
           </div>
         ))}
+        <div className="tp-metric">
+          <span>Cache hit</span>
+          <b>91%</b>
+          <svg className="tp-rate" viewBox="0 0 120 54" preserveAspectRatio="none" aria-hidden="true"><path d="M0 16 13 12 27 14 40 8 53 20 67 24 80 11 93 9 107 6 120 7" /></svg>
+        </div>
       </div>
     </Still>
   )

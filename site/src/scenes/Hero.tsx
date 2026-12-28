@@ -1,6 +1,6 @@
-import { ArrowUp, ChevronRight, CircleDot, Cloud, createLucideIcon, FileDiff, Folder, GitBranch, GitPullRequest, ListFilter, ListTree, Mic, Paperclip, PictureInPicture2, Search, Settings, SquarePen } from 'lucide-react'
+import { ArrowUp, ChevronRight, Cloud, createLucideIcon, ListFilter, ListTree, Mic, Paperclip, PictureInPicture2, Search, SquarePen } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Collapse, Roll, Stage, Window, type Act, type Layout } from '../kit'
+import { Bar, Collapse, Roll, Stage, Window, type Act, type Layout } from '../kit'
 import './scenes.css'
 
 type Scene = { asking: boolean; chosen: boolean }
@@ -54,30 +54,45 @@ function Thread({ tile, title, end, strong, children, target }: { tile?: ReactNo
   )
 }
 
-function Line({ tile, title, place, end, selected }: { tile: ReactNode; title: string; place: string; end: string; selected?: boolean }) {
+const words = (title: string) => title.length * 6.4
+
+function Line({ tile, title, place, end, selected, quiet }: { tile: ReactNode; title: string; place: string; end: string; selected?: boolean; quiet?: boolean }) {
   return (
     <div className="tp-line" data-selected={selected || undefined}>
       <span className="tp-lead">{tile}</span>
-      <span className="tp-line-text"><span className="tp-row-title" data-strong={selected || undefined}>{title}</span><span className="tp-place"><span>{place}</span><Cloud size={13} strokeWidth={1.5} /><span>my-laptop</span></span></span>
-      <span className="tp-end">{end}</span>
+      {quiet ? <span className="tp-line-text"><Bar w={words(title)} h={8} /><Bar w={96} h={6} /></span> : <span className="tp-line-text"><span className="tp-row-title" data-strong={selected || undefined}>{title}</span><span className="tp-place"><span>{place}</span><Cloud size={13} strokeWidth={1.5} /><span>my-laptop</span></span></span>}
+      {!quiet && <span className="tp-end">{end}</span>}
     </div>
   )
+}
+
+function QuietThread({ tile, title }: { tile?: ReactNode; title: string }) {
+  return <div className="tp-row"><span className="tp-lead">{tile}</span><Bar w={words(title)} h={8} /></div>
 }
 
 const billing = <Tile letter="B" hue="#4ade80" />
 const store = <Tile letter="S" hue="#fb923c" />
 const api = <Tile letter="A" hue="#facc15" />
 
-function Sidebar({ s }: { s: Scene }) {
+function Tools() {
+  return (
+    <div className="tp-tools">
+      <span className="tp-search"><Search {...icon} />Search</span>
+      <span className="tp-round"><ListFilter {...icon} /></span>
+      <span className="tp-round"><SquarePen {...icon} /></span>
+    </div>
+  )
+}
+
+const group = <div className="tp-row"><span className="tp-lead"><ListTree {...icon} /></span><span className="tp-row-title" data-strong>Invoice migration</span></div>
+const docs = <div className="tp-row"><span className="tp-lead"><Tile letter="D" hue="#60a5fa" /></span><span className="tp-row-title" data-strong>Docs 2.4</span></div>
+
+function Sidebar({ s, short }: { s: Scene; short?: boolean }) {
   return (
     <div className="tp-side">
-      <div className="tp-tools">
-        <span className="tp-search"><Search {...icon} />Search</span>
-        <span className="tp-round"><ListFilter {...icon} /></span>
-        <span className="tp-round"><SquarePen {...icon} /></span>
-      </div>
+      <Tools />
       <div className="tp-tray">
-        <div className="tp-row"><span className="tp-lead"><ListTree {...icon} /></span><span className="tp-row-title" data-strong>Invoice migration</span></div>
+        {group}
         <Thread tile={billing} title="Move the old invoices" strong={s.asking} end={<Roll align="end">{s.asking ? 'Input' : 'Working'}</Roll>}>
           <Collapse open={s.asking}>
             <div className="tp-ask">
@@ -89,73 +104,114 @@ function Sidebar({ s }: { s: Scene }) {
         </Thread>
         <Thread tile={store} title="Fix the double charge on retry" end="3d" />
         <Thread tile={billing} title="Remove duplicate rows" strong end={<span className="tp-dim">Done</span>} />
+        <Thread tile={api} title="Check totals after the move" end="3d" />
       </div>
       <div className="tp-tray">
-        <div className="tp-row"><span className="tp-lead"><Tile letter="D" hue="#60a5fa" /></span><span className="tp-row-title" data-strong>Docs 2.4</span></div>
+        {docs}
         <Thread title="Publish the release notes" end="2d" />
         <Thread title="Rewrite the getting started guide" end="2d" />
         <Thread title="Add search to the docs" end="3d" />
       </div>
-      <Line tile={store} title="Show totals per region" place="storefront" end="now" selected />
-      <Line tile={api} title="Check the server folder" place="api" end="2d" />
-      <Line tile={api} title="Cache the health check" place="api" end="4d" />
+      {!short && (
+        <div className="tp-loose">
+          <Line tile={store} title="Show totals per region" place="storefront" end="now" selected />
+          <Line tile={api} title="Check the server folder" place="api" end="2d" />
+        </div>
+      )}
     </div>
   )
 }
 
-function Conversation() {
+// The window behind is the same app in its dark theme. Only its headings are words, so the question in front stays the one thing to read.
+function QuietSidebar() {
   return (
-    <div className="tp-sheet" data-target="rest">
-      <div className="tp-title"><Tile letter="S" hue="#fb923c" /><b>Show totals per region</b><span>storefront</span></div>
-      <div className="tp-panels">
-        <span className="tp-round"><PictureInPicture2 {...icon} /></span>
-        <span className="tp-round"><PanelBottom {...icon} /></span>
-        <span className="tp-round"><PanelRight {...icon} /></span>
+    <div className="tp-side">
+      <Tools />
+      <div className="tp-tray">
+        {group}
+        <QuietThread tile={billing} title="Move the old invoices" />
+        <QuietThread tile={store} title="Fix the double charge on retry" />
+        <QuietThread tile={billing} title="Remove duplicate rows" />
+        <QuietThread tile={api} title="Check totals after the move" />
       </div>
+      <div className="tp-tray">
+        {docs}
+        <QuietThread title="Publish the release notes" />
+        <QuietThread title="Rewrite the getting started guide" />
+        <QuietThread title="Add search to the docs" />
+      </div>
+      <div className="tp-loose">
+        <Line quiet tile={store} title="Show totals per region" place="storefront" end="now" selected />
+        <Line quiet tile={api} title="Check the server folder" place="api" end="2d" />
+        <Line quiet tile={api} title="Cache the health check" place="api" end="4d" />
+      </div>
+    </div>
+  )
+}
+
+export function Panels() {
+  return (
+    <div className="tp-panels">
+      <span className="tp-round"><PictureInPicture2 {...icon} /></span>
+      <span className="tp-round"><PanelBottom {...icon} /></span>
+      <span className="tp-round"><PanelRight {...icon} /></span>
+    </div>
+  )
+}
+
+const TOTALS = [['North', '312 orders', '$18,240'], ['South', '274 orders', '$15,910'], ['West', '198 orders', '$11,475']]
+
+function Conversation({ front }: { front?: boolean }) {
+  return (
+    <div className="tp-sheet">
+      <div className="tp-title"><Tile letter="S" hue="#fb923c" /><b>Show totals per region</b></div>
+      <Panels />
       <div className="tp-talk">
-        <div className="tp-said">Show one total per region at checkout</div>
-        <div className="tp-worked">Worked for 2m 14s<ChevronRight size={14} strokeWidth={1.5} /></div>
-        <div className="tp-reply">
-          <b>Done</b>
-          <p>Checkout now shows one total per region, and the tests pass.</p>
-          <div className="tp-table">
-            <span data-head>Region</span><span data-head>Orders</span><span data-head>Total</span>
-            <span>Europe</span><span>1,204</span><span>$48,160</span>
-            <span>Americas</span><span>982</span><span>$39,280</span>
-            <span>Asia</span><span>1,467</span><span>$58,680</span>
-          </div>
+        <div className="tp-said">{front ? 'Show one total per region' : <Bar w={148} h={8} />}</div>
+        {front && (
+          <>
+            <div className="tp-worked">Worked for 2m 14s<ChevronRight size={14} strokeWidth={1.5} /></div>
+            <div className="tp-reply" data-target="rest">
+              <p>The checkout page now shows one total per region. Orders with no region stay in the grand total.</p>
+              <div className="tp-table">
+                {TOTALS.map(([region, orders, total]) => <div key={region}><span>{region}</span><span>{orders}</span><span>{total}</span></div>)}
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+      {front && (
+        <div className="tp-composer">
+          <span>Ask anything</span>
+          <div><Paperclip {...icon} /><Mic {...icon} /><span className="tp-send"><ArrowUp {...icon} /></span></div>
         </div>
-      </div>
-      <div className="tp-composer">
-        <span>Ask anything. @ files, $ skills, / commands</span>
-        <div><Paperclip {...icon} /><Mic {...icon} /><span className="tp-send"><ArrowUp {...icon} /></span></div>
-      </div>
-      <div className="tp-card">
-        <div><Cloud {...icon} />my-laptop</div>
-        <div><Folder {...icon} />Local checkout</div>
-        <hr />
-        <div><GitBranch {...icon} />totals-per-region</div>
-        <div><FileDiff {...icon} />Changes<span className="tp-diff"><i>+48</i> -6</span></div>
-        <div><GitPullRequest {...icon} />No pull request</div>
-        <hr />
-        <div><CircleDot {...icon} />Add an issue</div>
-        <div><Settings {...icon} />Add a script</div>
-      </div>
+      )}
     </div>
   )
 }
 
 function App({ s, layout }: { s: Scene; layout: Layout }) {
   if (layout === 'compact')
-    return <div className="tp-window"><Sidebar s={s} /><div data-target="rest" className="tp-rest" /></div>
-  return <Window className="tp-window" sidebar={<Sidebar s={s} />} sidebarWidth={320}><Conversation /></Window>
+    return (
+      <>
+        <div className="tp-window tp-back"><div className="tp-side"><Tools /><div className="tp-tray tp-blank" /></div></div>
+        <div className="tp-window tp-light tp-front"><Sidebar s={s} short /></div>
+        <div data-target="rest" className="tp-rest" />
+      </>
+    )
+  return (
+    <>
+      <Window className="tp-window tp-back" sidebar={<QuietSidebar />} sidebarWidth={320}><Conversation /></Window>
+      <Window className="tp-window tp-light tp-front" sidebar={<Sidebar s={s} />} sidebarWidth={320}><Conversation front /></Window>
+    </>
+  )
 }
 
 export function Hero() {
   return (
     <Stage<Scene>
-      className="tp tp-hero" theme="dark" fidelity="realistic"
-      width={1152} height={620} compact={{ below: 760, width: 358, height: 460 }}
+      className="tp tp-hero" theme="dark" fidelity="standard"
+      width={1152} height={640} compact={{ below: 760, width: 358, height: 520 }}
       initial={open} script={script}
       cursor={{ at: REST }}
     >
