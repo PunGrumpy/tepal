@@ -118,6 +118,7 @@ import { FaviconImage } from "./preview/PreviewFaviconIcon";
 import { previewBridge } from "./preview/previewBridge";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { preventThumbButtonFocus, takeThumbButtonNavigation } from "./preview/thumbButtons";
+import { WorkingAgentIcon } from "./WorkingAgentIcon";
 import { PierreEntryIcon } from "./chat/PierreEntryIcon";
 import { resolvePullRequestState } from "./pullRequest/pullRequestPresentation";
 import { resolvePullRequestReferenceHost } from "./pullRequest/pullRequestDetail.logic";
@@ -781,10 +782,11 @@ function SurfaceIcon({
       );
     case "pull-requests":
       return <PullRequestGlyph.link className="size-3 shrink-0" />;
-    case "subagents":
+    case "subagents": {
+      const SubagentsIcon = subagentsStatus === "running" ? WorkingAgentIcon : Bot;
       return (
         <>
-          <Bot className="size-3 shrink-0" />
+          <SubagentsIcon className="size-3 shrink-0" />
           {subagentsStatus ? (
             <span
               className={cn(
@@ -796,6 +798,7 @@ function SurfaceIcon({
           ) : null}
         </>
       );
+    }
     case "issue":
       return <IssueSurfaceIcon surface={surface} environmentId={environmentId} />;
     case "thread":
@@ -843,7 +846,7 @@ const selectSideChatTabTitle = (shell: EnvironmentThreadShell | null) =>
       ? shell.title
       : formatSubagentDisplayTitle(shell.title);
 
-// Static dots: a side chat or subagent tab can stay open for a whole run.
+// Static dots: a side chat or subagent tab can stay open for a whole run. A subagent's face blinks.
 function SideChatTabIcon(props: { environmentId: EnvironmentId | null; threadId: ThreadId }) {
   const shellAtom =
     props.environmentId === null
@@ -853,7 +856,7 @@ function SideChatTabIcon(props: { environmentId: EnvironmentId | null; threadId:
         );
   const state = useAtomValue(shellAtom, sideChatTabState);
   const isSubagent = useAtomValue(shellAtom, selectIsSubagentTab);
-  const Icon = isSubagent ? Bot : MessagesSquare;
+  const Icon = !isSubagent ? MessagesSquare : state === "running" ? WorkingAgentIcon : Bot;
   return (
     <>
       <Icon className="size-3 shrink-0" />

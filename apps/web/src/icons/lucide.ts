@@ -40,7 +40,10 @@ function framed(name: string, ...inside: IconNode) {
 // label beside it, because two centred bars read as Pause.
 export const Bot = /* @__PURE__ */ createLucideIcon("bot", [
   ["rect", { x: "2", y: "3", width: "20", height: "18", rx: "6", key: "head" }],
-  ["path", { d: "M10.25 10v3M15.75 10v3", strokeWidth: "2.75", key: "eyes" }],
+  [
+    "path",
+    { d: "M10.25 10v3M15.75 10v3", strokeWidth: "2.75", className: "agent-eyes", key: "eyes" },
+  ],
 ]);
 export { Bot as BotIcon };
 export const PanelLeft = /* @__PURE__ */ framed("panel-left", [
