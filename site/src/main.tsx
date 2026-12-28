@@ -1,7 +1,5 @@
 import { createRoot } from 'react-dom/client'
 import type { ReactNode } from 'react'
-import after from '../../.github/readme/tepal-sidebar.webp'
-import before from '../../.github/readme/t3-sidebar.webp'
 import { Hero } from './scenes/Hero'
 import { EnvironmentMap, FloatingTitle, Usage } from './scenes/Tiles'
 
@@ -12,9 +10,6 @@ mount('#scene-hero', <Hero />)
 mount('#scene-title', <FloatingTitle />)
 mount('#scene-usage', <Usage />)
 mount('#scene-map', <EnvironmentMap />)
-
-find<HTMLImageElement>('#before').src = before
-find<HTMLImageElement>('#after').src = after
 
 const status = find('#status')
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Tepal: a quieter interface for T3 Code</title>
+    <title>Tepal: an unofficial interface for T3 Code</title>
     <meta name="description" content="An unofficial interface for the T3 Code desktop app. Your threads, agents and settings stay as they are." />
     <meta name="theme-color" content="#090909" />
     <link rel="icon" href="/favicon.svg" />
@@ -11,38 +11,38 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <header class="nav wrap">
-      <a class="name" href="/">Tepal</a>
-      <nav aria-label="Main">
-        <a href="#install">Install</a>
-        <a href="https://github.com/PunGrumpy/tepal">GitHub</a>
-      </nav>
+    <header class="nav">
+      <div class="wrap">
+        <a class="name" href="/">Tepal</a>
+        <nav aria-label="Main">
+          <a href="https://github.com/PunGrumpy/tepal">GitHub</a>
+          <a class="button small primary" href="#install">Install</a>
+        </nav>
+      </div>
     </header>
 
     <main>
       <section class="hero wrap">
         <h1>A quieter interface<br />for T3 Code</h1>
-        <div class="hero-row">
-          <div class="actions">
-            <button class="button primary" type="button" data-copy="#prompt">
-              <span>Copy prompt for your agent</span><span aria-hidden="true">Copied</span>
-            </button>
-            <a class="button" href="https://github.com/PunGrumpy/tepal">View on GitHub</a>
-          </div>
-          <p class="note">Unofficial. Not made or endorsed by T3 Tools, Inc.</p>
+        <p class="sub">An unofficial interface for the T3 Code desktop app. Not made or endorsed by T3&nbsp;Tools,&nbsp;Inc.</p>
+        <div class="actions">
+          <button class="button primary" type="button" data-copy="#prompt">
+            <span>Copy install prompt</span><span aria-hidden="true">Copied</span>
+          </button>
+          <a class="button" href="https://github.com/PunGrumpy/tepal">View on GitHub</a>
         </div>
-        <div class="stage stage-hero" id="scene-hero" role="img" aria-label="Tepal with a thread open. In the sidebar another thread asks a question, and it is answered there without leaving the open thread."></div>
+        <div class="stage stage-hero" id="scene-hero" role="img" aria-label="Tepal in its light theme, in front of the same app in its dark theme. In the sidebar a thread asks a question, and it is answered there without leaving the open thread."></div>
       </section>
 
       <section class="wrap">
         <h2>Answer an agent from the sidebar. <span>The same group in T3 Code and in Tepal.</span></h2>
         <div class="tiles pair">
           <article>
-            <div class="shot"><img id="before" width="512" height="475" loading="lazy" decoding="async" alt="A thread group in T3 Code. Each thread takes two lines, and a question mark shows that one waits for an answer." /></div>
-            <h3>T3 Code. <span>Two lines per thread, and a mark on the one that waits.</span></h3>
+            <img class="shot shot-before" src="/src/shots/t3-group.webp" width="510" height="504" loading="lazy" decoding="async" alt="A thread group in T3 Code. Each thread takes two lines, and a question mark shows that one waits for an answer." />
+            <h3>T3 Code. <span>Two lines per thread, and a mark when one waits.</span></h3>
           </article>
           <article>
-            <div class="shot"><img id="after" width="672" height="576" loading="lazy" decoding="async" alt="The same group in Tepal. Each thread takes one line, and the waiting thread shows its question and two answers." /></div>
+            <img class="shot" src="/src/shots/tepal-group.webp" width="640" height="504" loading="lazy" decoding="async" alt="The same group in Tepal. Each thread takes one line, and the waiting thread shows its question and two answers." />
             <h3>Tepal. <span>One line per thread, and the question with its answers.</span></h3>
           </article>
         </div>
@@ -53,22 +53,22 @@
         <div class="tiles">
           <article>
             <div class="stage stage-tile" id="scene-title" aria-hidden="true"></div>
-            <h3>No bar across the top. <span>The title and the buttons float over the conversation.</span></h3>
+            <h3>No bar across the top. <span>The title and buttons float over the chat.</span></h3>
           </article>
           <article>
             <div class="stage stage-tile" id="scene-usage" aria-hidden="true"></div>
-            <h3>Usage on one page. <span>Cost, tokens, requests and cache hits by model.</span></h3>
+            <h3>Usage on one page. <span>Cost, tokens, requests and cache hits.</span></h3>
           </article>
           <article>
             <div class="stage stage-tile" id="scene-map" aria-hidden="true"></div>
-            <h3>Environments as a map. <span>Each machine and how this device reaches it.</span></h3>
+            <h3>Environments as a map. <span>Every machine and how you reach it.</span></h3>
           </article>
         </div>
       </section>
 
       <section class="wrap" id="install">
         <h2>Install it once. <span>You need <a href="https://t3.codes/download">T3 Code Nightly</a>.</span></h2>
-        <p class="lead">Tepal gets full access to your T3 Code app. It can read your conversations and projects, and run commands with your permissions. <a href="https://github.com/PunGrumpy/tepal">Read the source</a>, and install it only if you trust it.</p>
+        <p class="lead">Tepal gets full access to your T3 Code app. It can read your conversations and projects, use your connected environments and run commands with your permissions. <a href="https://github.com/PunGrumpy/tepal">Read the source</a>, and install it only if you trust it.</p>
         <div class="install">
           <article>
             <header>
