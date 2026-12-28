@@ -148,7 +148,7 @@ import { useQuietThreadShell } from "../../state/entities";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
 import { ThreadSearchMatchExcerpt } from "../ThreadSearchMatch";
 import { makeWorkspaceFileDropHandlers } from "../chat/workspaceFileDrop";
-import { WorkingAgentIcon } from "../WorkingAgentIcon";
+import { AgentIcon } from "../AgentIcon";
 import { ProviderAccountBadge, providerAccountBadgeLetter } from "../chat/ProviderAccountTag";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { getTriggerDisplayModelName } from "../chat/providerIconUtils";
@@ -1691,7 +1691,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         side="top"
         label={subagentsLabel}
       >
-        <WorkingAgentIcon aria-hidden className="size-3.5 shrink-0 text-icon-muted" />
+        <AgentIcon
+          aria-hidden
+          state={thread.pendingSubagentRequest ? "asking" : "working"}
+          className="size-3.5 shrink-0 text-icon-muted"
+        />
         {runningSubagents}
       </SharedTooltipTrigger>
     ) : null;

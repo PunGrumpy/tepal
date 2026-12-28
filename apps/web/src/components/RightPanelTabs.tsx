@@ -7,13 +7,15 @@ import {
   preloadThreadPullRequestsPanel,
 } from "./chat/rightPanelSurfacePreload";
 import type { MessageResolver } from "../i18n/messages";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { parseScopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   threadRuntimeIsActive,
   type EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
 import * as Atom from "effect/reactivity/Atom";
-import { useProjects, useServerConfigs } from "~/state/entities";
+import * as DateTime from "effect/DateTime";
+import { partitionProjectionSubagents } from "@t3tools/client-runtime/state/thread-subagents";
+import { useProjects, useServerConfigs, useThreadOutline } from "~/state/entities";
 import { environmentThreadShells } from "~/state/threads";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ContextMenuItem } from "@t3tools/contracts/ipc";
@@ -118,7 +120,7 @@ import { FaviconImage } from "./preview/PreviewFaviconIcon";
 import { previewBridge } from "./preview/previewBridge";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { preventThumbButtonFocus, takeThumbButtonNavigation } from "./preview/thumbButtons";
-import { WorkingAgentIcon } from "./WorkingAgentIcon";
+import { AgentIcon, type AgentState } from "./AgentIcon";
 import { PierreEntryIcon } from "./chat/PierreEntryIcon";
 import { resolvePullRequestState } from "./pullRequest/pullRequestPresentation";
 import { resolvePullRequestReferenceHost } from "./pullRequest/pullRequestDetail.logic";
@@ -744,6 +746,7 @@ function SurfaceIcon({
   theme,
   environmentId,
   pullRequestStatusSeed,
+  hostThreadKey,
   subagentsStatus,
 }: {
   surface: RightPanelSurface;
@@ -752,6 +755,7 @@ function SurfaceIcon({
   theme: "light" | "dark";
   environmentId: EnvironmentId | null;
   pullRequestStatusSeed: PullRequestTabStatusSeed | undefined;
+  hostThreadKey: string | null;
   subagentsStatus?: "approval" | "user_input" | "running" | null | undefined;
 }) {
   switch (surface.kind) {
@@ -782,11 +786,10 @@ function SurfaceIcon({
       );
     case "pull-requests":
       return <PullRequestGlyph.link className="size-3 shrink-0" />;
-    case "subagents": {
-      const SubagentsIcon = subagentsStatus === "running" ? WorkingAgentIcon : Bot;
+    case "subagents":
       return (
         <>
-          <SubagentsIcon className="size-3 shrink-0" />
+          <SubagentsTabIcon hostThreadKey={hostThreadKey} status={subagentsStatus ?? null} />
           {subagentsStatus ? (
             <span
               className={cn(
@@ -798,11 +801,16 @@ function SurfaceIcon({
           ) : null}
         </>
       );
-    }
     case "issue":
       return <IssueSurfaceIcon surface={surface} environmentId={environmentId} />;
     case "thread":
-      return <SideChatTabIcon environmentId={environmentId} threadId={surface.threadId} />;
+      return (
+        <SideChatTabIcon
+          environmentId={environmentId}
+          threadId={surface.threadId}
+          hostThreadKey={hostThreadKey}
+        />
+      );
     case "linked-thread":
       return <MessagesSquare className="size-3 shrink-0" />;
     case "workflow-run":
@@ -846,8 +854,41 @@ const selectSideChatTabTitle = (shell: EnvironmentThreadShell | null) =>
       ? shell.title
       : formatSubagentDisplayTitle(shell.title);
 
-// Static dots: a side chat or subagent tab can stay open for a whole run. A subagent's face blinks.
-function SideChatTabIcon(props: { environmentId: EnvironmentId | null; threadId: ThreadId }) {
+/** How the last subagent of a thread ended, or how the one in `childThreadId` did. */
+function useSubagentOutcome(
+  hostThreadKey: string | null,
+  childThreadId?: ThreadId,
+): "done" | "failed" | null {
+  const outline = useThreadOutline(
+    hostThreadKey === null ? null : parseScopedThreadKey(hostThreadKey),
+  );
+  let last: { readonly endedAt: number; readonly status: string } | null = null;
+  for (const subagent of partitionProjectionSubagents(outline?.projection).eligible) {
+    if (childThreadId !== undefined && subagent.childThreadId !== childThreadId) continue;
+    if (subagent.completedAt === null) continue;
+    const endedAt = DateTime.toEpochMillis(subagent.completedAt);
+    if (last === null || endedAt >= last.endedAt) last = { endedAt, status: subagent.status };
+  }
+  if (last?.status === "completed") return "done";
+  return last?.status === "failed" ? "failed" : null;
+}
+
+function SubagentsTabIcon(props: {
+  hostThreadKey: string | null;
+  status: "approval" | "user_input" | "running" | null;
+}) {
+  const outcome = useSubagentOutcome(props.hostThreadKey);
+  const state: AgentState =
+    props.status === null ? outcome : props.status === "running" ? "working" : "asking";
+  return <AgentIcon state={state} className="size-3 shrink-0" />;
+}
+
+// Static dots: a side chat or subagent tab can stay open for a whole run. A subagent's face acts.
+function SideChatTabIcon(props: {
+  environmentId: EnvironmentId | null;
+  threadId: ThreadId;
+  hostThreadKey: string | null;
+}) {
   const shellAtom =
     props.environmentId === null
       ? NO_THREAD_SHELL
@@ -856,10 +897,16 @@ function SideChatTabIcon(props: { environmentId: EnvironmentId | null; threadId:
         );
   const state = useAtomValue(shellAtom, sideChatTabState);
   const isSubagent = useAtomValue(shellAtom, selectIsSubagentTab);
-  const Icon = !isSubagent ? MessagesSquare : state === "running" ? WorkingAgentIcon : Bot;
+  const outcome = useSubagentOutcome(props.hostThreadKey, props.threadId);
+  const agentState: AgentState =
+    state === null ? outcome : state === "running" ? "working" : "asking";
   return (
     <>
-      <Icon className="size-3 shrink-0" />
+      {isSubagent ? (
+        <AgentIcon state={agentState} className="size-3 shrink-0" />
+      ) : (
+        <MessagesSquare className="size-3 shrink-0" />
+      )}
       {state === null ? null : (
         <span
           className={cn(
@@ -1075,6 +1122,7 @@ function RightPanelTab(
     theme: "light" | "dark";
     environmentId: EnvironmentId | null;
     pullRequestStatusSeed: PullRequestTabStatusSeed | undefined;
+    hostThreadKey: string | null;
     subagentsStatus?: "approval" | "user_input" | "running" | null | undefined;
     renaming: boolean;
     canRename: boolean;
@@ -1144,6 +1192,7 @@ function RightPanelTab(
           theme={props.theme}
           environmentId={props.environmentId}
           pullRequestStatusSeed={props.pullRequestStatusSeed}
+          hostThreadKey={props.hostThreadKey}
           subagentsStatus={props.subagentsStatus}
         />
         {props.pending ? (
@@ -1816,6 +1865,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                       theme={resolvedTheme}
                       environmentId={props.environmentId}
                       pullRequestStatusSeed={props.pullRequestStatusSeeds?.[surface.id]}
+                      hostThreadKey={props.selectionScope ?? null}
                       subagentsStatus={props.subagentsStatus}
                       renaming={renamingDevice === surface.id}
                       canRename={props.onRenameDevice !== undefined}
