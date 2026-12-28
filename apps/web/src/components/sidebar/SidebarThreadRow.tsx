@@ -149,7 +149,7 @@ import { useQuietThreadShell } from "../../state/entities";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
 import { ThreadSearchMatchExcerpt } from "../ThreadSearchMatch";
 import { makeWorkspaceFileDropHandlers } from "../chat/workspaceFileDrop";
-import { ProviderAccountTag } from "../chat/ProviderAccountTag";
+import { ProviderAccountBadge, providerAccountBadgeLetter } from "../chat/ProviderAccountTag";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { getTriggerDisplayModelName } from "../chat/providerIconUtils";
 import { shouldShowInstanceBadge, type ProviderInstanceEntry } from "../../providerInstances";
@@ -283,19 +283,8 @@ export function SidebarProviderStack(props: {
   const currentInstanceId = stack[stack.length - 1]!;
   const currentEntry = props.providerEntryByInstanceId.get(currentInstanceId) ?? null;
   if (currentEntry === null) return null;
-  const showInstanceBadge = shouldShowInstanceBadge(
-    currentEntry,
-    props.providerEntryByInstanceId.values(),
-  );
-  // Before the logo: rows end on the logo, so it lines up down the list under each row's time.
-  const accountTag = showInstanceBadge ? (
-    <ProviderAccountTag
-      name={currentEntry.displayName}
-      accentColor={currentEntry.accentColor}
-      className="max-w-20 min-w-0 shrink"
-    />
-  ) : null;
-  const current = (
+  const entries = [...props.providerEntryByInstanceId.values()];
+  const logo = (
     <ProviderInstanceIcon
       driverKind={currentEntry.driverKind}
       displayName={currentEntry.displayName}
@@ -305,14 +294,17 @@ export function SidebarProviderStack(props: {
       iconClassName="opacity-60"
     />
   );
-  if (stack.length === 1) {
-    return (
-      <span className="inline-flex min-w-0 items-center gap-1">
-        {accountTag}
-        {current}
-      </span>
-    );
-  }
+  const current = shouldShowInstanceBadge(currentEntry, entries) ? (
+    <ProviderAccountBadge
+      letter={providerAccountBadgeLetter(currentEntry, entries)}
+      accentColor={currentEntry.accentColor}
+    >
+      {logo}
+    </ProviderAccountBadge>
+  ) : (
+    logo
+  );
+  if (stack.length === 1) return current;
   return (
     <span className="inline-flex min-w-0 items-center gap-1">
       {stack.slice(0, -1).map((instanceId) => {
@@ -329,7 +321,6 @@ export function SidebarProviderStack(props: {
           />
         );
       })}
-      {accountTag}
       {current}
     </span>
   );
@@ -1929,7 +1920,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     <div
       className={cn(
         // A kept line holds its height with nothing on it.
-        "flex min-h-4 min-w-0 items-center gap-1.5 overflow-x-clip text-secondary-label text-xs",
+        // The end padding, taken back by the margin, leaves room for an account badge's overhang.
+        "-me-1 flex min-h-4 min-w-0 items-center gap-1.5 overflow-x-clip pe-1 text-secondary-label text-xs",
         variant === "card" && "mt-0.5",
         // Clipped across only: the line can be shorter than the badge's reach below the icon.
         titleLine === "bottom" &&
@@ -2467,7 +2459,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           {middleFolds ? null : (
             <div
               className={cn(
-                "mt-1 flex min-w-0 gap-1.5 overflow-x-clip",
+                "-me-1 mt-1 flex min-w-0 gap-1.5 overflow-x-clip pe-1",
                 titleWraps && titleLine === "middle"
                   ? titleGrows
                     ? "min-h-5 items-start"

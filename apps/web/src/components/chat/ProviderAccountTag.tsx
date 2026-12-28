@@ -1,3 +1,9 @@
+import type { ReactNode } from "react";
+
+import {
+  providerInstanceGlyphs,
+  resolveProviderInstanceInitials,
+} from "@t3tools/client-runtime/state/provider-instance-display";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 
 import { cn } from "~/lib/utils";
@@ -62,5 +68,65 @@ export function ProviderInstanceAccountTag(props: {
       accentColor={entry.accentColor}
       {...(props.className === undefined ? {} : { className: props.className })}
     />
+  );
+}
+
+type BadgeEntry = Pick<
+  ProviderInstanceEntry,
+  "instanceId" | "driverKind" | "displayName" | "accentColor" | "enabled" | "acpRegistryAgentId"
+>;
+
+/** One letter for an account: its first, or its last initial when a same-colored sibling has that. */
+export function providerAccountBadgeLetter(
+  entry: BadgeEntry,
+  entries: ReadonlyArray<BadgeEntry>,
+): string {
+  const initials = (candidate: BadgeEntry) =>
+    providerInstanceGlyphs(resolveProviderInstanceInitials(candidate, entries));
+  const color = normalizeProviderAccentColor(entry.accentColor);
+  const own = initials(entry);
+  const taken = entries.some(
+    (other) =>
+      other.instanceId !== entry.instanceId &&
+      other.driverKind === entry.driverKind &&
+      normalizeProviderAccentColor(other.accentColor) === color &&
+      initials(other)[0] === own[0],
+  );
+  // Marks above or below a Thai letter do not fit in the circle.
+  return ((taken ? own.at(-1) : own[0]) ?? "").normalize("NFC").replace(/\p{Mn}/gu, "");
+}
+
+// The badge's 5px radius and a 1px gap, centered where the badge's own offsets put it.
+const BADGE_NOTCH =
+  "radial-gradient(circle 0.375rem at calc(100% - 0.0625rem) calc(100% - 0.0625rem), transparent 97%, black)";
+
+/**
+ * Sets the account's letter on the lower right corner of its 14px logo, for rows too narrow for the
+ * name. The logo is notched around the badge, so the gap shows whatever the row is painted with.
+ */
+export function ProviderAccountBadge(props: {
+  readonly letter: string;
+  readonly accentColor?: string | undefined;
+  readonly children: ReactNode;
+}) {
+  const accent = normalizeProviderAccentColor(props.accentColor);
+  return (
+    <span className="relative inline-flex shrink-0">
+      <span className="inline-flex" style={{ maskImage: BADGE_NOTCH }}>
+        {props.children}
+      </span>
+      <span
+        aria-hidden
+        data-provider-account-badge
+        className={cn(
+          "absolute -right-1 -bottom-1 z-30 flex size-2.5 items-center justify-center rounded-full text-5xs font-bold",
+          accent ? "text-white" : "bg-muted-foreground text-background",
+        )}
+        // A fixed lightness keeps the white letter readable on any accent.
+        style={accent ? { backgroundColor: `oklch(from ${accent} 0.5 c h)` } : undefined}
+      >
+        {props.letter}
+      </span>
+    </span>
   );
 }
