@@ -36,18 +36,11 @@ function framed(name: string, ...inside: IconNode) {
   ]);
 }
 
-// The Agent icon from Vercel's dashboard, as Vercel draws it. Vercel names no licence for it, so settle that before
-// publishing a build.
+// An agent is a face on a screen. Its head is taller and rounder than the panel icons' frame, and the eyes glance at the
+// label beside it, because two centred bars read as Pause.
 export const Bot = /* @__PURE__ */ createLucideIcon("bot", [
-  [
-    "path",
-    {
-      d: "M13.76 1.01A2.5 2.5 0 0 1 16 3.5v9a2.5 2.5 0 0 1-2.5 2.5h-11a2.5 2.5 0 0 1-2.49-2.24L0 12.5v-9c0-1.3.98-2.36 2.24-2.49L2.5 1h11zM1.5 12.5a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V5h-13zm5.25-5.57v4.01h-1.5V6.92zm4 4h-1.5v-4h1.5zm-9-8.43a.25.25 0 0 0-.25.25v1c0 .14.11.25.25.25H3V2.5zM4 2.5V4h1.5V2.5zm2.5 0V4h1.25c.14 0 .25-.11.25-.25v-1a.25.25 0 0 0-.25-.25z",
-      transform: "scale(1.5)",
-      ...SOLID,
-      key: "agent",
-    },
-  ],
+  ["rect", { x: "2", y: "3", width: "20", height: "18", rx: "6", key: "head" }],
+  ["path", { d: "M10.25 10v3M15.75 10v3", strokeWidth: "2.75", key: "eyes" }],
 ]);
 export { Bot as BotIcon };
 export const PanelLeft = /* @__PURE__ */ framed("panel-left", [
