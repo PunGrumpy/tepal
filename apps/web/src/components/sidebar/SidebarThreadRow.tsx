@@ -294,15 +294,13 @@ export function SidebarProviderStack(props: {
       iconClassName="opacity-60"
     />
   );
-  const current = shouldShowInstanceBadge(currentEntry, entries) ? (
+  const current = (
     <ProviderAccountBadge
       letter={providerAccountBadgeLetter(currentEntry, entries)}
       accentColor={currentEntry.accentColor}
     >
       {logo}
     </ProviderAccountBadge>
-  ) : (
-    logo
   );
   if (stack.length === 1) return current;
   return (

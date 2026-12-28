@@ -22,10 +22,10 @@ import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { ModelPickerContent, resolveModelPickerSelectedModel } from "./ModelPickerContent";
 import { retainedModelWhileProviderLocked } from "./ProviderModelPicker.logic";
 import { ChatGptSharingControl } from "./ChatGptSharingControl";
-import { ProviderAccountTag } from "./ProviderAccountTag";
+import { ProviderAccountBadge, providerAccountBadgeLetter } from "./ProviderAccountTag";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { ModelEsque, getDisplayModelName, getTriggerDisplayModelName } from "./providerIconUtils";
-import { shouldShowInstanceBadge, type ProviderInstanceEntry } from "../../providerInstances";
+import type { ProviderInstanceEntry } from "../../providerInstances";
 import { ComposerControl, type ComposerControlSize } from "./ComposerControl";
 import { takeOpenTarget, useComposerMenuProps } from "./composerEventScope";
 import { shortcutLabelForCommand } from "../../keybindings";
@@ -188,8 +188,10 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   const triggerLabel = selectedModel
     ? withUnavailable(getDisplayModelName(selectedModel), selectedModel.isUnavailable)
     : triggerTitle;
-  const showInstanceBadge =
-    activeEntry !== null && shouldShowInstanceBadge(activeEntry, props.instanceEntries);
+  const accountBadgeLetter =
+    activeEntry === null || props.selectedModels || props.triggerLabel !== undefined
+      ? undefined
+      : providerAccountBadgeLetter(activeEntry, props.instanceEntries);
 
   const setIsMenuOpen = (open: boolean) => {
     props.onOpenChange?.(open);
@@ -377,6 +379,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
             ref={triggerRef}
             aria-label={[
               props.triggerAriaLabel ?? props.triggerLabel ?? allModelNames ?? triggerLabel,
+              accountBadgeLetter === undefined ? null : activeEntry?.displayName,
               props.triggerDetail,
             ]
               .filter(Boolean)
@@ -440,19 +443,25 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
               data-chat-provider-model-picker-icon
               className="contents @max-[19rem]/composer-surface:hidden"
             >
-              <ProviderInstanceIcon
-                driverKind={activeEntry.driverKind}
-                displayName={activeEntry.displayName}
-                acpRegistryAgentId={activeEntry.acpRegistryAgentId}
-                acpRegistryIconUrl={activeEntry.acpRegistryIconUrl}
-                className="h-4"
-                size="compact"
-                iconClassName={cn(
-                  props.isComposerOwned ? "size-3.5" : "size-4",
-                  props.activeProviderIconClassName,
-                )}
-                indicatorBackground={props.instanceIndicatorBackground ?? "var(--contrast-input)"}
-              />
+              <ProviderAccountBadge
+                letter={accountBadgeLetter}
+                accentColor={activeEntry.accentColor}
+                tooltip={activeEntry.displayName}
+                className="-ms-0.5 me-1"
+              >
+                <ProviderInstanceIcon
+                  driverKind={activeEntry.driverKind}
+                  displayName={activeEntry.displayName}
+                  acpRegistryAgentId={activeEntry.acpRegistryAgentId}
+                  acpRegistryIconUrl={activeEntry.acpRegistryIconUrl}
+                  size="compact"
+                  iconClassName={cn(
+                    props.isComposerOwned ? "size-3.5" : "size-4",
+                    props.activeProviderIconClassName,
+                  )}
+                  indicatorBackground={props.instanceIndicatorBackground ?? "var(--contrast-input)"}
+                />
+              </ProviderAccountBadge>
             </span>
           ) : null}
           {props.isComposerOwned ? (
@@ -466,21 +475,6 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
             </SharedTooltipTrigger>
           )}
           {props.triggerSuffix}
-          {activeEntry !== null &&
-          showInstanceBadge &&
-          !selectedEntries &&
-          props.triggerLabel === undefined ? (
-            // On a narrow phone the account, then the logo, gives way before the model's name does.
-            <ProviderAccountTag
-              name={activeEntry.displayName}
-              accentColor={activeEntry.accentColor}
-              className={cn(
-                "font-normal @max-[24rem]/composer-surface:max-w-14 @max-[22rem]/composer-surface:hidden",
-                // Trimmed like the model name beside it, so both sit on one line.
-                props.isComposerOwned ? "py-1.5 [text-box:trim-both_cap_alphabetic]" : "text-sm",
-              )}
-            />
-          ) : null}
           {selectedModel?.isUnavailable && !selectedEntries && props.triggerLabel === undefined ? (
             <Badge variant="outline" size="sm">
               <T context="badge on a model that cannot be selected">Unavailable</T>

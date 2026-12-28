@@ -5,14 +5,16 @@ import {
 } from "@t3tools/client-runtime/state/thread-execution";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { isOrchestrationV2WorkActive } from "@t3tools/contracts/orchestrationV2";
+import { useAtomValue } from "@effect/atom-react";
 import { T, useGT, useMessages } from "gt-react";
 import { ArrowUpLeftIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { tickTextContent } from "~/lib/tickTextContent";
-import type { ProviderInstanceEntry } from "../../providerInstances";
+import { deriveProviderInstanceEntries, type ProviderInstanceEntry } from "../../providerInstances";
+import { providersIgnoringCheckedAtAtom } from "../../state/server";
 import { Button } from "../ui/button";
-import { ProviderAccountTag } from "./ProviderAccountTag";
+import { ProviderAccountBadge, providerAccountBadgeLetter } from "./ProviderAccountTag";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import {
   ReadOnlyComposerBar,
@@ -33,6 +35,11 @@ export function ProviderSubagentBar(props: {
   const { environmentId, status } = props;
   const gt = useGT();
   const messages = useMessages();
+  const providers = useAtomValue(providersIgnoringCheckedAtAtom(environmentId));
+  const accountBadgeLetter =
+    props.provider && props.showInstanceBadge
+      ? providerAccountBadgeLetter(props.provider, deriveProviderInstanceEntries(providers))
+      : undefined;
   const live = status !== null && isOrchestrationV2WorkActive(status.status);
   const modelDescription =
     props.effortLabel === null ? props.modelLabel : `${props.modelLabel}, ${props.effortLabel}`;
@@ -66,25 +73,29 @@ export function ProviderSubagentBar(props: {
     >
       <ReadOnlyComposerLead>
         {props.provider ? (
-          <ProviderInstanceIcon
-            driverKind={props.provider.driverKind}
-            displayName={props.provider.displayName}
-            acpRegistryAgentId={props.provider.acpRegistryAgentId}
-            acpRegistryIconUrl={props.provider.acpRegistryIconUrl}
-            className="h-4 shrink-0"
-            size="compact"
-            iconClassName="size-4"
-          />
+          <ProviderAccountBadge
+            letter={accountBadgeLetter}
+            accentColor={props.provider.accentColor}
+            tooltip={props.provider.displayName}
+            className="me-0.5"
+          >
+            <ProviderInstanceIcon
+              driverKind={props.provider.driverKind}
+              displayName={props.provider.displayName}
+              acpRegistryAgentId={props.provider.acpRegistryAgentId}
+              acpRegistryIconUrl={props.provider.acpRegistryIconUrl}
+              className="h-4 shrink-0"
+              size="compact"
+              iconClassName="size-4"
+            />
+          </ProviderAccountBadge>
         ) : null}
         <span className="min-w-0 truncate font-medium text-foreground">{props.modelLabel}</span>
         {props.effortLabel === null ? null : (
           <span className="shrink-0 text-muted-foreground">{props.effortLabel}</span>
         )}
-        {props.provider && props.showInstanceBadge ? (
-          <ProviderAccountTag
-            name={props.provider.displayName}
-            accentColor={props.provider.accentColor}
-          />
+        {props.provider && accountBadgeLetter !== undefined ? (
+          <span className="sr-only">{props.provider.displayName}</span>
         ) : null}
       </ReadOnlyComposerLead>
       <ReadOnlyComposerStatus

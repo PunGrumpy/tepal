@@ -3,7 +3,7 @@ import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { memo, type Dispatch, type SetStateAction, useLayoutEffect, useRef, useState } from "react";
 import { msg, T, useMessages } from "gt-react";
 import { PlusIcon, StarIcon } from "lucide-react";
-import { ProviderAccountTag } from "./ProviderAccountTag";
+import { ProviderAccountBadge } from "./ProviderAccountTag";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { cn } from "~/lib/utils";
@@ -49,7 +49,7 @@ const RAIL_BUTTON_CLASS_NAME =
 const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
   entry: ProviderInstanceEntry;
   instanceEntries: ReadonlyArray<ProviderInstanceEntry>;
-  showAccountName: boolean;
+  accountBadgeLetter: string | undefined;
   selected: boolean;
   hovered: boolean;
   disabledInstanceIds: ReadonlySet<ProviderInstanceId> | undefined;
@@ -96,26 +96,25 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
       type="button"
       aria-label={isUnavailable || isContextDisabled ? tooltip : props.entry.displayName}
     >
-      <ProviderInstanceIcon
-        driverKind={props.entry.driverKind}
-        displayName={props.entry.displayName}
-        acpRegistryAgentId={props.entry.acpRegistryAgentId}
-        acpRegistryIconUrl={props.entry.acpRegistryIconUrl}
-        className="z-30"
-        iconClassName="size-5"
-        indicatorBackground={
-          (props.hovered && !isDisabled) || props.selected
-            ? "var(--muted)"
-            : "color-mix(in oklab, var(--muted) 30%, transparent)"
-        }
-      />
-      {props.showAccountName ? (
-        <ProviderAccountTag
-          name={props.entry.displayName}
-          accentColor={props.entry.accentColor}
-          className="max-w-full px-0.5 text-3xs"
+      <ProviderAccountBadge
+        letter={props.accountBadgeLetter}
+        accentColor={props.entry.accentColor}
+        size="lg"
+      >
+        <ProviderInstanceIcon
+          driverKind={props.entry.driverKind}
+          displayName={props.entry.displayName}
+          acpRegistryAgentId={props.entry.acpRegistryAgentId}
+          acpRegistryIconUrl={props.entry.acpRegistryIconUrl}
+          className="z-30"
+          iconClassName="size-5"
+          indicatorBackground={
+            (props.hovered && !isDisabled) || props.selected
+              ? "var(--muted)"
+              : "color-mix(in oklab, var(--muted) 30%, transparent)"
+          }
         />
-      ) : null}
+      </ProviderAccountBadge>
     </Toolbar.Button>
   );
 
@@ -142,8 +141,8 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
   onSelectInstance: (instanceId: ProviderInstanceId | "favorites") => void;
   onFocusSearch: () => void;
   instanceEntries: ReadonlyArray<ProviderInstanceEntry>;
-  /** Accounts whose logo needs a name, over the picker's full instance list. */
-  badgedInstanceIds: ReadonlySet<ProviderInstanceId>;
+  /** The letter for each account whose logo needs one, over the picker's full instance list. */
+  accountBadgeLetters: ReadonlyMap<ProviderInstanceId, string>;
   showFavorites?: boolean;
   disabledInstanceIds?: ReadonlySet<ProviderInstanceId>;
   selectableUnavailableInstanceIds?: ReadonlySet<ProviderInstanceId>;
@@ -236,7 +235,7 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
               key={entry.instanceId}
               entry={entry}
               instanceEntries={props.instanceEntries}
-              showAccountName={props.badgedInstanceIds.has(entry.instanceId)}
+              accountBadgeLetter={props.accountBadgeLetters.get(entry.instanceId)}
               selected={props.selectedInstanceId === entry.instanceId}
               hovered={hoveredInstanceId === entry.instanceId}
               disabledInstanceIds={props.disabledInstanceIds}

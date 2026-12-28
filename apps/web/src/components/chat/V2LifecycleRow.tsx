@@ -74,7 +74,11 @@ import {
 } from "../../providerInstances";
 import { formatShortTimestamp } from "../../timestampFormat";
 import { getTriggerDisplayModelName } from "./providerIconUtils";
-import { ProviderAccountTag, ProviderInstanceAccountTag } from "./ProviderAccountTag";
+import {
+  ProviderAccountBadge,
+  providerAccountBadgeLetter,
+  ProviderAccountTag,
+} from "./ProviderAccountTag";
 import { ProviderInstanceIcon, providerTextColor } from "./ProviderInstanceIcon";
 import { cn } from "~/lib/utils";
 import { ThreadNameLink } from "./ThreadNameLink";
@@ -929,21 +933,26 @@ function HandoffEndpoint(props: {
           tabIndex={0}
           className="inline-flex min-w-0 items-center gap-1.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
-          <ProviderInstanceIcon
-            driverKind={entry?.driverKind ?? ProviderDriverKind.make(props.instanceId)}
-            displayName={entry?.displayName ?? props.instanceId}
-            acpRegistryAgentId={entry?.acpRegistryAgentId}
-            acpRegistryIconUrl={entry?.acpRegistryIconUrl}
-            size="compact"
-            indicatorBackground="var(--background)"
-          />
+          <ProviderAccountBadge
+            letter={entry && providerAccountBadgeLetter(entry, props.entries)}
+            accentColor={entry?.accentColor}
+            className="me-1"
+          >
+            <ProviderInstanceIcon
+              driverKind={entry?.driverKind ?? ProviderDriverKind.make(props.instanceId)}
+              displayName={entry?.displayName ?? props.instanceId}
+              acpRegistryAgentId={entry?.acpRegistryAgentId}
+              acpRegistryIconUrl={entry?.acpRegistryIconUrl}
+              size="compact"
+              indicatorBackground="var(--background)"
+            />
+          </ProviderAccountBadge>
           <span
             className={cn("min-w-0 wrap-anywhere font-medium", labelColor.className)}
             style={labelColor.style}
           >
             {label}
           </span>
-          <ProviderInstanceAccountTag instanceId={props.instanceId} entries={props.entries} />
         </span>
       }
       label={

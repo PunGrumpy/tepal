@@ -10,7 +10,7 @@ import { Kbd } from "../ui/kbd";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { modelPickerModelKey } from "./modelPickerKeys";
-import { ProviderAccountTag } from "./ProviderAccountTag";
+import { ProviderAccountBadge } from "./ProviderAccountTag";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -30,7 +30,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
   favoriteStarOnHover?: boolean;
   isSelected: boolean;
   /** Marks this instance apart from another of the same provider. */
-  showProviderAccount?: boolean;
+  accountBadgeLetter?: string | undefined;
   showNewBadge?: boolean;
   unavailable?: boolean;
   notice?: string | undefined;
@@ -59,16 +59,22 @@ export const ModelListRow = memo(function ModelListRow(props: {
       )}
     >
       {/* One row shape in every tab: the logo names the provider, so Favorites needs no second line. */}
-      <ProviderInstanceIcon
-        driverKind={props.driverKind}
-        displayName={props.providerDisplayName}
-        acpRegistryAgentId={props.acpRegistryAgentId}
-        acpRegistryIconUrl={props.acpRegistryIconUrl}
-        className="h-4"
-        size="compact"
-        iconClassName="size-4"
-        indicatorBackground="var(--popover)"
-      />
+      <ProviderAccountBadge
+        letter={props.accountBadgeLetter}
+        accentColor={props.providerAccentColor}
+        tooltip={props.providerDisplayName}
+      >
+        <ProviderInstanceIcon
+          driverKind={props.driverKind}
+          displayName={props.providerDisplayName}
+          acpRegistryAgentId={props.acpRegistryAgentId}
+          acpRegistryIconUrl={props.acpRegistryIconUrl}
+          className="h-4"
+          size="compact"
+          iconClassName="size-4"
+          indicatorBackground="var(--popover)"
+        />
+      </ProviderAccountBadge>
       <div className="min-w-0 flex-1 text-left">
         <div className="flex min-w-0 items-center gap-2">
           <div
@@ -83,12 +89,6 @@ export const ModelListRow = memo(function ModelListRow(props: {
             {/* The logo is decorative, so name the provider for screen readers. */}
             <span className="sr-only">, {props.providerDisplayName}</span>
           </div>
-          {props.showProviderAccount ? (
-            <ProviderAccountTag
-              name={props.providerDisplayName}
-              accentColor={props.providerAccentColor}
-            />
-          ) : null}
           {props.isSelected ? <CheckIcon className="size-3.5 shrink-0" aria-hidden="true" /> : null}
           {props.subProvider ? (
             <span className="min-w-0 shrink truncate text-xs text-muted-foreground/70">

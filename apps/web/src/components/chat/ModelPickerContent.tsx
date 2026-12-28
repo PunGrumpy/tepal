@@ -29,6 +29,7 @@ import {
 import { ChevronRightIcon } from "lucide-react";
 import { ModelListRow } from "./ModelListRow";
 import { ModelPickerSidebar } from "./ModelPickerSidebar";
+import { providerAccountBadgeLetter } from "./ProviderAccountTag";
 import { useProviderWorkspaceSnapshotRefresh } from "./useProviderWorkspaceSnapshotRefresh";
 import { getProviderStatusMessage, hasProviderSetup } from "./ProviderStatusBanner";
 import {
@@ -70,7 +71,6 @@ import { Badge } from "../ui/badge";
 import {
   isProviderInstancePickerReady,
   isProviderInstancePickerVisible,
-  shouldShowInstanceBadge,
   type ProviderInstanceEntry,
 } from "../../providerInstances";
 import { providerModelKey, sortProviderModelItems } from "@t3tools/client-runtime/model-ordering";
@@ -892,13 +892,14 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     keybindings,
     props.terminalOpen,
   );
-  const badgedInstanceIds = new Set(
-    instanceEntries
-      .filter((entry) => shouldShowInstanceBadge(entry, instanceEntries))
-      .map((entry) => entry.instanceId),
+  const accountBadgeLetters = new Map(
+    instanceEntries.flatMap((entry) => {
+      const letter = providerAccountBadgeLetter(entry, instanceEntries);
+      return letter === undefined ? [] : [[entry.instanceId, letter] as const];
+    }),
   );
   const modelListExtraData = {
-    badgedInstanceIds,
+    accountBadgeLetters,
     favoritesSet,
     modelJumpLabelByKey,
     activeModelKey,
@@ -989,7 +990,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
             onSelectInstance={handleSelectInstance}
             onFocusSearch={focusSearchInput}
             instanceEntries={sidebarInstanceEntries}
-            badgedInstanceIds={badgedInstanceIds}
+            accountBadgeLetters={accountBadgeLetters}
             showFavorites
             {...(props.onAddProvider ? { onAddProvider: props.onAddProvider } : {})}
             {...(selectableUnavailableInstanceIds ? { selectableUnavailableInstanceIds } : {})}
@@ -1242,9 +1243,10 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                     }
                     favoriteStarOnHover={selectedInstanceId === "favorites" && !isSearching}
                     // An account's own tab already names it.
-                    showProviderAccount={
-                      (selectedInstanceId === "favorites" || isSearching) &&
-                      badgedInstanceIds.has(model.instanceId)
+                    accountBadgeLetter={
+                      selectedInstanceId === "favorites" || isSearching
+                        ? accountBadgeLetters.get(model.instanceId)
+                        : undefined
                     }
                     showNewBadge={model.badge === "new"}
                     unavailable={model.isUnavailable === true}

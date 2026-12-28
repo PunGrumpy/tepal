@@ -7,6 +7,7 @@ import {
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 
 import { cn } from "~/lib/utils";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import {
   normalizeProviderAccentColor,
   shouldShowInstanceBadge,
@@ -76,11 +77,15 @@ type BadgeEntry = Pick<
   "instanceId" | "driverKind" | "displayName" | "accentColor" | "enabled" | "acpRegistryAgentId"
 >;
 
-/** One letter for an account: its first, or its last initial when a same-colored sibling has that. */
+/**
+ * One letter for an account: its first, or its last initial when a same-colored sibling has that.
+ * Undefined when the logo alone already names the account.
+ */
 export function providerAccountBadgeLetter(
   entry: BadgeEntry,
   entries: ReadonlyArray<BadgeEntry>,
-): string {
+): string | undefined {
+  if (!shouldShowInstanceBadge(entry, entries)) return undefined;
   const initials = (candidate: BadgeEntry) =>
     providerInstanceGlyphs(resolveProviderInstanceInitials(candidate, entries));
   const color = normalizeProviderAccentColor(entry.accentColor);
@@ -96,32 +101,53 @@ export function providerAccountBadgeLetter(
   return ((taken ? own.at(-1) : own[0]) ?? "").normalize("NFC").replace(/\p{Mn}/gu, "");
 }
 
-// The badge's 5.5px radius and a 1px gap, centered where the badge's own offsets put it.
-const BADGE_NOTCH =
-  "radial-gradient(circle 0.40625rem at calc(100% - 0.03125rem) calc(100% - 0.03125rem), transparent 97%, black)";
+// Browsers round a baseline to a whole pixel, so an odd circle centers a 7px letter and an even one
+// an 8px letter. Each notch is the badge's radius and a 1px gap, centered on the badge.
+const BADGE_SIZES = {
+  default: {
+    className: "size-2.75 text-5xs",
+    notch:
+      "radial-gradient(circle 0.40625rem at calc(100% - 0.03125rem) calc(100% - 0.03125rem), transparent 97%, black)",
+  },
+  lg: {
+    className: "size-3.5 text-4xs",
+    notch:
+      "radial-gradient(circle 0.5rem at calc(100% - 0.125rem) calc(100% - 0.125rem), transparent 97%, black)",
+  },
+};
 
 /**
- * Sets the account's letter on the lower right corner of its 14px logo, for rows too narrow for the
- * name. The logo is notched around the badge, so the gap shows whatever the row is painted with.
+ * Sets the account's letter on the lower right corner of its logo: `default` for 14px and 16px logos,
+ * `lg` for 20px ones. The logo is notched around the badge, so the gap shows whatever is behind it.
+ * Without a letter the logo is left as it is.
  */
 export function ProviderAccountBadge(props: {
-  readonly letter: string;
+  readonly letter: string | undefined;
   readonly accentColor?: string | undefined;
+  readonly size?: keyof typeof BADGE_SIZES;
+  /** The account's full name on hover, where nothing else gives it. */
+  readonly tooltip?: string;
+  /** Applies only with a badge, such as room for it before the text that follows. */
+  readonly className?: string;
   readonly children: ReactNode;
 }) {
+  if (props.letter === undefined) return props.children;
   const accent = normalizeProviderAccentColor(props.accentColor);
-  return (
-    <span className="relative inline-flex shrink-0">
-      <span className="inline-flex" style={{ maskImage: BADGE_NOTCH }}>
+  const size = BADGE_SIZES[props.size ?? "default"];
+  const className = cn("relative inline-flex shrink-0", props.className);
+  const badged = (
+    <>
+      {/* Buttons pull their icons in with a negative margin, which would cut the logo at the mask. */}
+      <span className="inline-flex [&_svg]:mx-0!" style={{ maskImage: size.notch }}>
         {props.children}
       </span>
       <span
         aria-hidden
         data-provider-account-badge
         className={cn(
-          // Browsers round a baseline to a whole pixel. An 11px circle centers a 7px capital on one;
-          // a 10px circle needs half a pixel. geometricPrecision frees the letter sideways.
-          "absolute -right-1.25 -bottom-1.25 z-30 flex size-2.75 items-center justify-center rounded-full text-5xs font-bold [text-rendering:geometricPrecision]",
+          // geometricPrecision frees the letter from whole pixels sideways.
+          "absolute -right-1.25 -bottom-1.25 z-30 flex items-center justify-center rounded-full font-bold [text-rendering:geometricPrecision]",
+          size.className,
           accent ? "text-white" : "bg-muted-foreground text-background",
         )}
         // A fixed lightness keeps the white letter readable on any accent.
@@ -129,6 +155,13 @@ export function ProviderAccountBadge(props: {
       >
         {props.letter}
       </span>
-    </span>
+    </>
+  );
+  return props.tooltip === undefined ? (
+    <span className={className}>{badged}</span>
+  ) : (
+    <SharedTooltipTrigger render={<span className={className} />} label={props.tooltip}>
+      {badged}
+    </SharedTooltipTrigger>
   );
 }
