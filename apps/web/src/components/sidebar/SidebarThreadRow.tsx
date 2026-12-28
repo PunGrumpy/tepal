@@ -1921,7 +1921,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       className={cn(
         // A kept line holds its height with nothing on it.
         // The end padding, taken back by the margin, leaves room for an account badge's overhang.
-        "-me-1 flex min-h-4 min-w-0 items-center gap-1.5 overflow-x-clip pe-1 text-secondary-label text-xs",
+        "-me-1.25 flex min-h-4 min-w-0 items-center gap-1.5 overflow-x-clip pe-1.25 text-secondary-label text-xs",
         variant === "card" && "mt-0.5",
         // Clipped across only: the line can be shorter than the badge's reach below the icon.
         titleLine === "bottom" &&
@@ -2459,7 +2459,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           {middleFolds ? null : (
             <div
               className={cn(
-                "-me-1 mt-1 flex min-w-0 gap-1.5 overflow-x-clip pe-1",
+                "-me-1.25 mt-1 flex min-w-0 gap-1.5 overflow-x-clip pe-1.25",
                 titleWraps && titleLine === "middle"
                   ? titleGrows
                     ? "min-h-5 items-start"

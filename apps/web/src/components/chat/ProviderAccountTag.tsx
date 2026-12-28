@@ -96,9 +96,9 @@ export function providerAccountBadgeLetter(
   return ((taken ? own.at(-1) : own[0]) ?? "").normalize("NFC").replace(/\p{Mn}/gu, "");
 }
 
-// The badge's 5px radius and a 1px gap, centered where the badge's own offsets put it.
+// The badge's 5.5px radius and a 1px gap, centered where the badge's own offsets put it.
 const BADGE_NOTCH =
-  "radial-gradient(circle 0.375rem at calc(100% - 0.0625rem) calc(100% - 0.0625rem), transparent 97%, black)";
+  "radial-gradient(circle 0.40625rem at calc(100% - 0.03125rem) calc(100% - 0.03125rem), transparent 97%, black)";
 
 /**
  * Sets the account's letter on the lower right corner of its 14px logo, for rows too narrow for the
@@ -119,7 +119,9 @@ export function ProviderAccountBadge(props: {
         aria-hidden
         data-provider-account-badge
         className={cn(
-          "absolute -right-1 -bottom-1 z-30 flex size-2.5 items-center justify-center rounded-full text-5xs font-bold",
+          // Browsers round a baseline to a whole pixel. An 11px circle centers a 7px capital on one;
+          // a 10px circle needs half a pixel. geometricPrecision frees the letter sideways.
+          "absolute -right-1.25 -bottom-1.25 z-30 flex size-2.75 items-center justify-center rounded-full text-5xs font-bold [text-rendering:geometricPrecision]",
           accent ? "text-white" : "bg-muted-foreground text-background",
         )}
         // A fixed lightness keeps the white letter readable on any accent.
