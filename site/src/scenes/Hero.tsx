@@ -1,6 +1,11 @@
 import { ArrowUp, ChevronRight, Cloud, createLucideIcon, ListFilter, ListTree, Mic, Paperclip, PictureInPicture2, Search, SquarePen } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Bar, Collapse, Roll, Stage, Window, type Act, type Layout } from '../kit'
+import type { Act } from 'stageshow/kit/act'
+import type { Layout } from 'stageshow/kit/looks'
+import { Stage } from 'stageshow/kit/stage'
+import { Bar, Window } from 'stageshow/kit/window'
+import { Collapse } from 'stageshow/kit/motion/Collapse'
+import { Roll } from 'stageshow/kit/motion/Roll'
 import './scenes.css'
 
 type Scene = { asking: boolean; chosen: boolean }

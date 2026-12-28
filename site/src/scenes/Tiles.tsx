@@ -1,6 +1,6 @@
 import { Laptop, Server } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Stage } from '../kit'
+import { Stage } from 'stageshow/kit/stage'
 import { icon, Panels, Tile } from './Hero'
 import './scenes.css'
 

@@ -10,7 +10,8 @@
   "dependencies": {
     "lucide-react": "0.468.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "stageshow": "github:benjitaylor/skills#299140fafd08df55a9c234e610c3f64af3f45531&path:/stageshow"
   },
   "devDependencies": {
     "@types/react": "^18.3.1",

@@ -17,6 +17,9 @@ importers:
       react-dom:
         specifier: ^18.3.1
         version: 18.3.1(react@18.3.1)
+      stageshow:
+        specifier: github:benjitaylor/skills#299140fafd08df55a9c234e610c3f64af3f45531&path:/stageshow
+        version: https://codeload.github.com/benjitaylor/skills/tar.gz/299140fafd08df55a9c234e610c3f64af3f45531#path:/stageshow
     devDependencies:
       '@types/react':
         specifier: ^18.3.1
@@ -604,6 +607,11 @@ packages:
     resolution: {integrity: sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==}
     engines: {node: '>=6.0.0'}
 
+  stageshow@https://codeload.github.com/benjitaylor/skills/tar.gz/299140fafd08df55a9c234e610c3f64af3f45531#path:/stageshow:
+    resolution: {gitHosted: true, integrity: sha512-73yjHjXQtN/cD6Srq8hDL+ZzeBcyuYSN3VPiywnuIJv7xYjukbXBY9dAJoJCGlHlRaQi0Fg7E2ghamqBkpK3Pg==, path: /stageshow, tarball: https://codeload.github.com/benjitaylor/skills/tar.gz/299140fafd08df55a9c234e610c3f64af3f45531}
+    version: 0.1.0
+    engines: {node: '>=20.19'}
+
   tinyglobby@0.2.17:
     resolution: {integrity: sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==}
     engines: {node: '>=12.0.0'}
@@ -661,6 +669,9 @@ packages:
 
   yallist@3.1.1:
     resolution: {integrity: sha512-a4UGQaWPH59mOXUYnAG2ewncQS4i4F43Tv3JoAM+s2VDAmS9NsK8GpDMLrCHPksFT7h3K6TOoUNn2pb7RoXx4g==}
+
+ignoredOptionalDependencies:
+  - portless
 
 snapshots:
 
@@ -1146,6 +1157,12 @@ snapshots:
   semver@6.3.2: {}
 
   source-map-js@1.3.0: {}
+
+  stageshow@https://codeload.github.com/benjitaylor/skills/tar.gz/299140fafd08df55a9c234e610c3f64af3f45531#path:/stageshow:
+    dependencies:
+      lucide-react: 0.468.0(react@18.3.1)
+      react: 18.3.1
+      react-dom: 18.3.1(react@18.3.1)
 
   tinyglobby@0.2.17:
     dependencies:
