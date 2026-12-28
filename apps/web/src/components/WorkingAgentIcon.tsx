@@ -7,9 +7,19 @@ const BLINK: Keyframe[] = [
   { transform: "scaleY(1)" },
 ];
 
+// The eyes cross to the other side of the face, in the icon's own units, and come back.
+const GLANCE: Keyframe[] = [
+  { transform: "translateX(0)", easing: "ease-in-out" },
+  { transform: "translateX(-4px)", offset: 0.28 },
+  { transform: "translateX(-4px)", offset: 0.74, easing: "ease-in-out" },
+  { transform: "translateX(0)" },
+];
+const GLANCE_MS = 1500;
+
 /**
- * Blinks now and then from a timer. A looping CSS animation would keep the page drawing frames for a
- * whole run, blink or not. The random gap keeps several agents from blinking together.
+ * Blinks now and then from a timer, and glances aside on some blinks. A looping CSS animation would
+ * keep the page drawing frames for a whole run, moving or not. The random gap keeps several agents
+ * from moving together.
  */
 function blinkEyes(icon: SVGSVGElement | null) {
   const eyes = icon?.querySelector<SVGPathElement>(".agent-eyes");
@@ -21,7 +31,15 @@ function blinkEyes(icon: SVGSVGElement | null) {
     timer = setTimeout(
       () => {
         if (page.visibilityState === "visible" && !reducedMotion.matches) {
-          eyes.animate(BLINK, { duration: 280, iterations: Math.random() < 0.2 ? 2 : 1 });
+          const glances = Math.random() < 0.25;
+          if (glances) eyes.animate(GLANCE, GLANCE_MS);
+          eyes.animate(BLINK, {
+            duration: 280,
+            // Eyes blink while they turn, so the blink lands in the middle of the move.
+            delay: glances ? 70 : 0,
+            iterations: !glances && Math.random() < 0.2 ? 2 : 1,
+            composite: "add",
+          });
         }
         schedule();
       },
