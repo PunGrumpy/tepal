@@ -241,6 +241,26 @@ main > .hero {
 .pair {
   grid-template-columns: 1fr 1fr;
 }
+/* The app's agent icon. Lines are thinner and the smile rounder than at 14px, where they need the weight. */
+.faces {
+  grid-template-columns: repeat(4, 1fr);
+}
+.face {
+  display: block;
+  width: 96px;
+  margin: 72px auto 40px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.face path {
+  stroke-width: 2.1;
+  transform-box: fill-box;
+  transform-origin: center;
+}
 .tiles h3 {
   padding: var(--s6);
   font-size: 18px;
@@ -349,20 +369,27 @@ footer nav {
   }
 }
 @media (max-width: 960px) {
-  .tiles:not(.pair) {
+  .tiles:not(.pair, .faces) {
     grid-template-columns: 1fr;
   }
-  .tiles:not(.pair) article + article {
+  .tiles:not(.pair, .faces) article + article {
     border-left: 0;
     border-top: 1px solid var(--line);
   }
-  .tiles:not(.pair) article {
+  .tiles:not(.pair, .faces) article {
     display: grid;
     grid-template-columns: 384px 1fr;
     align-items: center;
   }
-  .facts {
+  .facts,
+  .faces {
     grid-template-columns: 1fr 1fr;
+  }
+  .faces article:nth-child(3) {
+    border-left: 0;
+  }
+  .faces article:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
   }
 }
 @media (max-width: 760px) {
@@ -386,7 +413,7 @@ footer nav {
     aspect-ratio: auto;
     height: 520px;
   }
-  .tiles:not(.pair) article {
+  .tiles:not(.pair, .faces) article {
     display: block;
   }
   .pair article + article {
@@ -402,6 +429,15 @@ footer nav {
   }
   .tiles h3 {
     padding: var(--s5);
+  }
+  .face {
+    width: 64px;
+    margin: 48px auto 16px;
+  }
+  .faces h3 {
+    padding: var(--s4);
+    font-size: 14px;
+    line-height: 20px;
   }
   .button {
     height: 44px;
