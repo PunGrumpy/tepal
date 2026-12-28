@@ -36,10 +36,11 @@ function framed(name: string, ...inside: IconNode) {
   ]);
 }
 
-// An agent is a face on a screen. The eyes look toward the label beside it, because two centred bars read as Pause.
-export const Bot = /* @__PURE__ */ framed("bot", [
-  "path",
-  { d: "M12 9.75v3.5M17 9.75v3.5", strokeWidth: "2.75", key: "eyes" },
+// An agent is a face on a screen. Its head is taller and rounder than the panel icons' frame, and the eyes glance at the
+// label beside it, because two centred bars read as Pause.
+export const Bot = /* @__PURE__ */ createLucideIcon("bot", [
+  ["rect", { x: "2", y: "3", width: "20", height: "18", rx: "6", key: "head" }],
+  ["path", { d: "M10.25 10v3M15.75 10v3", strokeWidth: "2.75", key: "eyes" }],
 ]);
 export { Bot as BotIcon };
 export const PanelLeft = /* @__PURE__ */ framed("panel-left", [
