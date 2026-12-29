@@ -134,7 +134,7 @@ export function PullRequestSearchInput({
     if (onSubmit(next) === true) setDraft("");
   };
   return (
-    <InputGroup className="min-w-0 flex-1 **:[input]:h-9 sm:**:[input]:h-8">
+    <InputGroup className="min-w-0 flex-1">
       <InputGroupAddon>
         {busy ? <Spinner aria-hidden /> : <SearchIcon aria-hidden />}
       </InputGroupAddon>
