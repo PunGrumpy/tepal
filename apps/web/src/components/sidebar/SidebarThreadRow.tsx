@@ -1363,7 +1363,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     isFileDragOver && "ring-1 ring-inset ring-primary/70",
     isFileDragOver && !props.isActive && !isSelected && "bg-sidebar-row-hover",
     props.sortable?.isDragging &&
-      "bg-sidebar bg-linear-to-b from-sidebar-row-active to-sidebar-row-active text-sidebar-foreground opacity-100 shadow-lg",
+      "bg-sidebar hover:bg-sidebar bg-linear-to-b from-sidebar-row-active to-sidebar-row-active text-sidebar-foreground opacity-100 shadow-lg",
   );
   const sortable = props.sortable;
   const sortableRootProps = sortable
@@ -2016,7 +2016,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               "relative isolate before:absolute before:inset-x-0 before:-top-px before:-z-10",
               // Padding, not a margin: the drag preview sums row heights.
               props.lastInGroup ? "pb-3 before:bottom-2 before:rounded-b-xl" : "before:bottom-0",
-              groupTint ? projectIconTintClassName(groupTint) : "before:bg-sidebar-group",
+              groupTint
+                ? projectIconTintClassName(groupTint)
+                : props.dragInGroup == null && "before:bg-sidebar-group",
             ),
           surfaceHoldsAsk &&
             cn(
