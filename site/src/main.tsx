@@ -13,6 +13,25 @@ mount("#scene-usage", <Usage />);
 mount("#scene-map", <EnvironmentMap />);
 playFaces(document.querySelectorAll<SVGSVGElement>(".face"));
 
+const film = find<HTMLVideoElement>("#film video");
+const play = find<HTMLButtonElement>("#film button");
+const offerPlay = () => {
+  film.controls = false;
+  play.hidden = false;
+};
+offerPlay();
+play.addEventListener("click", () => {
+  play.hidden = true;
+  film.controls = true;
+  film.focus();
+  void film.play();
+});
+film.addEventListener("ended", () => {
+  const focused = document.activeElement === film;
+  offerPlay();
+  if (focused) play.focus();
+});
+
 const status = find("#status");
 for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
   let timer = 0;

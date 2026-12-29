@@ -227,6 +227,45 @@ main > .hero {
   max-width: 319px;
 }
 
+.film {
+  display: grid;
+  grid-template-columns: 1fr 640px;
+  align-items: center;
+  gap: var(--s7);
+}
+.player {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.player video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.player button {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: end start;
+  width: 100%;
+  padding: var(--s5);
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.player button[hidden] {
+  display: none;
+}
+.player button:focus-visible {
+  outline-offset: -4px;
+  border-radius: 16px;
+}
+.player button:active .button {
+  transform: scale(0.97);
+}
+
 .tiles {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -381,6 +420,10 @@ footer nav {
     grid-template-columns: 384px 1fr;
     align-items: center;
   }
+  .film {
+    grid-template-columns: 1fr;
+    gap: 48px;
+  }
   .facts,
   .faces {
     grid-template-columns: 1fr 1fr;
@@ -447,6 +490,9 @@ footer nav {
   .button.small {
     height: 40px;
     border-radius: 20px;
+  }
+  .player button {
+    padding: var(--s2);
   }
   footer {
     flex-direction: column;
