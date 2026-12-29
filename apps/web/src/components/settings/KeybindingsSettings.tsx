@@ -360,6 +360,19 @@ function WhenExpressionRemoveButton({
   );
 }
 
+/** Joins an entry to the one above it. The line ends at the last entry's first row. */
+function WhenExpressionBranch({ last }: { last: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "absolute -top-2 start-1.5 w-2.5 border-s border-border before:absolute before:inset-x-0 before:top-5.5 before:h-px before:bg-border",
+        last ? "h-5.5" : "bottom-0",
+      )}
+    />
+  );
+}
+
 function WhenExpressionNodeEditor({
   node,
   variables,
@@ -384,7 +397,7 @@ function WhenExpressionNodeEditor({
         : [condition.identifier];
 
     return (
-      <div className="flex items-center gap-2 rounded-md border border-border/70 bg-background/60 px-2 py-2">
+      <div className="flex items-center gap-2">
         <Toggle
           pressed={condition.negated}
           onPressedChange={(pressed) => onChange(setConditionNegated(node, pressed))}
@@ -417,12 +430,7 @@ function WhenExpressionNodeEditor({
 
   if (node.type === "not") {
     return (
-      <div
-        className={cn(
-          "space-y-2 rounded-lg border border-border/70 bg-muted/20 p-2",
-          depth > 0 && "border-border/50 bg-background/50",
-        )}
-      >
+      <div className="space-y-2">
         <div className="flex items-center gap-2">
           <Toggle
             pressed
@@ -442,9 +450,8 @@ function WhenExpressionNodeEditor({
             />
           ) : null}
         </div>
-        <div className="relative pl-4">
-          <span className="absolute top-0 bottom-0 left-1.5 w-px bg-border/70" aria-hidden />
-          <span className="absolute top-4 left-1.5 h-px w-2.5 bg-border/70" aria-hidden />
+        <div className="relative ps-4">
+          <WhenExpressionBranch last />
           <WhenExpressionNodeEditor
             node={node.node}
             variables={variables}
@@ -519,12 +526,7 @@ function WhenExpressionNodeEditor({
   };
 
   return (
-    <div
-      className={cn(
-        "space-y-2 rounded-lg border border-border/60 bg-muted/10 p-2",
-        depth > 0 && "border-border/70 bg-background/55",
-      )}
-    >
+    <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <Select value={operator} onValueChange={(value) => setOperator(value as BooleanOperator)}>
           <SelectTrigger size="compact" className="w-24">
@@ -556,22 +558,9 @@ function WhenExpressionNodeEditor({
         ) : null}
       </div>
       <div className="space-y-2">
-        {childEntries.map(({ child, key }) => (
-          <div key={key} className="relative pl-4">
-            <span
-              className={cn(
-                "absolute top-0 bottom-0 left-1.5 w-px",
-                depth === 0 ? "bg-border" : "bg-border/70",
-              )}
-              aria-hidden
-            />
-            <span
-              className={cn(
-                "absolute top-4 left-1.5 h-px w-2.5",
-                depth === 0 ? "bg-border" : "bg-border/70",
-              )}
-              aria-hidden
-            />
+        {childEntries.map(({ child, key }, index) => (
+          <div key={key} className="relative ps-4">
+            <WhenExpressionBranch last={index === childEntries.length - 1} />
             <WhenExpressionNodeEditor
               node={child}
               variables={variables}
@@ -639,7 +628,7 @@ function WhenExpressionBuilder({
   };
 
   return (
-    <div className="w-[min(34rem,calc(100vw-2rem))] space-y-3">
+    <div className="w-[min(34rem,calc(100vw-3rem))] space-y-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-sm font-medium text-foreground">
@@ -695,36 +684,23 @@ function WhenExpressionBuilder({
         ) : null}
       </div>
 
-      <div className="relative">
-        <div inert={hasParseError}>
-          {value ? (
+      {value ? (
+        <div className="relative">
+          <div inert={hasParseError}>
             <WhenExpressionNodeEditor
               node={value}
               variables={variables}
               onChange={updateExpressionValue}
               onRemove={() => updateExpressionValue(undefined)}
             />
-          ) : (
-            <div className="rounded-md border border-dashed border-border/80 bg-muted/15 p-3">
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" size="compact" onClick={addRootCondition}>
-                  <PlusIcon className="size-3.5" />
-                  {gt({ context: "button, adds a when-clause condition" })`Condition`}
-                </Button>
-                <Button type="button" variant="outline" size="compact" onClick={addRootGroup}>
-                  <PlusIcon className="size-3.5" />
-                  {gt({ context: "button, adds a group of when-clause conditions" })`Group`}
-                </Button>
-              </div>
-            </div>
-          )}
-        </div>
-        {parseError ? (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-lg border border-destructive/30 bg-background/75 p-4 text-center text-xs text-destructive backdrop-blur-xs">
-            <T>Fix the expression above to continue editing visually.</T>
           </div>
-        ) : null}
-      </div>
+          {parseError ? (
+            <div className="pointer-events-none absolute -inset-2 flex items-center justify-center rounded-md bg-background/75 p-4 text-center text-xs text-destructive backdrop-blur-xs">
+              <T>Fix the expression above to continue editing visually.</T>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
