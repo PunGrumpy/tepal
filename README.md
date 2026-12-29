@@ -9,6 +9,8 @@ Tepal is unofficial. It is based on T3 Code's source code, and it is not affilia
   <img src=".github/readme/tepal-light.webp" alt="A thread in Tepal. The sidebar shows thread groups in trays, and one thread asks its question right in its row. A card beside the chat shows the branch and the changes.">
 </picture>
 
+[Watch T3 Code become Tepal](https://tepal-ui.vercel.app/#film), 20 seconds with sound.
+
 ## What is different
 
 T3 Code is on the left and Tepal is on the right, with the same data.
