@@ -134,9 +134,9 @@ function KeybindingsSearchInput({
 }) {
   const gt = useGT();
   return (
-    <InputGroup className="min-w-0 basis-full **:[input]:h-9 sm:basis-0 sm:flex-1 sm:**:[input]:h-8">
+    <InputGroup className="min-w-0 basis-full sm:basis-0 sm:flex-1">
       <InputGroupAddon>
-        <SearchIcon aria-hidden className="size-3.5" />
+        <SearchIcon aria-hidden />
       </InputGroupAddon>
       {/* Native search inputs clear on Escape even during IME composition. */}
       <InputGroupInput
@@ -157,7 +157,6 @@ function KeybindingsSearchInput({
         }}
         placeholder={gt`Search keybindings`}
         aria-label={gt`Search keybindings`}
-        size="sm"
       />
     </InputGroup>
   );
@@ -1717,8 +1716,9 @@ export function KeybindingsSettingsPanel() {
       <SettingsSection
         {...searchableSetting("keybindings")}
         headerAction={!isElectron ? <BrowserKeybindingNotice /> : null}
+        variant="plain"
       >
-        <div className="flex flex-wrap items-center gap-2 px-3 py-3 sm:px-4">
+        <div className="flex flex-wrap items-center gap-2">
           <KeybindingsSearchInput query={query} onChange={setQuery} inputRef={searchInputRef} />
           <Button
             type="button"
