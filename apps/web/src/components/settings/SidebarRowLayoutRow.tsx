@@ -480,7 +480,7 @@ function Lane(props: {
       role="group"
       aria-label={props.label}
       className={cn(
-        "flex min-h-11 items-center gap-3 rounded-lg px-3 py-1.5",
+        "flex min-h-11 items-center gap-3 rounded-2xl px-3 py-1.5",
         hidden ? "border border-dashed border-border" : "bg-muted/50",
         props.insertAt !== null && "bg-accent/50 ring-1 ring-ring/50 ring-inset",
         props.refusesDrag && "opacity-50",
@@ -520,7 +520,7 @@ function DraggableChip(props: {
       data-layout-item-line={props.line}
       aria-label={gt`Move ${{ item: name }}`}
       className={cn(
-        "cursor-grab touch-none rounded-md outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:cursor-grabbing",
+        "cursor-grab touch-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:cursor-grabbing",
         props.token.id === "spacer" && "min-w-16 flex-1",
         props.dragging && props.token.form === null && "opacity-40",
       )}
@@ -539,7 +539,7 @@ function DraggableChip(props: {
   return (
     <span
       className={cn(
-        "inline-flex h-7 items-center rounded-md border border-border bg-background pe-0.5",
+        "inline-flex h-7 items-center rounded-full border border-border bg-background pe-0.5",
         props.dragging && "opacity-40",
       )}
     >
@@ -610,7 +610,7 @@ function ItemFormMenu(props: { layout: SidebarRowLayout; token: SidebarRowToken;
 function ItemChip(props: { token: SidebarRowToken; lifted?: boolean; joined?: boolean }) {
   if (props.token.id === "spacer") {
     return (
-      <span className="flex h-7 w-full items-center justify-center rounded-md border border-dashed border-muted-foreground/35 text-xs text-muted-foreground/60">
+      <span className="flex h-7 w-full items-center justify-center rounded-full border border-dashed border-muted-foreground/35 text-xs text-muted-foreground/60">
         <T context="flexible empty space in a layout">space</T>
       </span>
     );
@@ -618,7 +618,7 @@ function ItemChip(props: { token: SidebarRowToken; lifted?: boolean; joined?: bo
   return (
     <span
       className={cn(
-        "inline-flex h-7 max-w-56 items-center gap-1.5 rounded-md border border-border bg-background ps-1 pe-2 text-xs",
+        "inline-flex h-7 max-w-56 items-center gap-1.5 rounded-full border border-border bg-background ps-1.5 pe-2.5 text-xs",
         props.lifted && "shadow-md",
         props.joined && "h-6 border-0 bg-transparent pe-0.5",
       )}
