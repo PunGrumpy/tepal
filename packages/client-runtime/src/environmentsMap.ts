@@ -932,7 +932,7 @@ function fleetRegions(graph: FleetGraph, stacks: ReadonlyArray<FleetStack>) {
 }
 
 /** A connected environment whose links cannot be listed says so where the list would be. */
-export const fleetLinksNoted = (node: FleetEnvironmentNode) =>
+const fleetLinksNoted = (node: FleetEnvironmentNode) =>
   node.phase === "connected" && node.outgoing !== "loaded";
 
 /**
