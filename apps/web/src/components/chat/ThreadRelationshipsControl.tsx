@@ -387,10 +387,7 @@ function RemoteSubagentRow(props: {
             status={status}
           />
           <span className="min-w-0 flex-1">
-            <span
-              className="block truncate text-left text-sm font-medium leading-4 text-foreground/85"
-              dir={textDirection(title)}
-            >
+            <span className="block truncate text-left leading-4" dir={textDirection(title)}>
               {title}
             </span>
           </span>
@@ -509,10 +506,7 @@ function DelegatedFromRow(props: {
         >
           <ThreadRelationshipIcon fallbackIcon={CornerLeftUpIcon} status={null} />
           <span className="min-w-0 flex-1">
-            <span
-              className="block truncate text-left text-sm font-medium leading-4 text-foreground/85"
-              dir={textDirection(title)}
-            >
+            <span className="block truncate text-left leading-4" dir={textDirection(title)}>
               {title}
             </span>
           </span>
@@ -1042,6 +1036,12 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
     ) : (
       <LineageTooltipContent title={threadTitle} hint={hint} />
     );
+    const showsElapsed =
+      agent != null &&
+      !failed &&
+      !parked &&
+      (deriveSubagentElapsedMs(agent, 0) !== null || canStopWorkflow);
+    const printsStatus = !showsElapsed && !isMergeTarget && !workflowGroup;
     const relationshipContent = (
       <>
         <ThreadRelationshipIcon
@@ -1049,13 +1049,10 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
           provider={provider}
           providerEntries={providerEntries}
           fallbackIcon={RelationshipIcon}
-          status={rowStatus}
+          status={printsStatus ? null : rowStatus}
         />
         <span className="min-w-0 flex-1">
-          <span
-            className="block truncate text-left text-sm font-medium leading-4 text-foreground/85"
-            dir={textDirection(threadTitle)}
-          >
+          <span className="block truncate text-left leading-4" dir={textDirection(threadTitle)}>
             {threadTitle}
           </span>
         </span>
@@ -1069,10 +1066,7 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
         {agent ? null : (
           <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
         )}
-        {agent &&
-        !failed &&
-        !parked &&
-        (deriveSubagentElapsedMs(agent, 0) !== null || canStopWorkflow) ? (
+        {showsElapsed ? (
           <span
             className={`shrink-0 text-2xs font-normal tabular-nums text-muted-foreground ${canStopWorkflow ? "min-w-6 text-end" : ""} ${trailingVisibilityClass}`}
           >

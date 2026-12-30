@@ -468,9 +468,7 @@ export function ThreadRepositorySections(props: ThreadRepositorySectionsProps) {
       <div className="flex flex-col">
         {listed ? null : (
           <p className="px-2.5 pb-1 text-xs/5 text-muted-foreground">
-            {taskFolder === null
-              ? gt`Repositories appear here once this thread changes them.`
-              : gt`This thread has no repository worktrees yet.`}
+            {taskFolder === null ? gt`None changed yet` : gt`No worktrees yet`}
           </p>
         )}
         {sections.visible.map(renderSection)}
