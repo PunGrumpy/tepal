@@ -14,7 +14,7 @@ import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thr
 import { useDraggable } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { SidebarThreadAsk } from "./SidebarThreadAsk";
+import { SidebarThreadAsk, SidebarThreadAskSpace } from "./SidebarThreadAsk";
 import { threadAsksItself, threadWaitsOnUser } from "./SidebarThreadAsk.logic";
 import {
   canSnooze,
@@ -1934,14 +1934,17 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   })}rem`;
   const shows = (id: SidebarRowItemId) => !props.layout.hidden.some((token) => token.id === id);
 
+  const asksItself = threadAsksItself(thread);
   const ask =
-    showsAsk && leaseLiveStatus && !props.sortable?.isDragging ? (
+    !showsAsk || props.sortable?.isDragging ? null : leaseLiveStatus ? (
       <SidebarThreadAsk
         threadRef={threadRef}
         title={thread.title}
-        asksItself={threadAsksItself(thread)}
+        asksItself={asksItself}
         onOpen={() => onThreadActivate(threadRef)}
       />
+    ) : asksItself ? (
+      <SidebarThreadAskSpace />
     ) : null;
 
   if (variant !== "card") {
