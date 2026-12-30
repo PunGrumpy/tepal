@@ -21,7 +21,7 @@ import { IssueTrackerKind } from "@t3tools/contracts/issue";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
-import { resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
+import { isDefaultSidebarRowLayout, resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
 import { isMacPlatform } from "@t3tools/shared/keybindings";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -1554,11 +1554,13 @@ describe("sidebar thread row layout", () => {
       if (state === "working") {
         expect(line.textContent, "working: status in the time's place").toContain("Working");
       }
-      // The environment shows wherever the layout places it, as on main, even with one machine.
+      // The environment shows wherever the user's own layout places it, even with one machine.
       const resolved = resolveSidebarRowLayout(layout);
-      const placesEnvironment = (["top", "middle", "bottom"] as const).some((line) =>
-        resolved[line].some((token) => token.id === "environment"),
-      );
+      const placesEnvironment =
+        (environments === 2 || !isDefaultSidebarRowLayout(resolved)) &&
+        (["top", "middle", "bottom"] as const).some((line) =>
+          resolved[line].some((token) => token.id === "environment"),
+        );
       const environmentLabel = state === "long" && environments === 2 ? remoteLabel : "This Mac";
       const showsEnvironment =
         line.querySelector(`[aria-label="${environmentLabel}"]`) !== null ||

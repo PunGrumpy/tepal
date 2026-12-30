@@ -197,7 +197,12 @@ import {
 } from "../threadRoutes";
 import type { SidebarThreadSummary } from "../types";
 import { sortSidebarNeeds, threadWaitsOnUser } from "./sidebar/SidebarThreadAsk.logic";
-import { resolveSidebarRowLayout, type SidebarRowItemId } from "./sidebar/sidebarRowLayout";
+import {
+  DEFAULT_SIDEBAR_ROW_LAYOUT,
+  isDefaultSidebarRowLayout,
+  resolveSidebarRowLayout,
+  type SidebarRowItemId,
+} from "./sidebar/sidebarRowLayout";
 import { cn } from "~/lib/utils";
 import {
   buildDraftActionMenuItems,
@@ -382,16 +387,20 @@ const MemoSortableThreadRow = memo(SortableThreadRow);
 
 type GroupOutline = Parameters<typeof SidebarThreadGroup>[0]["outline"];
 
+// With one machine every row would repeat its name. A layout the user arranged keeps it.
+const ONE_MACHINE_ROW_LAYOUT = rowLayoutWithoutShared(DEFAULT_SIDEBAR_ROW_LAYOUT, {
+  environment: false,
+  provider: true,
+  project: true,
+});
+
 // A hook's result is read-only to React Compiler. Resolved in the sidebar body, the layout was
 // rebuilt on each render once the list passed it to a helper, and every row rendered again.
-/** With one machine every row would repeat its name, so the hover card alone keeps it. */
 function useSidebarRowLayout(hasOtherMachines: boolean) {
   const layout = resolveSidebarRowLayout(
     useClientSettings((settings) => settings.sidebarRowLayout),
   );
-  return hasOtherMachines
-    ? layout
-    : rowLayoutWithoutShared(layout, { environment: false, provider: true, project: true });
+  return !hasOtherMachines && isDefaultSidebarRowLayout(layout) ? ONE_MACHINE_ROW_LAYOUT : layout;
 }
 
 // Rows call the strategy only while dragging, so between drags one fixed strategy keeps them still.
