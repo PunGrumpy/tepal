@@ -384,8 +384,14 @@ type GroupOutline = Parameters<typeof SidebarThreadGroup>[0]["outline"];
 
 // A hook's result is read-only to React Compiler. Resolved in the sidebar body, the layout was
 // rebuilt on each render once the list passed it to a helper, and every row rendered again.
-function useSidebarRowLayout() {
-  return resolveSidebarRowLayout(useClientSettings((settings) => settings.sidebarRowLayout));
+/** With one machine every row would repeat its name, so the hover card alone keeps it. */
+function useSidebarRowLayout(hasOtherMachines: boolean) {
+  const layout = resolveSidebarRowLayout(
+    useClientSettings((settings) => settings.sidebarRowLayout),
+  );
+  return hasOtherMachines
+    ? layout
+    : rowLayoutWithoutShared(layout, { environment: false, provider: true, project: true });
 }
 
 // Rows call the strategy only while dragging, so between drags one fixed strategy keeps them still.
@@ -1152,7 +1158,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     (settings) => settings.sidebarProjectSortOrder === "manual",
   );
   const folderRowsMultiline = useClientSettings((settings) => settings.boringSidebarMultilineRows);
-  const rowLayout = useSidebarRowLayout();
+  const rowLayout = useSidebarRowLayout(environments.length > 1);
   const newThreadContext = useHandleNewThread();
   // Row callbacks capture only the handler; the rest of the context changes with the route.
   const { handleNewThread } = newThreadContext;
