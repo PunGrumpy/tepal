@@ -16,6 +16,7 @@ import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
 import { queuedRunEditBlockedReason } from "@t3tools/client-runtime/queued-run-edit";
+import { resolveThreadDetailsVisibility } from "./chat/threadDetailsItems";
 import { ScrollToEndButton, WorkspaceFileDropOverlay } from "./chat/TimelineOverlays";
 import { usePasteToFocusComposer } from "./chat/usePasteToFocusComposer";
 import { useFocusComposerOnThreadOpen } from "./chat/useFocusComposerOnThreadOpen";
@@ -2389,6 +2390,10 @@ export default function ChatView(props: ChatViewProps) {
       threadPanelPresentation,
     ),
   );
+  const detailsPanelNamesCheckout = useClientSettings((clientSettings) => {
+    const visible = resolveThreadDetailsVisibility(clientSettings);
+    return visible.environment && visible.workspace && visible.branch;
+  });
   const supportsThreadPullRequests = serverConfig !== null;
   const visiblePullRequests = visibleThreadPullRequests(
     (activeThreadShell ?? activeThread)?.pullRequests ?? [],
@@ -2754,6 +2759,8 @@ export default function ChatView(props: ChatViewProps) {
     shouldShowComposerContextStrip({
       isDraftHeroState,
       persistInActiveThreads: settings.persistComposerContextStrip,
+      shownInDetailsPanel:
+        threadPanelOpen && threadPanelPresentation === "inline" && detailsPanelNamesCheckout,
       hasActiveProject: activeProject !== null && !showProviderSubagentBar,
       workspaceModesOffered,
       showEnvironmentIndicator: showComposerEnvironmentIndicator,
