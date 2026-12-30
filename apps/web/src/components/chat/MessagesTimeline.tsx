@@ -150,7 +150,11 @@ import {
 } from "./timelineRowContext";
 import { threadLinkOrigins } from "./MarkdownThreadLink";
 import { McpServerIconsProvider } from "./McpServerIconsContext";
-import { TimelineRowTimestamp, ActivityShimmerOverlay } from "./TimelineRowParts";
+import {
+  TimelinePauseMark,
+  TimelineRowTimestamp,
+  ActivityShimmerOverlay,
+} from "./TimelineRowParts";
 import {
   WorkGroupSection,
   WorkingTimelineRow,
@@ -2266,6 +2270,9 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
       {row.kind === "turn-fold" ? <TurnFoldTimelineRow key={row.id} row={row} /> : null}
       {row.kind === "attempt-fold" ? <AttemptFoldTimelineRow row={row} /> : null}
       {row.kind === "context-compaction" ? <ContextCompactionTimelineRow row={row} /> : null}
+      {row.kind === "message" && row.afterPause ? (
+        <PauseMark createdAt={row.message.createdAt} />
+      ) : null}
       {row.kind === "message" && row.message.role === "user" ? <UserMessageRow row={row} /> : null}
       {row.kind === "message" && row.message.role === "assistant" ? (
         <AssistantTimelineRow row={row} />
@@ -2382,6 +2389,11 @@ function ContextCompactionTimelineRow({
       </div>
     </div>
   );
+}
+
+function PauseMark({ createdAt }: { createdAt: string }) {
+  const { timestampFormat } = use(TimelineRowCtx);
+  return <TimelinePauseMark createdAt={createdAt} timestampFormat={timestampFormat} />;
 }
 
 function useDeferredWorkLoading(

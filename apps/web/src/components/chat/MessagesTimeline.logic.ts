@@ -726,6 +726,8 @@ type MessagesTimelineRowContent =
       groupedWithPrevious?: boolean;
       /** Set when the message above is a steer too, so the label shows once. */
       continuesSteer?: boolean;
+      /** You came back after a long pause, so the time shows above this message. */
+      afterPause?: boolean;
     }
   | {
       kind: "assistant-meta";
@@ -3085,19 +3087,43 @@ export function deriveMessagesTimelineRows(
   const result = attachTrailingToolGroupsToAssistant(
     attachCreatedThreadSummaries(nextRows, timelineEntries, collapsedFoldMemberIds),
   );
+  const afterPauseRowIds = ownMessageIdsAfterPause(result);
   return result.map((row, index) => {
     if (timelineRowIsWorkLog(row) && timelineRowIsWorkLog(result[index + 1])) {
       return { ...row, continuesWorkLog: true };
     }
     if (!timelineRowIsOwnUserMessage(row)) return row;
     const previous = result[index - 1];
-    const groupedWithNext = timelineRowIsOwnUserMessage(result[index + 1]);
-    const groupedWithPrevious = timelineRowIsOwnUserMessage(previous);
+    const next = result[index + 1];
+    const afterPause = afterPauseRowIds.has(row.id);
+    // The time sits between the two bubbles, so they no longer join.
+    const groupedWithNext = timelineRowIsOwnUserMessage(next) && !afterPauseRowIds.has(next.id);
+    const groupedWithPrevious = timelineRowIsOwnUserMessage(previous) && !afterPause;
     const continuesSteer =
       groupedWithPrevious && messageIsSteer(row.message) && messageIsSteer(previous.message);
-    if (!groupedWithNext && !groupedWithPrevious) return row;
-    return { ...row, groupedWithNext, groupedWithPrevious, continuesSteer };
+    if (!afterPause && !groupedWithNext && !groupedWithPrevious) return row;
+    return {
+      ...row,
+      groupedWithNext,
+      groupedWithPrevious,
+      continuesSteer,
+      ...(afterPause ? { afterPause } : {}),
+    };
   });
+}
+
+const LONG_PAUSE_MS = 60 * 60 * 1000;
+
+function ownMessageIdsAfterPause(rows: ReadonlyArray<MessagesTimelineRow>): ReadonlySet<string> {
+  const ids = new Set<string>();
+  let previousSentAt = Number.NaN;
+  for (const row of rows) {
+    if (!timelineRowIsOwnUserMessage(row)) continue;
+    const sentAt = Date.parse(row.message.createdAt);
+    if (sentAt - previousSentAt >= LONG_PAUSE_MS) ids.add(row.id);
+    previousSentAt = sentAt;
+  }
+  return ids;
 }
 
 function timelineRowIsOwnUserMessage(
@@ -3604,7 +3630,8 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.revertTurnCount === bm.revertTurnCount &&
         a.groupedWithNext === bm.groupedWithNext &&
         a.groupedWithPrevious === bm.groupedWithPrevious &&
-        a.continuesSteer === bm.continuesSteer
+        a.continuesSteer === bm.continuesSteer &&
+        a.afterPause === bm.afterPause
       );
     }
   }

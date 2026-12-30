@@ -468,6 +468,39 @@ describe("deriveMessagesTimelineRows", () => {
     expect(userRow?.revertTurnCount).toBe(0);
   });
 
+  it("marks your message sent an hour after your last one and keeps the two apart", () => {
+    const sent = (id: string, createdAt: string) => ({
+      id: `${id}-entry`,
+      kind: "message" as const,
+      createdAt,
+      message: {
+        id: MessageId.make(id),
+        role: "user" as const,
+        text: id,
+        runId: null,
+        createdAt,
+        updatedAt: createdAt,
+        streaming: false,
+      },
+    });
+    const rows = deriveMessagesTimelineRows({
+      timelineEntries: [
+        sent("first", "2026-01-01T09:00:00Z"),
+        sent("soon-after", "2026-01-01T09:59:59Z"),
+        sent("back-later", "2026-01-01T10:59:59Z"),
+      ],
+      isWorking: false,
+      activeTurnStartedAt: null,
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+      threadStartCheckpointAvailable: false,
+    }).filter((row) => row.kind === "message");
+
+    expect(rows.map((row) => row.afterPause ?? false)).toEqual([false, false, true]);
+    expect(rows.map((row) => row.groupedWithNext ?? false)).toEqual([true, false, false]);
+    expect(rows.map((row) => row.groupedWithPrevious ?? false)).toEqual([false, true, false]);
+  });
+
   it.each([1])("folds %i completed activities after the terminal response", (count) => {
     const runId = RunId.make("turn-1");
     const timelineEntries = [
