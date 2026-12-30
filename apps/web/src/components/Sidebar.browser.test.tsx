@@ -1743,6 +1743,49 @@ describe("sidebar thread group collapse", () => {
 });
 
 describe("sidebar thread group rows", () => {
+  it("lists the thread a group is named after once, and folds the rest under it", async () => {
+    window.localStorage.removeItem("t3code:sidebar:collapsed-groups");
+    using stack = new DisposableStack();
+    stack.defer(() => window.localStorage.removeItem("t3code:sidebar:collapsed-groups"));
+    const proj = project("t3code");
+    const member = (title: string, minute: number) =>
+      makeThreadFixture({
+        environmentId: proj.environmentId,
+        projectId: proj.id,
+        id: ThreadId.make(title),
+        title,
+        createdAt: `2026-01-01T00:0${minute}:00.000Z`,
+        group: { id: "notes", name: "Publish the notes" },
+      });
+    vi.mocked(useProjects).mockReturnValue([proj]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([
+      member("Add search", 1),
+      member("Publish the notes", 0),
+    ]);
+    vi.mocked(useServerConfigEnvironmentIds).mockReturnValue(new Set([proj.environmentId]));
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+    const navigate = vi.spyOn(screen.router!, "navigate").mockResolvedValue(undefined);
+    const titles = () =>
+      [...screen.container.querySelectorAll('[data-testid="sidebar-row-outline"]')].map((row) =>
+        ["Publish the notes", "Add search"].find((title) => row.textContent?.includes(title)),
+      );
+    await expect.poll(titles).toEqual(["Publish the notes", "Add search"]);
+    expect(screen.getByText("Publish the notes").elements()).toHaveLength(1);
+
+    // The icon folds the group and leaves the thread closed. The lead's row stays.
+    const fold = screen.getByRole("button", { name: "Publish the notes", expanded: true });
+    await userEvent.click(fold);
+    await expect.poll(titles).toEqual(["Publish the notes"]);
+    expect(navigate).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByText("Publish the notes"));
+    await expect.poll(() => navigate.mock.calls.length).toBe(1);
+  });
+
   // regression: #62559 grouped rows drew the project icon after the layout hid it
   it("hides the project icon on a grouped row when the layout hides it", async () => {
     const previousSettings = getClientSettings();

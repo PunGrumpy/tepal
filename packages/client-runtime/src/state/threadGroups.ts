@@ -56,6 +56,45 @@ export function adjacentGroupMembers<T extends Grouped>(
   return result;
 }
 
+type Named = Grouped & { readonly title: string };
+
+// The server names a new group after the thread it grew from and cuts the name at 80 characters.
+function namesItsGroup({ title, group }: Named) {
+  if (!group) return false;
+  const line = title.replace(/[\p{Cc}\s]+/gu, " ").trim();
+  return line === group.name || (group.name.length >= 80 && line.startsWith(group.name));
+}
+
+/** The first of `members`, when the group is named after it. Its row can then be the heading. */
+export function threadGroupLead<T extends Named>(members: readonly T[]): T | null {
+  const [first] = members;
+  return first && namesItsGroup(first) ? first : null;
+}
+
+/**
+ * Snoozed and Settled list a group in the order its threads were put away. This puts the thread a
+ * group is named after first, where Pinned and Active already list it.
+ */
+export function withThreadGroupLeadsFirst<T extends Named>(threads: readonly T[]): readonly T[] {
+  const late = new Map<string, T>();
+  for (const [id, members] of threadGroups(threads)) {
+    const lead = members.find(namesItsGroup);
+    if (lead && lead !== members[0]) late.set(id, lead);
+  }
+  if (late.size === 0) return threads;
+  const placed = new Set<T>();
+  const result: T[] = [];
+  for (const thread of threads) {
+    const lead = thread.group && late.get(thread.group.id);
+    for (const next of lead ? [lead, thread] : [thread]) {
+      if (placed.has(next)) continue;
+      placed.add(next);
+      result.push(next);
+    }
+  }
+  return result;
+}
+
 // A pinned member keeps the whole group in Pinned. Snoozed and settled members are not passed in:
 // those decisions stay per thread.
 export function placePinnedGroups<T extends Grouped>(pinned: T[], active: T[]) {

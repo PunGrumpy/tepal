@@ -238,6 +238,8 @@ export type SidebarListItem =
       readonly section: SidebarSection;
       readonly group: string;
       readonly collapsed?: true;
+      /** The group's first thread, listed next, draws the heading's line. */
+      readonly led?: true;
     }
   | { readonly kind: "marker"; readonly marker: SidebarListMarker };
 
@@ -297,7 +299,10 @@ export function resolveSidebarDropTarget(
   overId: string,
 ): SidebarDropTarget | null {
   const activeIndex = items.findIndex((item) => sidebarListItemId(item) === activeKey);
-  const overIndex = items.findIndex((item) => sidebarListItemId(item) === overId);
+  let overIndex = items.findIndex((item) => sidebarListItemId(item) === overId);
+  // The thread that draws a heading's line stands for the heading.
+  const line = items[overIndex - 1];
+  if (line?.kind === "group" && line.led) overIndex -= 1;
   const active = items[activeIndex];
   const over = items[overIndex];
   if (!active || !over || active.kind === "marker") return null;
@@ -324,6 +329,9 @@ export function resolveSidebarDropTarget(
     // Below a collapsed group's visible row, the drop lands past the rows it hides.
     while (hiddenIn(rest[at], over.group)) at += 1;
   }
+  // Nothing lists above the thread that draws the heading's line.
+  const above = rest[at - 1];
+  if (above?.kind === "group" && above.led && inGroup(rest[at], above.group)) at += 1;
   const moved = [...rest.slice(0, at), ...block, ...rest.slice(at)];
   const section = sectionAtSidebarSlot(moved, at);
   if (section === "working" || section === "snoozed") return null;

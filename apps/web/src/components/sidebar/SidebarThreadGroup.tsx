@@ -4,6 +4,7 @@ import {
   groupRowDifferences,
   repeatedTitleTails,
   type GroupRowDifferences,
+  threadGroupLead,
   threadGroupPinnable,
   threadGroupPullRequestCount,
   threadGroups,
@@ -23,7 +24,12 @@ import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import * as Schema from "effect/Schema";
-import { type ReactNode, useLayoutEffect, useState } from "react";
+import {
+  type ReactNode,
+  useLayoutEffect,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useDeadlinePassed } from "../../hooks/useDeadline";
 import { useUiStateStore } from "../../uiStateStore";
@@ -36,6 +42,8 @@ import {
   AlarmClockOffIcon,
   ClockIcon,
   ChevronDownIcon,
+  ChevronsDownUpIcon,
+  ChevronsUpDownIcon,
   CircleCheckIcon,
   EllipsisIcon,
   PencilIcon,
@@ -60,6 +68,7 @@ import {
   SIDEBAR_SORTABLE_DRAG_DISABLED,
   SIDEBAR_SORTABLE_DRAG_ENABLED,
   SnoozeWakeLabel,
+  ThreadGroupHeadContext,
   TopStatusIcon,
   resolveThreadStatusPresentation,
 } from "./SidebarThreadRow";
@@ -87,6 +96,8 @@ interface Outline {
   readonly section: SidebarSection;
   readonly active: boolean;
   readonly collapsed: boolean;
+  /** The group is named after its first member, whose row is then the heading's line. */
+  readonly led: boolean;
   readonly sharedWakeAt: string | null;
   /** What the rows still show; the heading names the rest. */
   readonly differences: GroupRowDifferences;
@@ -178,6 +189,7 @@ function sidebarOutlines(
           section === "settled" && (settledGroups.get(groupId)?.length ?? 0) > members.length,
         active: activeKey !== null && keys.includes(activeKey),
         collapsed: toggled.has(collapseKey(section, groupId)) !== startsCollapsed(section),
+        led: threadGroupLead(members) !== null,
         differences: groupRowDifferences(members),
         titleTails: repeatedTitleTails(members.map((t) => t.title)),
         sharedWakeAt:
@@ -244,14 +256,23 @@ export function useSidebarOutlines(input: {
     ),
     toggleGroup,
     // A collapsed group still shows the open thread's row, so settling it finds the thread after it.
-    orderedThreadKeys: threadKeys.filter(
-      (key) => key === routeKey || !outlines.get(key)?.collapsed,
-    ),
+    orderedThreadKeys: threadKeys.filter((key) => {
+      const outline = outlines.get(key);
+      return key === routeKey || !outline?.collapsed || leadKeyOf(outline) === key;
+    }),
   };
 }
 
+/** The key of the thread whose row draws the heading's line, or null when the heading draws it. */
+export const leadKeyOf = ({ led, members: [first] }: Outline) =>
+  led && first ? scopedThreadKey(scopeThreadRef(first.environmentId, first.id)) : null;
+
 export function SidebarThreadGroup(props: {
   outline: Outline;
+  /** The row of the thread the group is named after. */
+  leadRow: ReactNode;
+  /** That row is being dragged on its own, so the heading draws its own line meanwhile. */
+  leadLifted: boolean;
   canEdit: boolean;
   canSettle: boolean;
   canPin: boolean;
@@ -323,6 +344,18 @@ export function SidebarThreadGroup(props: {
     setDestinations(props.newThreadDestinations());
     if (!snoozed) setPresets(resolveSnoozePresets(now, props.timestampFormat, environmentId, m));
   };
+  const openMenuAt = (event: ReactMouseEvent<HTMLElement>) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    // The keyboard menu key reports no pointer position.
+    setMenuPoint(
+      event.clientX === 0 && event.clientY === 0
+        ? { x: bounds.left, y: bounds.bottom }
+        : { x: event.clientX, y: event.clientY },
+    );
+    prepareMenu();
+    setMenuOpen(true);
+  };
+  const headsRow = props.outline.led && !props.leadLifted;
   const sharedWake = props.outline.sharedWakeAt;
   const localLastVisitedAtById = useUiStateStore((state) =>
     collapsed ? state.threadLastVisitedAtById : null,
@@ -394,252 +427,328 @@ export function SidebarThreadGroup(props: {
       ) : null}
     </ThreadHoverCard>
   );
-  return (
-    <li
-      ref={setNodeRef}
-      // The gap above is padding: the drag preview sums row heights and ignores margins.
+  const mark = (
+    <span aria-hidden className="relative flex size-5 shrink-0 items-center justify-center">
+      {icon ? (
+        <span className="flex group-any-hover/thread-group:opacity-0 group-has-focus-visible/thread-group:opacity-0">
+          {icon}
+        </span>
+      ) : null}
+      {/* Takes the icon's place, so it sits at the same spot however long the name is. */}
+      <ChevronDownIcon
+        className={cn(
+          "absolute size-4 text-icon-muted",
+          icon &&
+            "opacity-0 group-any-hover/thread-group:opacity-100 group-has-focus-visible/thread-group:opacity-100",
+          collapsed && "-rotate-90 rtl:rotate-90",
+        )}
+      />
+    </span>
+  );
+  // Keeps the menu button's room when it is empty. An open group shows its rows, so it needs no count.
+  const count = (
+    <span
       className={cn(
-        "group/thread-group relative isolate flex shrink-0 list-none items-center px-1 pt-1 before:absolute before:inset-x-0 before:top-0 before:-z-10 before:rounded-t-xl before:bg-sidebar-group",
-        // A collapsed group still lists the open thread, so its tray closes under that row.
-        collapsed && !active
-          ? "h-12 pb-3 before:bottom-2 before:rounded-b-xl"
-          : "h-9 before:bottom-0",
-        dragging && "z-20 rounded-xl bg-sidebar shadow-lg",
+        "flex min-w-5 shrink-0 justify-end text-xs font-normal text-secondary-label tabular-nums not-any-pointer-coarse:group-has-[[data-sidebar-action-for]:focus-visible]/thread-group:opacity-0 not-any-pointer-coarse:group-any-hover/thread-group:opacity-0",
+        menuOpen && "not-any-pointer-coarse:opacity-0",
       )}
-      style={{
-        transform: props.contextDrag ? undefined : CSS.Translate.toString(transform),
-        transition,
-        visibility: !dragging && transform?.scaleY === 0 ? "hidden" : undefined,
-      }}
-      // React bubbles events from the portaled menu here; only the heading's own DOM counts.
-      onPointerDown={(event) => {
-        if (event.currentTarget.contains(event.target as Node)) listeners?.onPointerDown?.(event);
-      }}
-      onContextMenu={(event) => {
-        event.preventDefault();
-        if (!event.currentTarget.contains(event.target as Node)) return;
-        const bounds = event.currentTarget.getBoundingClientRect();
-        // The keyboard menu key reports no pointer position.
-        setMenuPoint(
-          event.clientX === 0 && event.clientY === 0
-            ? { x: bounds.left, y: bounds.bottom }
-            : { x: event.clientX, y: event.clientY },
-        );
-        prepareMenu();
-        setMenuOpen(true);
+    >
+      {status ? (
+        <>
+          <TopStatusIcon
+            icon={status.icon}
+            className={status.icon === "waiting" ? "text-info-foreground" : status.className}
+          />
+          <span className="sr-only">{status.label}</span>
+        </>
+      ) : collapsed || props.outline.partial ? (
+        <>
+          {members.length}
+          {props.outline.partial ? "+" : null}
+        </>
+      ) : null}
+    </span>
+  );
+  const menu = (
+    <Menu
+      open={menuOpen}
+      onOpenChange={(open) => {
+        if (open) {
+          setMenuPoint(null);
+          prepareMenu();
+        }
+        setMenuOpen(open);
       }}
     >
-      <ThreadHoverCardTrigger
-        card={card}
-        disabled={isDragging || menuOpen}
-        render={
-          <button
-            type="button"
-            data-sidebar-row={id}
-            data-sidebar-parent={
-              section === "active" || section === "pinned" ? undefined : `shelf:${section}`
-            }
-            aria-expanded={!collapsed}
-            onClick={props.onToggle}
-            // The count ends where the rows' status words end. A touch screen shows the menu button beside it.
-            className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-1.5 any-pointer-coarse:pe-9 text-left text-sm font-semibold text-sidebar-foreground outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-          />
-        }
+      {/* Sits over the count, which hides while this shows. The open menu takes the hover. */}
+      <span
+        className={cn(
+          "absolute flex h-6 items-center opacity-0 group-any-hover/thread-group:opacity-100 has-[:focus-visible]:opacity-100 any-pointer-coarse:opacity-100",
+          headsRow ? "-right-1" : "right-1.5",
+          // Beside an open group's thread it takes room of its own, as Snooze and Settle do.
+          // A touch screen always shows it, so there it never sits over the count.
+          headsRow && "any-pointer-coarse:static any-pointer-coarse:ms-2.5",
+          headsRow &&
+            !collapsed &&
+            "ms-2.5 group-any-hover/thread-group:static has-[:focus-visible]:static",
+          menuOpen && cn("opacity-100", headsRow && !collapsed && "static"),
+        )}
       >
-        <span aria-hidden className="relative flex size-5 shrink-0 items-center justify-center">
-          {icon ? (
-            <span className="flex group-any-hover/thread-group:opacity-0 group-has-focus-visible/thread-group:opacity-0">
-              {icon}
-            </span>
-          ) : null}
-          {/* Takes the icon's place, so it sits at the same spot however long the name is. */}
-          <ChevronDownIcon
-            className={cn(
-              "absolute size-4 text-icon-muted",
-              icon &&
-                "opacity-0 group-any-hover/thread-group:opacity-100 group-has-focus-visible/thread-group:opacity-100",
-              collapsed && "-rotate-90 rtl:rotate-90",
-            )}
-          />
-        </span>
-        <span className="flex min-w-0 flex-1">
-          <span className="min-w-0 truncate" dir={textDirection(group.name)}>
-            {group.name}
-          </span>
-        </span>
-        <span className="sr-only">
-          {props.environment?.label} {props.provider?.label}{" "}
-          {pullRequestCount > 0 ? gt`Pull requests: ${{ count: pullRequestLabel }}` : null}
-        </span>
-        {sharedWake ? (
-          <span className="flex shrink-0 items-center gap-1 text-xs font-normal text-info-foreground">
-            <ClockIcon className="size-3" />
-            <SnoozeWakeLabel snoozedUntil={sharedWake} />
-          </span>
-        ) : null}
-        {/* Keeps the menu button's room when it is empty. An open group shows its rows, so it needs no count. */}
-        <span
-          className={cn(
-            "flex min-w-5 shrink-0 justify-end text-xs font-normal text-secondary-label tabular-nums not-any-pointer-coarse:group-has-[[data-sidebar-action-for]:focus-visible]/thread-group:opacity-0 not-any-pointer-coarse:group-any-hover/thread-group:opacity-0",
-            menuOpen && "not-any-pointer-coarse:opacity-0",
-          )}
-        >
-          {status ? (
-            <>
-              <TopStatusIcon
-                icon={status.icon}
-                className={status.icon === "waiting" ? "text-info-foreground" : status.className}
-              />
-              <span className="sr-only">{status.label}</span>
-            </>
-          ) : collapsed || props.outline.partial ? (
-            <>
-              {members.length}
-              {props.outline.partial ? "+" : null}
-            </>
-          ) : null}
-        </span>
-      </ThreadHoverCardTrigger>
-      <Menu
-        open={menuOpen}
-        onOpenChange={(open) => {
-          if (open) {
-            setMenuPoint(null);
-            prepareMenu();
+        <MenuTrigger
+          render={
+            <Button
+              data-sidebar-action-for={id}
+              size="icon-xs"
+              variant="ghost-muted"
+              aria-label={gt`Group actions for ${{ name: group.name }}`}
+            />
           }
-          setMenuOpen(open);
-        }}
-      >
-        {/* Sits over the count, which hides while this shows. The open menu takes the hover. */}
-        <span
-          className={cn(
-            "absolute right-1.5 flex h-6 items-center opacity-0 group-any-hover/thread-group:opacity-100 has-[:focus-visible]:opacity-100 any-pointer-coarse:opacity-100",
-            menuOpen && "opacity-100",
-          )}
         >
-          <MenuTrigger
-            render={
-              <Button
-                data-sidebar-action-for={id}
-                size="icon-xs"
-                variant="ghost-muted"
-                aria-label={gt`Group actions for ${{ name: group.name }}`}
-              />
+          <EllipsisIcon />
+        </MenuTrigger>
+      </span>
+      <MenuPopup
+        align={menuPoint ? "start" : "end"}
+        {...(menuPoint
+          ? {
+              sideOffset: 0,
+              anchor: {
+                getBoundingClientRect: () =>
+                  DOMRect.fromRect({ x: menuPoint.x, y: menuPoint.y, width: 0, height: 0 }),
+              },
             }
-          >
-            <EllipsisIcon />
-          </MenuTrigger>
-        </span>
-        <MenuPopup
-          align={menuPoint ? "start" : "end"}
-          {...(menuPoint
-            ? {
-                sideOffset: 0,
-                anchor: {
-                  getBoundingClientRect: () =>
-                    DOMRect.fromRect({ x: menuPoint.x, y: menuPoint.y, width: 0, height: 0 }),
-                },
-              }
-            : {})}
-        >
-          {destinations.length > 1 ? (
-            <MenuSub>
-              <MenuSubTrigger>
-                <SquarePenIcon />
-                <T>New thread in group</T>
-              </MenuSubTrigger>
-              <MenuSubPopup>
-                {destinations.map(({ projectRef, projectLabel, environmentLabel }) => (
-                  <MenuItem
-                    key={`${projectRef.environmentId}:${projectRef.projectId}`}
-                    onClick={() => props.onNewThread(projectRef)}
-                  >
-                    {projectLabel}
-                    {environmentLabel ? <MenuItemDetail>{environmentLabel}</MenuItemDetail> : null}
-                  </MenuItem>
-                ))}
-              </MenuSubPopup>
-            </MenuSub>
-          ) : (
-            <MenuItem
-              disabled={destinations.length === 0}
-              onClick={() => {
-                const [destination] = destinations;
-                if (destination) props.onNewThread(destination.projectRef);
-              }}
-            >
+          : {})}
+      >
+        {destinations.length > 1 ? (
+          <MenuSub>
+            <MenuSubTrigger>
               <SquarePenIcon />
               <T>New thread in group</T>
-            </MenuItem>
-          )}
-          <MenuSeparator />
-          {threadGroupPinnable(section) ? (
-            <MenuItem disabled={!props.canPin} onClick={() => props.onPin(id)}>
-              {section === "pinned" ? <PinOffIcon /> : <PinIcon />}
-              {section === "pinned" ? <T>Unpin group</T> : <T>Pin group</T>}
-            </MenuItem>
-          ) : null}
-          <MenuItem disabled={!props.canSettle} onClick={props.onSettle}>
-            {settled ? <Undo2Icon /> : <CircleCheckIcon />}
-            {settled ? <T>Reopen group</T> : <T>Settle group</T>}
-          </MenuItem>
-          {snoozed ? (
-            <MenuItem disabled={!props.canSettle} onClick={props.onWake}>
-              <AlarmClockOffIcon />
-              <T>Wake group</T>
-            </MenuItem>
-          ) : (
-            <MenuSub>
-              <MenuSubTrigger
-                disabled={
-                  !props.canSettle || !members.every((t) => canSnooze(t, { now: snoozeGateNow }))
-                }
-              >
-                <ClockIcon />
-                <T>Snooze group</T>
-              </MenuSubTrigger>
-              <MenuSubPopup>
-                {presets.map((preset) => (
-                  <MenuItem
-                    key={preset.id}
-                    onClick={() => {
-                      const choice = pickSnoozePreset(
-                        presets,
-                        preset.id,
-                        props.timestampFormat,
-                        environmentId,
-                        m,
-                      );
-                      if (choice) props.onSnooze(choice);
-                    }}
-                  >
-                    {preset.label}
-                    <MenuItemDetail>{preset.whenLabel}</MenuItemDetail>
-                  </MenuItem>
-                ))}
-                {presets.length ? <MenuSeparator /> : null}
+            </MenuSubTrigger>
+            <MenuSubPopup>
+              {destinations.map(({ projectRef, projectLabel, environmentLabel }) => (
                 <MenuItem
-                  onClick={async () => {
-                    const choice = await requestCustomSnooze();
+                  key={`${projectRef.environmentId}:${projectRef.projectId}`}
+                  onClick={() => props.onNewThread(projectRef)}
+                >
+                  {projectLabel}
+                  {environmentLabel ? <MenuItemDetail>{environmentLabel}</MenuItemDetail> : null}
+                </MenuItem>
+              ))}
+            </MenuSubPopup>
+          </MenuSub>
+        ) : (
+          <MenuItem
+            disabled={destinations.length === 0}
+            onClick={() => {
+              const [destination] = destinations;
+              if (destination) props.onNewThread(destination.projectRef);
+            }}
+          >
+            <SquarePenIcon />
+            <T>New thread in group</T>
+          </MenuItem>
+        )}
+        <MenuSeparator />
+        {/* The heading's name opens a thread, so a touch screen has no line to tap to fold it. */}
+        {headsRow ? (
+          <MenuItem onClick={props.onToggle}>
+            {collapsed ? <ChevronsUpDownIcon /> : <ChevronsDownUpIcon />}
+            {collapsed ? <T>Expand group</T> : <T>Collapse group</T>}
+          </MenuItem>
+        ) : null}
+        {threadGroupPinnable(section) ? (
+          <MenuItem disabled={!props.canPin} onClick={() => props.onPin(id)}>
+            {section === "pinned" ? <PinOffIcon /> : <PinIcon />}
+            {section === "pinned" ? <T>Unpin group</T> : <T>Pin group</T>}
+          </MenuItem>
+        ) : null}
+        <MenuItem disabled={!props.canSettle} onClick={props.onSettle}>
+          {settled ? <Undo2Icon /> : <CircleCheckIcon />}
+          {settled ? <T>Reopen group</T> : <T>Settle group</T>}
+        </MenuItem>
+        {snoozed ? (
+          <MenuItem disabled={!props.canSettle} onClick={props.onWake}>
+            <AlarmClockOffIcon />
+            <T>Wake group</T>
+          </MenuItem>
+        ) : (
+          <MenuSub>
+            <MenuSubTrigger
+              disabled={
+                !props.canSettle || !members.every((t) => canSnooze(t, { now: snoozeGateNow }))
+              }
+            >
+              <ClockIcon />
+              <T>Snooze group</T>
+            </MenuSubTrigger>
+            <MenuSubPopup>
+              {presets.map((preset) => (
+                <MenuItem
+                  key={preset.id}
+                  onClick={() => {
+                    const choice = pickSnoozePreset(
+                      presets,
+                      preset.id,
+                      props.timestampFormat,
+                      environmentId,
+                      m,
+                    );
                     if (choice) props.onSnooze(choice);
                   }}
                 >
-                  <T>Custom…</T>
+                  {preset.label}
+                  <MenuItemDetail>{preset.whenLabel}</MenuItemDetail>
                 </MenuItem>
-              </MenuSubPopup>
-            </MenuSub>
-          )}
-          <MenuSeparator />
-          <MenuItem disabled={!props.canEdit} onClick={() => props.onEdit("rename")}>
-            <PencilIcon />
-            <T>Edit group</T>
-          </MenuItem>
-          <MenuItem disabled={!props.canEdit} onClick={() => props.onEdit("dissolve")}>
-            <UngroupIcon />
-            <T>Ungroup threads</T>
-          </MenuItem>
-        </MenuPopup>
-      </Menu>
-    </li>
+              ))}
+              {presets.length ? <MenuSeparator /> : null}
+              <MenuItem
+                onClick={async () => {
+                  const choice = await requestCustomSnooze();
+                  if (choice) props.onSnooze(choice);
+                }}
+              >
+                <T>Custom…</T>
+              </MenuItem>
+            </MenuSubPopup>
+          </MenuSub>
+        )}
+        <MenuSeparator />
+        <MenuItem disabled={!props.canEdit} onClick={() => props.onEdit("rename")}>
+          <PencilIcon />
+          <T>Edit group</T>
+        </MenuItem>
+        <MenuItem disabled={!props.canEdit} onClick={() => props.onEdit("dissolve")}>
+          <UngroupIcon />
+          <T>Ungroup threads</T>
+        </MenuItem>
+      </MenuPopup>
+    </Menu>
+  );
+  // The lead's row draws these. React bubbles their events, and the menu's, to that row.
+  const head = {
+    folded: collapsed,
+    mark: (
+      <button
+        type="button"
+        data-sidebar-row={id}
+        data-sidebar-parent={
+          section === "active" || section === "pinned" ? undefined : `shelf:${section}`
+        }
+        aria-label={group.name}
+        aria-expanded={!collapsed}
+        onClick={(event) => {
+          event.stopPropagation();
+          props.onToggle();
+        }}
+        onPointerDown={(event) => {
+          event.stopPropagation();
+          listeners?.onPointerDown?.(event);
+        }}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          openMenuAt(event);
+        }}
+        className="relative flex shrink-0 cursor-pointer rounded-md outline-none after:absolute after:-inset-1.5 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      >
+        {mark}
+      </button>
+    ),
+    end: (
+      <span
+        // With the menu hidden this is empty, so it gives back the gap before it.
+        className={cn(
+          "relative flex h-5 shrink-0 items-center justify-end",
+          !collapsed && "-ms-2.5",
+        )}
+        onClick={(event) => event.stopPropagation()}
+        onDoubleClick={(event) => event.stopPropagation()}
+        onPointerDown={(event) => event.stopPropagation()}
+        onContextMenu={(event) => event.stopPropagation()}
+      >
+        {collapsed ? count : null}
+        {menu}
+      </span>
+    ),
+  };
+  return (
+    <>
+      <li
+        ref={setNodeRef}
+        data-thread-group={id}
+        // The gap above is padding: the drag preview sums row heights and ignores margins.
+        className={cn(
+          "relative shrink-0 list-none",
+          // The lead's row draws the line and the tray's top edge; this holds the space above it.
+          headsRow
+            ? "h-0.75"
+            : "group/thread-group isolate flex items-center px-1 pt-1 before:absolute before:inset-x-0 before:top-0 before:-z-10 before:rounded-t-xl before:bg-sidebar-group",
+          // A collapsed group still lists the open thread, so its tray closes under that row.
+          !headsRow &&
+            (collapsed && !active
+              ? "h-12 pb-3 before:bottom-2 before:rounded-b-xl"
+              : "h-9 before:bottom-0"),
+          dragging && (headsRow ? "z-20" : "z-20 rounded-xl bg-sidebar shadow-lg"),
+        )}
+        style={{
+          transform: props.contextDrag ? undefined : CSS.Translate.toString(transform),
+          transition,
+          visibility: !dragging && transform?.scaleY === 0 ? "hidden" : undefined,
+        }}
+        // React bubbles events from the portaled menu here; only the heading's own DOM counts.
+        onPointerDown={(event) => {
+          if (event.currentTarget.contains(event.target as Node)) listeners?.onPointerDown?.(event);
+        }}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          if (event.currentTarget.contains(event.target as Node)) openMenuAt(event);
+        }}
+      >
+        {headsRow ? null : (
+          <>
+            <ThreadHoverCardTrigger
+              card={card}
+              disabled={isDragging || menuOpen}
+              render={
+                <button
+                  type="button"
+                  data-sidebar-row={id}
+                  data-sidebar-parent={
+                    section === "active" || section === "pinned" ? undefined : `shelf:${section}`
+                  }
+                  aria-expanded={!collapsed}
+                  onClick={props.onToggle}
+                  // The count ends where the rows' status words end. A touch screen shows the menu button beside it.
+                  className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-1.5 any-pointer-coarse:pe-9 text-left text-sm font-semibold text-sidebar-foreground outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                />
+              }
+            >
+              {mark}
+              <span className="flex min-w-0 flex-1">
+                <span className="min-w-0 truncate" dir={textDirection(group.name)}>
+                  {group.name}
+                </span>
+              </span>
+              <span className="sr-only">
+                {props.environment?.label} {props.provider?.label}{" "}
+                {pullRequestCount > 0 ? gt`Pull requests: ${{ count: pullRequestLabel }}` : null}
+              </span>
+              {sharedWake ? (
+                <span className="flex shrink-0 items-center gap-1 text-xs font-normal text-info-foreground">
+                  <ClockIcon className="size-3" />
+                  <SnoozeWakeLabel snoozedUntil={sharedWake} />
+                </span>
+              ) : null}
+              {count}
+            </ThreadHoverCardTrigger>
+            {menu}
+          </>
+        )}
+      </li>
+      <ThreadGroupHeadContext value={headsRow ? head : null}>
+        {props.leadRow}
+      </ThreadGroupHeadContext>
+    </>
   );
 }

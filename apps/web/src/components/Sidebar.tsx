@@ -58,6 +58,7 @@ import {
   threadGroupDestinations,
   threadGroupPinTargets,
   rowLayoutWithoutShared,
+  withThreadGroupLeadsFirst,
 } from "@t3tools/client-runtime/state/thread-groups";
 import {
   filterSearchableThreads,
@@ -275,6 +276,7 @@ import {
   useSetThreadGroups,
 } from "./ThreadGroupDialog";
 import {
+  leadKeyOf,
   outlineGroupId,
   outlineSection,
   SidebarThreadGroup,
@@ -693,13 +695,9 @@ function useSidebarThreads(input: {
     olderSettledShelf,
     shelves.listedSettledThreads,
   );
-  const {
-    settledCount,
-    hiddenSettledCount,
-    renderedSettledThreads,
-    visibleSnoozedThreads,
-    visibleWorkingThreads,
-  } = shelves;
+  const { settledCount, hiddenSettledCount, visibleWorkingThreads } = shelves;
+  const renderedSettledThreads = withThreadGroupLeadsFirst(shelves.renderedSettledThreads);
+  const visibleSnoozedThreads = withThreadGroupLeadsFirst(shelves.visibleSnoozedThreads);
   const projectFolders =
     folderGroups === null
       ? null
@@ -2514,7 +2512,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       dragLabelOffsetRef.current = 0;
     }
     const heading = draggedGroup
-      ? list?.querySelector(`[data-sidebar-row="${CSS.escape(activeKey)}"]`)?.closest("li")
+      ? list?.querySelector(`[data-thread-group="${CSS.escape(activeKey)}"]`)
       : null;
     let carried = null;
     if (heading && viewport) {
@@ -2615,6 +2613,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         const outline = outlines.get(key);
         if (!outline) return [{ kind: "thread", key, section }];
         const group = outline.group.id;
+        const leadKey = leadKeyOf(outline);
         return [
           ...(outline.members[0] === thread
             ? [
@@ -2624,6 +2623,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   section,
                   group,
                   ...(outline.collapsed ? { collapsed: true as const } : {}),
+                  // Dragged on its own, the lead leaves the heading's line to the heading.
+                  ...(leadKey !== null && leadKey !== dragState?.activeKey
+                    ? { led: true as const }
+                    : {}),
                 },
               ]
             : []),
@@ -2633,7 +2636,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             section,
             group,
             // A collapsed group keeps the open thread's row, so the user can see where they are.
-            ...(outline.collapsed && key !== routeRowThreadKey ? { hidden: true } : {}),
+            ...(outline.collapsed && key !== routeRowThreadKey && key !== leadKey
+              ? { hidden: true }
+              : {}),
           },
         ];
       });
@@ -2680,8 +2685,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           item.key +
           (item.kind === "thread" && item.group
             ? ":" + item.group + (item.hidden ? ":hidden" : "")
-            : item.kind === "group" && item.collapsed
-              ? ":collapsed"
+            : item.kind === "group"
+              ? (item.collapsed ? ":collapsed" : "") + (item.led ? ":led" : "")
               : ""),
     )
     .join("\n");
@@ -4216,6 +4221,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       const isCard =
                         section === "active" || section === "pinned" || section === "working";
                       const outline = outlines.get(threadKey);
+                      const leads = outline !== undefined && leadKeyOf(outline) === threadKey;
                       const rowVariant = outline
                         ? "outline"
                         : folderRow
@@ -4239,7 +4245,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           thread={thread}
                           variant={rowVariant}
                           lastInGroup={
-                            outline?.collapsed === true || outline?.members.at(-1) === thread
+                            outline?.members.at(-1) === thread ||
+                            // A collapsed group shows its lead, then the open thread.
+                            (outline?.collapsed === true &&
+                              (!leads || !outline.active || routeRowThreadKey === threadKey))
                           }
                           followsGroupDrag={outline !== undefined && outline === draggedOutline}
                           dragInGroup={
@@ -4289,7 +4298,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           }
                           sweepAction={actionSweep?.keys.has(threadKey) ? actionSweep.action : null}
                           snoozedUntil={
-                            section === "snoozed" && !outline?.sharedWakeAt
+                            section === "snoozed" && (leads || !outline?.sharedWakeAt)
                               ? (thread.snoozedUntil ?? null)
                               : null
                           }
@@ -4371,10 +4380,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         const outline = groupOutlines.get(item.key);
                         if (!outline) continue;
                         const pinTargets = groupPinTargets(outline);
+                        const lead = outline.led ? outline.members[0]! : null;
+                        const leadLifted =
+                          lead !== null &&
+                          dragState?.activeKey === threadShellKey(lead) &&
+                          !rowsAtRest;
                         items.push(
                           <SidebarThreadGroup
                             key={outline.id}
                             outline={outline}
+                            leadRow={lead && renderThreadRow(lead, item.section)}
+                            leadLifted={leadLifted}
                             environment={
                               outline.differences.environment || rowHides("environment")
                                 ? null
@@ -4385,7 +4401,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 ? null
                                 : groupProvider(outline.members[0]!)
                             }
-                            projectIcon={iconInHeading(outline) ? groupProjectIcon(outline) : null}
+                            projectIcon={
+                              // A lead's row shows the project of its thread, as any row does.
+                              iconInHeading(outline) ||
+                              (lead !== null && !leadLifted && !rowHides("projectIcon"))
+                                ? groupProjectIcon(outline)
+                                : null
+                            }
                             canEdit={canOperateThreads(outline.members)}
                             canSettle={canOperateThreads(outline.members, true)}
                             canPin={
@@ -4464,8 +4486,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       if (item.kind === "thread") {
                         // Folders draw active rows in their own place below.
                         if (projectFolders !== null && item.section === "active") continue;
-                        if (!item.hidden)
-                          items.push(renderThreadRow(threadByKey.get(item.key)!, item.section));
+                        const outline = outlines.get(item.key);
+                        // Its group renders the lead, to draw on its row.
+                        if (item.hidden || (outline && leadKeyOf(outline) === item.key)) continue;
+                        items.push(renderThreadRow(threadByKey.get(item.key)!, item.section));
                         continue;
                       }
                       if (projectFolders !== null && item.marker === "active-placeholder") {

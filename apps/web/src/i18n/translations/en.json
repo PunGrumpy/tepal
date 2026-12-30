@@ -11090,6 +11090,8 @@
   "4f6d4b853f5e7adc": "Snooze group",
   "67f766e89d72d0c8": "Ungroup threads",
   "fff4e0dabbb7668d": "New thread in group",
+  "cacc548455cb8c33": "Expand group",
+  "e92850a5fec2ea4e": "Collapse group",
   "3054a3b9fe618eeb": ["In group ", ["name"]],
   "689aaab6a2ebc383": ["New thread (", ["shortcut"], ")"],
   "ec7b0cdfbad3781b": "Recent searches",

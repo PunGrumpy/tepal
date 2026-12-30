@@ -716,6 +716,28 @@ describe("Working shelf (beta)", () => {
         });
       });
 
+      it("treats the thread that draws a heading's line as the heading", () => {
+        const led = (collapsed: boolean): readonly SidebarListItem[] => [
+          marker("pinned-divider"),
+          { ...heading("A", collapsed), led: true } as SidebarListItem,
+          member("lead", "A"),
+          member("one", "A", collapsed),
+          heading("B"),
+          member("two", "B"),
+          row("below", "active"),
+        ];
+        const order = (collapsed: boolean, drag: string, over: string) => {
+          const target = resolveSidebarDropTarget(led(collapsed), drag, over);
+          return target && `${target.group}: ${target.activeOrder.join(" ")}`;
+        };
+        // No thread lists above the lead: over its line, a drop does what the heading's does.
+        expect(order(false, "one", "lead")).toBe(order(false, "one", "heading:A"));
+        expect(order(false, "two", "lead")).toBe(order(false, "two", "heading:A"));
+        expect(order(false, "two", "one")).toBe("A: lead two one below");
+        // On a folded group's line, it joins after the lead.
+        expect(order(true, "two", "lead")).toBe("A: lead two one below");
+      });
+
       it("moves a group as one block, past another group and never into it", () => {
         expect(resolveSidebarDropTarget(grouped, "heading:G", "s1")).toBeNull();
         expect(resolveSidebarDropTarget(grouped, "heading:G", "b")).toBeNull();

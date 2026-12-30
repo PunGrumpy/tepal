@@ -61,8 +61,10 @@ import {
   XIcon,
 } from "lucide-react";
 import {
+  createContext,
   memo,
   Fragment,
+  useContext,
   useRef,
   useState,
   useSyncExternalStore,
@@ -884,6 +886,15 @@ export function ThreadTopStatusLabel(props: {
   );
 }
 
+/** What a thread group draws on the row of the thread it is named after. Null on every other row. */
+export const ThreadGroupHeadContext = createContext<{
+  readonly folded: boolean;
+  /** The group's icon, which folds and drags it. */
+  readonly mark: ReactNode;
+  /** The folded group's count or status, and the group menu. */
+  readonly end: ReactNode;
+} | null>(null);
+
 type SidebarThreadRowProps = {
   thread: SidebarThreadSummary;
   // "folder" is a one-line row inside a boring sidebar project folder;
@@ -1033,6 +1044,7 @@ const NO_INTENT_PREFETCH = {
 
 export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowProps) {
   const gt = useGT();
+  const head = useContext(ThreadGroupHeadContext);
   const messages = useMessages();
   const {
     isRenaming,
@@ -1328,9 +1340,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     asksInTray && (props.isActive || isSelected || props.sweepAction !== null);
   const rowSurfaceClassName = cn(
     variant === "outline" ? "rounded-lg" : "rounded-xl",
+    head && "group/thread-group",
     "group/sidebar-row relative w-full cursor-pointer overflow-hidden text-left outline-none select-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
     variantAction === "unsettle" &&
       !props.isActive &&
+      !head &&
       "[&:not(:hover):not(:focus-within)_*:not(.live-activity-focus_*)]:text-secondary-label",
     asksInCard || surfaceHoldsAsk
       ? "text-sidebar-foreground"
@@ -1427,7 +1441,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       className={cn(
         "min-w-0 text-start text-sm transition-opacity motion-reduce:transition-none",
         sidebarRowItemFlexClassName({ id: "title", form: null, key: "title" }, titleStretches),
-        shouldRecede ? "font-normal" : marked ? "font-semibold" : "font-medium",
+        shouldRecede && !head ? "font-normal" : marked ? "font-semibold" : "font-medium",
         isRegeneratingTitle
           ? "relative truncate text-muted-foreground"
           : variant !== "slim"
@@ -1951,7 +1965,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     const outline = variant === "outline";
     const multiline = variant === "folder-multiline" || marked;
     const inFolder = variant === "folder" || variant === "folder-multiline" || outline;
-    const hasProjectIcon = marked && shows("projectIcon");
+    const hasProjectIcon = marked && (head !== null || shows("projectIcon"));
     // content-visibility clips a box's contents to that box, and an outline row's connector crosses
     // the 1px gap above the row. So an outline row skips its surface, not the whole item. The hint
     // sizes the content box, so the surface's hint leaves out its own block padding.
@@ -1981,9 +1995,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     const controlsTakeRoom = outline && "group-any-hover/sidebar-row:static";
     // The label only steps aside for a control that takes its place.
     const hoverControlRenders =
-      variantAction === "unsnooze"
+      // A folded group's line stands for all its threads, so it offers only the group menu.
+      !head?.folded &&
+      (variantAction === "unsnooze"
         ? props.snoozeSupported
-        : props.settlementSupported || (variantAction !== "unsettle" && showSnoozeButton);
+        : props.settlementSupported || (variantAction !== "unsettle" && showSnoozeButton));
+    // Its count takes the place of the thread's own time. A wake time still says why it is here.
+    const countReplacesLabel =
+      head?.folded === true && (variantAction !== "unsnooze" || props.snoozedUntil === null);
     return (
       <li
         data-thread-item={threadKey}
@@ -1998,7 +2017,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             (props.isActive || isSelected || props.sweepAction !== null) &&
             "outline-1 outline-foreground/40",
           sortable?.isDragging && "relative z-20",
-          props.followsGroupDrag && "z-20 bg-sidebar",
+          props.followsGroupDrag && cn("z-20 bg-sidebar", head && "rounded-t-xl shadow-lg"),
           // A dragged row sits at the depth the drop gives it.
           (props.dragInGroup ?? outline) && "px-1",
           outline &&
@@ -2007,6 +2026,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               // Padding, not a margin: the drag preview sums row heights.
               props.lastInGroup ? "pb-3 before:bottom-2 before:rounded-b-xl" : "before:bottom-0",
               props.dragInGroup == null && "before:bg-sidebar-group",
+              // Reaches over the space above the row and the gap below that space.
+              head && "before:-top-1 before:rounded-t-xl",
             ),
           surfaceHoldsAsk &&
             cn(
@@ -2061,16 +2082,19 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           {hasProjectIcon ? (
             // Empty when the heading shows the icon, so titles keep the heading's indent.
             <span
-              aria-hidden
+              aria-hidden={head === null}
               className={cn(
                 "flex size-5 shrink-0 items-center justify-center",
                 variantAction === "unsettle" &&
+                  !head &&
                   "opacity-60 transition-opacity group-hover/sidebar-row:opacity-100",
               )}
             >
-              {props.iconInHeading
-                ? null
-                : (projectFavicon ?? <SquareDashedIcon className="size-4 text-icon-muted" />)}
+              {head
+                ? head.mark
+                : props.iconInHeading
+                  ? null
+                  : (projectFavicon ?? <SquareDashedIcon className="size-4 text-icon-muted" />)}
             </span>
           ) : null}
           <div className={marked ? "min-w-0 flex-1" : "contents"}>
@@ -2144,7 +2168,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       snoozeMenuOpen && "pointer-events-none absolute right-0 opacity-0",
                     )}
                   >
-                    {pendingSync ? (
+                    {countReplacesLabel ? null : pendingSync ? (
                       <span className="text-xs">
                         <PendingSyncLabel />
                       </span>
@@ -2269,6 +2293,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 </span>
               )}
               {props.sweepAction !== null ? dragDestination : null}
+              {head?.end}
             </div>
             {multiline ? metaLine : null}
           </div>
