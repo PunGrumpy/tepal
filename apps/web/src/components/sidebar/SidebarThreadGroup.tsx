@@ -31,7 +31,6 @@ import { pickSnoozePreset, resolveSnoozePresets, type SnoozePreset } from "../Si
 import { requestCustomSnooze } from "../customSnoozeDialogStore";
 import type { EnvironmentMachineKind, ScopedProjectRef } from "@t3tools/contracts/environment";
 import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
-import type { ProjectIconColor } from "@t3tools/contracts/project";
 import { T, useGT, useMessages } from "gt-react";
 import {
   AlarmClockOffIcon,
@@ -51,7 +50,6 @@ import { textDirection } from "~/textDirection";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { ThreadHoverCard, ThreadHoverCardTrigger } from "../ThreadHoverCard";
 import { ThreadGroupIcon } from "../ProjectFavicon";
-import { projectIconTintClassName } from "../../projectIconColors";
 import {
   animateSidebarLayoutChanges,
   resolveThreadLastVisitedAt,
@@ -272,7 +270,6 @@ export function SidebarThreadGroup(props: {
   /** Read when the menu opens: the projects and machines a new thread in the group can start in. */
   newThreadDestinations: () => readonly ThreadGroupDestination[];
   onNewThread: (projectRef: ScopedProjectRef) => void;
-  tint: ProjectIconColor | undefined;
   /** The machine every member runs on, or null when they differ or the rows hide it. */
   environment: { label: string; kind: EnvironmentMachineKind } | null;
   /** The icon of the project every member is in, or null when they differ or the rows hide it. */
@@ -396,12 +393,11 @@ export function SidebarThreadGroup(props: {
       ref={setNodeRef}
       // The gap above is padding: the drag preview sums row heights and ignores margins.
       className={cn(
-        "group/thread-group relative isolate flex shrink-0 list-none items-center px-1 pt-1 before:absolute before:inset-x-0 before:top-0 before:-z-10 before:rounded-t-xl",
+        "group/thread-group relative isolate flex shrink-0 list-none items-center px-1 pt-1 before:absolute before:inset-x-0 before:top-0 before:-z-10 before:rounded-t-xl before:bg-sidebar-group",
         // A collapsed group still lists the open thread, so its tray closes under that row.
         collapsed && !active
           ? "h-12 pb-3 before:bottom-2 before:rounded-b-xl"
           : "h-9 before:bottom-0",
-        props.tint ? projectIconTintClassName(props.tint) : "before:bg-sidebar-group",
         dragging && "z-20 rounded-xl bg-sidebar shadow-lg",
       )}
       style={{
