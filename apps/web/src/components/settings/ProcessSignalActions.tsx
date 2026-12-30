@@ -4,6 +4,10 @@ import { T, useGT, Var } from "gt-react";
 import { InlineButton } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
+// Reaches past the short word, so a stray click can't land on the other signal's edge.
+const SIGNAL_BUTTON_CLASS =
+  "relative after:absolute after:-inset-x-0.5 after:-inset-y-1 after:content-['']";
+
 const SIGNAL_SHORT_NAMES = { SIGINT: "INT", SIGKILL: "KILL" } as const;
 
 export function ProcessSignalActions({
@@ -22,6 +26,7 @@ export function ProcessSignalActions({
             disabled={disabled}
             aria-label={gt`Send ${{ signal: "SIGINT" }}`}
             tone="muted"
+            className={SIGNAL_BUTTON_CLASS}
             onClick={() => onSignal("SIGINT")}
           >
             {SIGNAL_SHORT_NAMES.SIGINT}
@@ -41,6 +46,7 @@ export function ProcessSignalActions({
             disabled={disabled}
             aria-label={gt`Send ${{ signal: "SIGKILL" }}`}
             tone="destructive"
+            className={SIGNAL_BUTTON_CLASS}
             onClick={() => onSignal("SIGKILL")}
           >
             {SIGNAL_SHORT_NAMES.SIGKILL}

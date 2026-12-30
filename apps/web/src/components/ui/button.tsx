@@ -130,7 +130,7 @@ const inlineButtonVariants = cva(
       tone: {
         default: "text-foreground",
         muted: "text-muted-foreground hover:text-foreground",
-        destructive: "text-destructive/80 hover:text-destructive",
+        destructive: "text-destructive-foreground",
         picker:
           "gap-1 text-foreground decoration-from-font underline-offset-4 data-popup-open:underline",
       },
