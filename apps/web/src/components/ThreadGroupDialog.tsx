@@ -14,7 +14,6 @@ import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
 import { T, useGT, useMessages } from "gt-react";
-import { ListTreeIcon } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { create } from "zustand";
 
@@ -37,7 +36,7 @@ import {
 } from "./ui/dialog";
 import { Input } from "./ui/input";
 import { toastManager } from "./ui/toast";
-import { ThreadGroupIcon } from "./ProjectFavicon";
+import { ProjectIconGlyph } from "./ProjectFavicon";
 
 // The full Lucide set loads only when a group is edited.
 const GroupIconEditor = lazy(() => import("./ThreadGroupIconEditor"));
@@ -306,12 +305,7 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
           }}
         >
           <DialogHeader>
-            <DialogTitle>
-              <span className="flex items-center gap-2">
-                <ListTreeIcon className="size-4" />
-                {title}
-              </span>
-            </DialogTitle>
+            <DialogTitle>{title}</DialogTitle>
             {removing ? (
               <DialogDescription>
                 <T>Threads stay in their current lists.</T>
@@ -359,10 +353,11 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
                       onClick={() => void apply(g)}
                       className="flex h-9 cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-accent"
                     >
-                      <ThreadGroupIcon
-                        icon={g.icon}
-                        className="size-4 shrink-0 text-muted-foreground"
-                      />
+                      {groups.some(({ group }) => group.icon) ? (
+                        <span className="flex size-4 shrink-0 text-muted-foreground">
+                          {g.icon ? <ProjectIconGlyph icon={g.icon} className="size-4" /> : null}
+                        </span>
+                      ) : null}
                       <span className="truncate" dir={textDirection(g.name)}>
                         {g.name}
                       </span>

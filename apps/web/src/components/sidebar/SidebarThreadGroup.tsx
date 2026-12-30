@@ -49,7 +49,7 @@ import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { ThreadHoverCard, ThreadHoverCardTrigger } from "../ThreadHoverCard";
-import { ThreadGroupIcon } from "../ProjectFavicon";
+import { ProjectIconGlyph } from "../ProjectFavicon";
 import {
   animateSidebarLayoutChanges,
   resolveThreadLastVisitedAt,
@@ -356,6 +356,12 @@ export function SidebarThreadGroup(props: {
       else row.style.setProperty(SIDEBAR_GROUP_DRAG_OFFSET, `${offset}px`);
     }
   }, [members, node, offset]);
+  // A group with neither its own icon nor one project shows its chevron all the time.
+  const icon = group.icon ? (
+    <ProjectIconGlyph icon={group.icon} className="size-5 shrink-0 text-icon-muted" />
+  ) : (
+    props.projectIcon
+  );
   const card = (
     <ThreadHoverCard title={group.name}>
       {props.environment ? (
@@ -441,20 +447,17 @@ export function SidebarThreadGroup(props: {
         }
       >
         <span aria-hidden className="relative flex size-5 shrink-0 items-center justify-center">
-          <span className="flex group-any-hover/thread-group:opacity-0 group-has-focus-visible/thread-group:opacity-0">
-            {group.icon || !props.projectIcon ? (
-              <ThreadGroupIcon
-                icon={group.icon}
-                className={cn("shrink-0 text-icon-muted", group.icon ? "size-5" : "size-4")}
-              />
-            ) : (
-              props.projectIcon
-            )}
-          </span>
+          {icon ? (
+            <span className="flex group-any-hover/thread-group:opacity-0 group-has-focus-visible/thread-group:opacity-0">
+              {icon}
+            </span>
+          ) : null}
           {/* Takes the icon's place, so it sits at the same spot however long the name is. */}
           <ChevronDownIcon
             className={cn(
-              "absolute size-4 text-icon-muted opacity-0 group-any-hover/thread-group:opacity-100 group-has-focus-visible/thread-group:opacity-100",
+              "absolute size-4 text-icon-muted",
+              icon &&
+                "opacity-0 group-any-hover/thread-group:opacity-100 group-has-focus-visible/thread-group:opacity-100",
               collapsed && "-rotate-90 rtl:rotate-90",
             )}
           />

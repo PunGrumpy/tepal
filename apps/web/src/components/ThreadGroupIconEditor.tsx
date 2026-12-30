@@ -2,7 +2,7 @@ import type { ProjectIconOverride } from "@t3tools/contracts/project";
 import { T } from "gt-react";
 import { useState } from "react";
 
-import { ThreadGroupIcon } from "./ProjectFavicon";
+import { ProjectIconGlyph } from "./ProjectFavicon";
 import {
   initialProjectIconDraft,
   ProjectIconPicker,
@@ -69,7 +69,7 @@ export default function ThreadGroupIconEditor(props: {
               className="flex h-9 items-center gap-2 rounded-full bg-muted px-3 text-sm font-medium"
             >
               {props.icon ? (
-                <ThreadGroupIcon icon={props.icon} className="size-4 shrink-0" />
+                <ProjectIconGlyph icon={props.icon} className="size-4 shrink-0" />
               ) : null}
               <span className="min-w-0 flex-1 truncate" dir={textDirection(previewName)}>
                 {previewName}
