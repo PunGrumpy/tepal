@@ -18,7 +18,7 @@ export function PanelTabCloseButton({
   const button = (
     <button
       type="button"
-      className="cursor-pointer group/close relative flex size-4 shrink-0 items-center justify-center rounded-sm hover:bg-muted"
+      className="cursor-pointer group/close relative flex size-4 shrink-0 items-center justify-center rounded-sm after:absolute after:-inset-1 hover:bg-muted"
       aria-label={label}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={onClick}

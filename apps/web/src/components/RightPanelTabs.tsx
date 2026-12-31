@@ -1221,7 +1221,7 @@ function RightPanelTab(
           render={
             <button
               type="button"
-              className="cursor-pointer flex size-4 shrink-0 items-center justify-center rounded-sm hover:bg-muted"
+              className="cursor-pointer relative flex size-4 shrink-0 items-center justify-center rounded-sm after:absolute after:-inset-1 hover:bg-muted"
               aria-label={audio === "muted" ? gt`Unmute ${{ title }}` : gt`Mute ${{ title }}`}
               onPointerDown={(event) => event.stopPropagation()}
               onClick={(event) => {
