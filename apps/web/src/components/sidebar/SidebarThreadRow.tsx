@@ -944,8 +944,11 @@ type SidebarThreadRowProps = {
   variant: "card" | "line" | "slim" | "folder" | "folder-multiline" | "outline";
   /** Outline rows: the last row ends the group's connector line. */
   lastInGroup?: boolean | undefined;
-  /** The group heading shows the project icon that all its rows share. */
-  iconInHeading?: boolean | undefined;
+  /**
+   * Outline rows: where the thread's project is named. A heading names one for every row in it, and
+   * a row from another project then names its own at the end, so only the heading leads with an icon.
+   */
+  projectNamed?: "start" | "heading" | "end" | undefined;
   /** Set when another title in the group begins the same: the last characters a cut must keep. */
   titleTail?: number | undefined;
   /** The heading of this row's group is being dragged, and the row moves with it. */
@@ -2030,6 +2033,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     const multiline = variant === "folder-multiline" || marked;
     const inFolder = variant === "folder" || variant === "folder-multiline" || outline;
     const hasProjectIcon = marked && (head !== null || shows("projectIcon"));
+    // A row in hand has left its heading, so it names its own project.
+    const projectNamed = props.dragInGroup == null ? (props.projectNamed ?? "start") : "start";
+    const namesProjectAtEnd = projectNamed === "end" && !head && shows("projectIcon");
     // content-visibility clips a box's contents to that box, and an outline row's connector crosses
     // the 1px gap above the row. So an outline row skips its surface, not the whole item. The hint
     // sizes the content box, so the surface's hint leaves out its own block padding.
@@ -2074,7 +2080,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         {...sortableRootProps}
         {...(fileDropHandlers ?? {})}
         className={cn(
-          "list-none",
+          "group/thread-item list-none",
           !outline && skipOffscreenClassName,
           asksInCard && "my-1 rounded-xl bg-ask-card shadow-rest",
           asksInCard &&
@@ -2146,7 +2152,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           }
         >
           {hasProjectIcon ? (
-            // Empty when the heading shows the icon, so titles keep the heading's indent.
+            // Empty unless the row leads with its icon, so titles keep the heading's indent.
             <span
               aria-hidden={head === null}
               className={cn(
@@ -2158,9 +2164,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             >
               {head
                 ? head.mark
-                : props.iconInHeading
-                  ? null
-                  : (projectFavicon ?? <SquareDashedIcon className="size-4 text-icon-muted" />)}
+                : projectNamed === "start"
+                  ? (projectFavicon ?? <SquareDashedIcon className="size-4 text-icon-muted" />)
+                  : null}
             </span>
           ) : null}
           <div className={marked ? "min-w-0 flex-1" : "contents"}>
@@ -2169,6 +2175,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               className={cn(
                 multiline ? "flex min-w-0 gap-2.5" : "contents",
                 multiline && (titleWraps ? "h-10 items-start" : "h-5 items-center"),
+                namesProjectAtEnd && "@container",
               )}
             >
               {marked || inFolder || !shows("projectIcon") ? null : (
@@ -2192,7 +2199,33 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               {title}
               {marked ? (
                 // The title keeps most of the line: a long machine name truncates first.
-                <span className="flex h-5 max-w-[40%] min-w-0 items-center gap-1.5 empty:hidden">
+                <span
+                  className={cn(
+                    "flex h-5 max-w-[40%] min-w-0 items-center gap-1.5 empty:hidden",
+                    // A narrow sidebar has no room for more marks beside Snooze and Settle.
+                    namesProjectAtEnd && "@max-[12.25rem]:[&>:not(:first-child)]:hidden",
+                  )}
+                >
+                  {namesProjectAtEnd ? (
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "flex w-4 shrink-0 justify-center",
+                        variantAction === "unsettle" &&
+                          "opacity-60 transition-opacity group-hover/sidebar-row:opacity-100",
+                      )}
+                    >
+                      {props.project ? (
+                        <ProjectFavicon
+                          project={props.project}
+                          fallbackProjects={projectIconFallbacks}
+                          className="size-4"
+                        />
+                      ) : (
+                        <SquareDashedIcon className="size-3.5 text-icon-muted" />
+                      )}
+                    </span>
+                  ) : null}
                   {titleLineItems}
                 </span>
               ) : multiline ? (
@@ -2216,7 +2249,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   className={cn(
                     "relative flex shrink-0 items-center justify-end",
                     multiline || titleWraps ? "h-5" : "h-6",
-                    outline ? "-ml-2.5 *:not-empty:ml-2.5" : "ml-auto min-w-8",
+                    outline
+                      ? "-ml-2.5 *:not-empty:ml-2.5"
+                      : showsAsk && marked
+                        ? "ml-auto"
+                        : "ml-auto min-w-8",
                     props.sweepAction !== null && "hidden",
                     jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
                   )}
@@ -2225,6 +2262,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     className={cn(
                       "inline-flex justify-end tabular-nums text-secondary-label transition-opacity",
                       hoverControlRenders && "group-any-hover/sidebar-row:opacity-0",
+                      // The question under the title already says the thread waits. A question that
+                      // cannot load draws nothing, and then the word is back.
+                      showsAsk && marked && "group-has-data-thread-ask/thread-item:hidden",
                       // Snooze and Settle are wider than the time, so they take its place instead of
                       // covering the title. Hidden, it must not take their clicks.
                       hoverControlRenders &&

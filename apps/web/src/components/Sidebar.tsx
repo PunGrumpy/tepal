@@ -1023,6 +1023,13 @@ function useSidebarLookups(excludedEnvironmentIds: ReadonlySet<EnvironmentId>) {
       memberProjectRefs: group.memberProjectRefs,
     })),
   );
+  const logicalProjectKeyByKey = new Map(
+    projectGroups.flatMap((group) =>
+      group.memberProjectRefs.map(
+        (ref) => [`${ref.environmentId}:${ref.projectId}`, group.projectKey] as const,
+      ),
+    ),
+  );
   return {
     environments,
     projects,
@@ -1032,6 +1039,7 @@ function useSidebarLookups(excludedEnvironmentIds: ReadonlySet<EnvironmentId>) {
     providerEntriesByEnvironment,
     projectByKey,
     projectDisplayNameByKey,
+    logicalProjectKeyByKey,
     projectIconFallbacksByKey,
   };
 }
@@ -1093,6 +1101,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     providerEntriesByEnvironment,
     projectByKey,
     projectDisplayNameByKey,
+    logicalProjectKeyByKey,
     projectIconFallbacksByKey,
   } = useSidebarLookups(excludedEnvironmentIds);
   const delegatedUnderParent = useDelegatedUnderParent();
@@ -4230,8 +4239,19 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             ),
                           };
                     };
-                    const iconInHeading = (outline: GroupOutline) =>
-                      !outline.differences.project && !rowHides("projectIcon");
+                    // One repository on two machines is one project here, as in the project list.
+                    const projectKeyOf = (thread: SidebarThreadSummary) => {
+                      const key = `${thread.environmentId}:${thread.projectId}` as const;
+                      return logicalProjectKeyByKey.get(key) ?? key;
+                    };
+                    const sharesProject = ({ members }: GroupOutline) =>
+                      members.every((t) => projectKeyOf(t) === projectKeyOf(members[0]!));
+                    const projectNamed = (outline: GroupOutline, thread: SidebarThreadSummary) =>
+                      !outline.led && !sharesProject(outline)
+                        ? "start"
+                        : projectKeyOf(thread) === projectKeyOf(outline.members[0]!)
+                          ? "heading"
+                          : "end";
                     const groupProjectIcon = ({ members: [member] }: GroupOutline) => {
                       if (!member) return null;
                       const key = `${member.environmentId}:${member.projectId}` as const;
@@ -4293,14 +4313,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 dragState.targetGroup !== null
                               : null
                           }
-                          iconInHeading={outline !== undefined && iconInHeading(outline)}
+                          projectNamed={outline && projectNamed(outline, thread)}
                           titleTail={outline?.titleTails.get(thread.title)}
                           layout={
                             outline
                               ? rowLayoutWithoutShared(rowLayout, {
                                   ...outline.differences,
                                   // The icon already tells a group's projects apart.
-                                  project: outline.differences.project && rowHides("projectIcon"),
+                                  project: rowHides("projectIcon") && !sharesProject(outline),
                                 })
                               : rowLayout
                           }
@@ -4438,9 +4458,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 : groupProvider(outline.members[0]!)
                             }
                             projectIcon={
-                              // A lead's row shows the project of its thread, as any row does.
-                              iconInHeading(outline) ||
-                              (lead !== null && !leadLifted && !rowHides("projectIcon"))
+                              !rowHides("projectIcon") && (outline.led || sharesProject(outline))
                                 ? groupProjectIcon(outline)
                                 : null
                             }

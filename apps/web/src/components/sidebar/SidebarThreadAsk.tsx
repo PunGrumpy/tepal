@@ -58,6 +58,7 @@ function AskFrame({
     <section
       aria-label={label}
       data-testid="sidebar-thread-ask"
+      data-thread-ask
       className="px-(--sidebar-row-content-inset) pb-2 text-xs"
       onClickCapture={dropRepeatedAnswer}
       // The list item starts row drags, and reading a command means selecting its text.
@@ -191,7 +192,11 @@ function QuestionAsk({
 // Four lines of question over one row of answers, which most questions fill.
 export function SidebarThreadAskSpace() {
   return (
-    <div aria-hidden className="h-30 space-y-2.5 px-(--sidebar-row-content-inset) pt-1.5">
+    <div
+      aria-hidden
+      data-thread-ask
+      className="h-30 space-y-2.5 px-(--sidebar-row-content-inset) pt-1.5"
+    >
       <div className="h-2.5 rounded-full bg-foreground/6" />
       <div className="h-2.5 rounded-full bg-foreground/6" />
       <div className="h-2.5 w-3/5 rounded-full bg-foreground/6" />
