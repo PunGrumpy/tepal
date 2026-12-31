@@ -67,7 +67,7 @@ export function MarkdownCodeBlockFrame({
   return (
     <Wrapper
       dir="ltr"
-      className="chat-markdown-codeblock my-[0.65rem] text-start overflow-clip rounded-lg border border-border/70 bg-secondary leading-snug dark:border-transparent dark:bg-input/32"
+      className="chat-markdown-codeblock my-[0.65rem] text-start overflow-clip [overflow-clip-margin:border-box] rounded-lg border border-border/70 bg-secondary leading-snug dark:border-transparent dark:bg-input/32"
       data-language={language}
       data-wrap={wrapped ? "true" : "false"}
     >
@@ -234,6 +234,9 @@ export function MarkdownCodeBlock({
       wrapped={canWrap && wrapped}
       headerProps={{
         ...THREAD_FIND_IGNORE_PROPS,
+        // In the timeline the header sticks below the top fade. ::before hides the code scrolling
+        // through that gap, in the color a surface sets as --code-block-backdrop. ::after redraws
+        // the block's top edge, which ::before covers.
         className: canWrap
           ? "sticky top-0 z-10 bg-code in-[.messages-timeline-scroll.topbar-scroll-fade]:top-[max(var(--chat-header-height,0px),var(--workspace-titlebar-scroll-fade-height))] before:absolute before:inset-x-0 before:bottom-full before:h-(--chat-header-height) before:bg-code"
           : undefined,
