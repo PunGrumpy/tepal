@@ -563,7 +563,7 @@ function RightPanelEmptyState(props: {
       )}
     >
       <div className="w-full max-w-xs py-6">
-        <h3 className="mb-3 text-center font-medium text-foreground text-sm">
+        <h3 className="mb-2 px-2.5 font-medium text-foreground text-sm">
           <T>Open a surface</T>
         </h3>
         <div className="flex flex-col gap-0.5">
