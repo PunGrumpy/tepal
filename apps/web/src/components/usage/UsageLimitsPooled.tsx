@@ -41,6 +41,7 @@ import { providerAccountTextStyle } from "../chat/ProviderAccountTag";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { providerClients } from "../settings/providerDriverMeta";
 import { RedactedSensitiveText } from "../settings/RedactedSensitiveText";
+import { SettingsGroup } from "../settings/SettingsGroup";
 import { Button } from "../ui/button";
 import { OpenAI } from "../Icons";
 import { Alert, AlertTitle } from "../ui/alert";
@@ -548,7 +549,7 @@ function AccountRowTrigger({
       >
         {credits ? (
           <span className="inline-flex items-center gap-1 text-foreground">
-            <TicketIcon className="size-3.5" aria-hidden />
+            <TicketIcon className="size-3.5 shrink-0" aria-hidden />
             {credits}
           </span>
         ) : null}
@@ -764,9 +765,14 @@ export function UsageLimitsPooled({
       notices.length === 0 &&
       externalLinks.length === 0 &&
       quotaSources.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          <T>No provider on the selected environments reports subscription limits.</T>
-        </p>
+        <SettingsGroup
+          divided={false}
+          className="px-5 py-16 text-center text-sm text-muted-foreground"
+        >
+          <p className="text-balance">
+            <T>No provider on the selected environments reports subscription limits.</T>
+          </p>
+        </SettingsGroup>
       ) : null}
       <AccountPopoverContext value={accountPopover}>
         {pools.map((pool) => (

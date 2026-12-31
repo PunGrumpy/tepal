@@ -1,7 +1,12 @@
 import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { describe, expect, it } from "vite-plus/test";
 
-import { createThreadGroupDestinationsCache, threadGroupDestinations } from "./threadGroups.ts";
+import {
+  createThreadGroupDestinationsCache,
+  threadGroupDestinations,
+  threadGroupLead,
+  withThreadGroupLeadsFirst,
+} from "./threadGroups.ts";
 
 describe("threadGroupDestinations", () => {
   it("offers a new thread only where one can start, and names machines when they differ", () => {
@@ -67,5 +72,27 @@ describe("threadGroupDestinations", () => {
     expect(second("B").map((destination) => destination.projectLabel)).toEqual(["Project docs"]);
     // Archived members offer no destination.
     expect(read({ ...options, threads: [member("A", "web", "2026-01-01")] })("A")).toEqual([]);
+  });
+});
+
+describe("threadGroupLead", () => {
+  const long =
+    "Move every invoice to the new schema and keep the old exports working for a year ".repeat(2);
+  const group = { id: "g", name: "Publish the notes" };
+  const thread = (title: string, name = group.name) => ({ title, group: { ...group, name } });
+
+  it("is the first member only while the group still carries that thread's title", () => {
+    const lead = thread("Publish\n the  notes ");
+    expect(threadGroupLead([lead, thread("Add search")])).toBe(lead);
+    expect(threadGroupLead([thread("Add search"), lead])).toBeNull();
+    expect(threadGroupLead([thread("Publish the notes today")])).toBeNull();
+    // The server cuts the name of a group with a long first title.
+    expect(threadGroupLead([thread(long, long.slice(0, 80).trim())])).not.toBeNull();
+  });
+
+  it("comes first in a shelf that lists its group in another order", () => {
+    const loose = { title: "Loose", group: null };
+    const [lead, late, last] = [thread("Publish the notes"), thread("Late"), thread("Last")];
+    expect(withThreadGroupLeadsFirst([loose, last, late, lead])).toEqual([loose, lead, last, late]);
   });
 });

@@ -468,6 +468,39 @@ describe("deriveMessagesTimelineRows", () => {
     expect(userRow?.revertTurnCount).toBe(0);
   });
 
+  it("marks your message sent an hour after your last one and keeps the two apart", () => {
+    const sent = (id: string, createdAt: string) => ({
+      id: `${id}-entry`,
+      kind: "message" as const,
+      createdAt,
+      message: {
+        id: MessageId.make(id),
+        role: "user" as const,
+        text: id,
+        runId: null,
+        createdAt,
+        updatedAt: createdAt,
+        streaming: false,
+      },
+    });
+    const rows = deriveMessagesTimelineRows({
+      timelineEntries: [
+        sent("first", "2026-01-01T09:00:00Z"),
+        sent("soon-after", "2026-01-01T09:59:59Z"),
+        sent("back-later", "2026-01-01T10:59:59Z"),
+      ],
+      isWorking: false,
+      activeTurnStartedAt: null,
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+      threadStartCheckpointAvailable: false,
+    }).filter((row) => row.kind === "message");
+
+    expect(rows.map((row) => row.afterPause ?? false)).toEqual([false, false, true]);
+    expect(rows.map((row) => row.groupedWithNext ?? false)).toEqual([true, false, false]);
+    expect(rows.map((row) => row.groupedWithPrevious ?? false)).toEqual([false, true, false]);
+  });
+
   it.each([1])("folds %i completed activities after the terminal response", (count) => {
     const runId = RunId.make("turn-1");
     const timelineEntries = [
@@ -2441,6 +2474,23 @@ describe("streaming v2 row projection", () => {
       );
       expect(previous.rows).toEqual(deriveMessagesTimelineRows(previous.input));
     };
+    const history = projection.rows[0];
+    const tool = initial.visibleTurnItems[4]!;
+    const id = TurnItemId.make("next-tool");
+    const appended = {
+      ...tool,
+      position: 6,
+      sourceItemId: id,
+      item: { ...tool.item, id, ordinal: 8 },
+    };
+    timelineInput = { ...timelineInput, visibleTurnItems: [...initial.visibleTurnItems, appended] };
+    check();
+    expect(projection.rows[0]).toBe(history);
+    const late = { ...appended, item: { ...appended.item, runId: initial.historyRunId } };
+    timelineInput = { ...timelineInput, visibleTurnItems: [...initial.visibleTurnItems, late] };
+    check();
+    timelineInput = initial.timelineInput;
+    check();
     timelineInput = {
       ...timelineInput,
       visibleTurnItems: timelineInput.visibleTurnItems.map((row) =>
@@ -3261,7 +3311,7 @@ it.each([
       item: { type: "subagent", runId: "initial", subagentId: "review", status: "completed" },
     } as never,
   };
-  const ids = deriveMessagesTimelineRows({
+  const input = {
     timelineEntries: [
       work("delegate", "initial", 1),
       ...(childSecond < 5 ? [child] : []),
@@ -3287,10 +3337,22 @@ it.each([
     activeTurnStartedAt: null,
     turnDiffSummaries: [],
     supportsConversationRollback: false,
-  }).map((row) => row.id);
-  expect(ids).toContain("summary");
-  expect(ids).toContain("status");
-  expect(ids).not.toContain("read-logs");
+  } as const;
+  const ids = deriveMessagesTimelineRows(input).map((row) => row.id);
+  expect(ids.filter((id) => id !== "child-review")).toEqual([
+    "turn-fold:initial",
+    "summary",
+    "review",
+    "turn-fold:wake",
+    "status",
+  ]);
+  const expanded = deriveMessagesTimelineRows({
+    ...input,
+    expandedRunIds: new Set([RunId.make("wake")]),
+  });
+  expect(expanded.filter((row) => row.id === "review")).toHaveLength(1);
+  expect(expanded.map((row) => row.id)).toContain("work-toggle:check-size");
+  expect(expanded.map((row) => row.id)).not.toContain("delegate");
 });
 
 it("leaves the idle gap before a delegated task wakes the thread out of the worked time", () => {

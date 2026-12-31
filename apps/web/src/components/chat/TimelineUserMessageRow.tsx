@@ -548,7 +548,7 @@ function AutomationMessageRow({
       <UserMessageDeliveryMarker row={row} />
       <div
         className={cn(
-          "min-w-0 max-w-[80%] rounded-2xl bg-message text-message-foreground",
+          "min-w-0 max-w-[80%] rounded-2xl bg-message text-message-foreground [--code-block-backdrop:var(--message-surface)]",
           BUBBLE_CHIP_CLASS_NAME,
           expanded && "w-full",
         )}

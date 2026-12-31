@@ -9,7 +9,7 @@ import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { T, useGT, Var } from "gt-react";
-import { FolderPlusIcon, ListTreeIcon } from "lucide-react";
+import { FolderPlusIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { useRef, useState } from "react";
 
@@ -255,7 +255,7 @@ export function DraftHeroHeadline({
           {projectSelector}
         </DraftHeroProjectHeading>
       ) : (
-        <h1 className="w-full text-center font-semibold text-2xl text-foreground tracking-tight">
+        <h1 className="w-full text-balance text-center font-semibold text-2xl text-foreground tracking-tight">
           {isScratchDraft ? (
             <T>What should we work on?</T>
           ) : canChooseProject ? (
@@ -273,9 +273,8 @@ export function DraftHeroHeadline({
         </p>
       )}
       {groupName === null || !sendsToGroup ? null : (
-        <p className="mt-2 flex max-w-full items-center justify-center gap-1.5 text-muted-foreground text-sm">
-          <ListTreeIcon aria-hidden className="size-4 shrink-0" />
-          <span className="min-w-0 truncate">{gt`In group ${{ name: groupName }}`}</span>
+        <p className="mt-2 max-w-full truncate text-center text-muted-foreground text-sm">
+          {gt`In group ${{ name: groupName }}`}
         </p>
       )}
     </div>

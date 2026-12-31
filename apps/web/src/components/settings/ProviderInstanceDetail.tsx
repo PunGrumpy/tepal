@@ -137,7 +137,7 @@ function ManualCommand({
     },
   });
   return (
-    <div className="flex w-fit max-w-full min-w-0 items-center gap-1 rounded-md border border-border/70 bg-background/60 py-0.5 pr-0.5 pl-2">
+    <div className="flex w-fit max-w-full min-w-0 items-center gap-1 rounded-full border border-border/70 bg-background/60 py-0.5 pr-0.5 pl-2.5">
       <code dir="ltr" className="min-w-0 truncate font-mono text-xs text-foreground">
         {command}
       </code>

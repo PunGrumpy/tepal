@@ -45,6 +45,27 @@ export function TimelineRowTimestamp({
   );
 }
 
+/** Hidden on touch screens, where every message already shows its time. */
+export function TimelinePauseMark({
+  createdAt,
+  timestampFormat,
+}: {
+  createdAt: string;
+  timestampFormat: TimestampFormat;
+}) {
+  const m = useMessages();
+  return (
+    <div className="flex justify-center pt-7 pb-3 select-none pointer-coarse:hidden">
+      <time
+        dateTime={createdAt}
+        className="text-muted-foreground text-xs tabular-nums first-letter:uppercase"
+      >
+        {formatDayAwareTimestamp(createdAt, timestampFormat, undefined, undefined, m)}
+      </time>
+    </div>
+  );
+}
+
 export function ActivityShimmerOverlay({
   children,
   className,

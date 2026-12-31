@@ -85,6 +85,8 @@ export function offersWorkspaceModes(input: {
 export function shouldShowComposerContextStrip(input: {
   isDraftHeroState: boolean;
   persistInActiveThreads: boolean;
+  /** The open details panel already names the machine, checkout and branch. */
+  shownInDetailsPanel: boolean;
   hasActiveProject: boolean;
   workspaceModesOffered: boolean;
   showEnvironmentIndicator: boolean;
@@ -94,6 +96,7 @@ export function shouldShowComposerContextStrip(input: {
     input.hasActiveProject &&
     (input.isDraftHeroState ||
       (input.persistInActiveThreads &&
+        !input.shownInDetailsPanel &&
         (input.workspaceModesOffered || input.showEnvironmentIndicator)))
   );
 }

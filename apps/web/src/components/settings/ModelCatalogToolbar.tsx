@@ -58,7 +58,7 @@ export function ModelCatalogToolbar<Sort extends string>(props: {
       : selectedLanguages.map((code) => speechLanguageLabel(code, locale)).join(", ");
   return (
     <div className="mt-3 flex min-w-0 gap-2">
-      <InputGroup className="min-w-0 flex-1 **:[input]:h-9 sm:**:[input]:h-8">
+      <InputGroup className="min-w-0 flex-1">
         <InputGroupAddon>
           <SearchIcon aria-hidden />
         </InputGroupAddon>

@@ -38,6 +38,7 @@ function RestoreDeviceDefaultsButton({ onRestored }: { onRestored: () => void })
     <Button
       size="xs"
       variant="ghost"
+      className="h-8 sm:h-7"
       disabled={changedSettingLabels.length === 0}
       onClick={() => void restoreDefaults()}
     >

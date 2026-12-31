@@ -20,7 +20,7 @@ import { ChevronDownIcon, ChevronUpIcon, FolderGitIcon, PinOffIcon, PlusIcon } f
 import { useMessages, msg, part, plural, T, useGT } from "gt-react";
 import { memo, useState } from "react";
 
-import { openRepositoryChanges } from "~/diffPanelStore";
+import { useDiffPanelStore } from "~/diffPanelStore";
 import { useRightPanelStore } from "~/rightPanelStore";
 import { textDirection } from "~/textDirection";
 import { useQuietThreadProjection } from "~/state/entities";
@@ -62,6 +62,10 @@ interface ThreadRepositorySectionsProps {
   reachesTracked: boolean;
   onTaskFolderChange: () => void;
   showActions: boolean;
+  workspaceMutationId: string | null;
+  onOpenChanges:
+    | ((repositoryPath: string | null, scope: "branch" | "unstaged") => void)
+    | undefined;
 }
 
 const RepositorySection = memo(function RepositorySection(props: {
@@ -74,6 +78,8 @@ const RepositorySection = memo(function RepositorySection(props: {
   overflow: boolean;
   owner: { readonly threadId?: ThreadId; readonly projectId?: ProjectId };
   showActions: boolean;
+  workspaceMutationId: string | null;
+  onOpenChanges: ThreadRepositorySectionsProps["onOpenChanges"];
   onToggle: (key: string) => void;
   onRemove: (key: string) => void;
 }) {
@@ -86,7 +92,8 @@ const RepositorySection = memo(function RepositorySection(props: {
     }),
   );
   const summary = repositorySectionSummary(status.data);
-  const expandable = props.showActions || props.removable;
+  const showChanges = props.onOpenChanges !== undefined && summary?.isRepository === true;
+  const expandable = props.showActions || props.removable || showChanges;
   const expanded = props.expanded && expandable;
   const bodyId = `thread-repository-${props.sectionKey}`;
   const gt = useGT();
@@ -99,14 +106,16 @@ const RepositorySection = memo(function RepositorySection(props: {
         : (summary.branch ?? gt`Detached HEAD`);
   const detailDir = summary?.isRepository && summary.branch !== null ? "ltr" : "auto";
   const opensChanges = summary?.isRepository !== false;
-  const hasLineTotals = summary !== null && summary.insertions + summary.deletions > 0;
+  const lines = status.data?.workingTree;
   const openChanges = () => {
     // A repository the thread already committed has nothing uncommitted to show.
-    openRepositoryChanges(
-      props.threadRef,
-      props.sectionKey,
-      summary !== null && summary.changedFiles > 0 ? "unstaged" : "branch",
-    );
+    useDiffPanelStore
+      .getState()
+      .selectGitScope(
+        props.threadRef,
+        summary !== null && summary.changedFiles > 0 ? "unstaged" : "branch",
+        props.sectionKey,
+      );
     useRightPanelStore.getState().open(props.threadRef, "diff");
   };
 
@@ -170,31 +179,29 @@ const RepositorySection = memo(function RepositorySection(props: {
                     #{summary.pullRequest.number}
                   </span>
                 ) : null}
-                {hasLineTotals ? (
+                {/* The open section's Changes row says it. */}
+                {expanded && showChanges ? null : lines &&
+                  lines.insertions + lines.deletions > 0 ? (
                   <span
                     role="group"
-                    aria-label={gt`${{ additions: summary.insertions }} additions, ${{ deletions: summary.deletions }} deletions`}
+                    aria-label={gt`${{ additions: lines.insertions }} additions, ${{ deletions: lines.deletions }} deletions`}
                     className="flex items-baseline gap-2"
                   >
                     <span
                       aria-hidden="true"
                       className={
-                        summary.insertions
-                          ? "text-diff-addition-foreground"
-                          : "text-muted-foreground"
+                        lines.insertions ? "text-diff-addition-foreground" : "text-muted-foreground"
                       }
                     >
-                      +{formatDiffTotal(summary.insertions)}
+                      +{formatDiffTotal(lines.insertions)}
                     </span>
                     <span
                       aria-hidden="true"
                       className={
-                        summary.deletions
-                          ? "text-diff-deletion-foreground"
-                          : "text-muted-foreground"
+                        lines.deletions ? "text-diff-deletion-foreground" : "text-muted-foreground"
                       }
                     >
-                      -{formatDiffTotal(summary.deletions)}
+                      -{formatDiffTotal(lines.deletions)}
                     </span>
                   </span>
                 ) : summary.changedFiles > 0 ? (
@@ -236,12 +243,16 @@ const RepositorySection = memo(function RepositorySection(props: {
       </div>
       {expanded ? (
         <div id={bodyId} className="flex flex-col ps-4">
-          {props.showActions ? (
+          {props.showActions || showChanges ? (
             <GitActionsControl
               target={{ key: props.sectionKey, cwd: props.cwd, name: props.name }}
               threadRef={props.threadRef}
               owner={props.owner}
-              showChanges={false}
+              repositoryPath={props.sectionKey}
+              workspaceMutationId={props.workspaceMutationId}
+              showActions={props.showActions}
+              showChanges={showChanges}
+              {...(props.onOpenChanges ? { onOpenChanges: props.onOpenChanges } : {})}
             />
           ) : null}
           {props.removable ? (
@@ -393,6 +404,8 @@ export function ThreadRepositorySections(props: ThreadRepositorySectionsProps) {
       overflow={index >= THREAD_REPOSITORY_SECTIONS_VISIBLE}
       owner={owner}
       showActions={props.showActions}
+      workspaceMutationId={props.workspaceMutationId}
+      onOpenChanges={props.onOpenChanges}
       onToggle={toggle}
       onRemove={remove}
     />
@@ -468,9 +481,7 @@ export function ThreadRepositorySections(props: ThreadRepositorySectionsProps) {
       <div className="flex flex-col">
         {listed ? null : (
           <p className="px-2.5 pb-1 text-xs/5 text-muted-foreground">
-            {taskFolder === null
-              ? gt`Repositories appear here once this thread changes them.`
-              : gt`This thread has no repository worktrees yet.`}
+            {taskFolder === null ? gt`None changed yet` : gt`No worktrees yet`}
           </p>
         )}
         {sections.visible.map(renderSection)}

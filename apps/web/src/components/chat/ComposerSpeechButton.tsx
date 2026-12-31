@@ -141,7 +141,7 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
         <Button
           type="button"
           size={
-            props.size === "compact" ? "icon-xs" : props.floatingStatus ? "icon-pill" : "icon-sm"
+            props.size === "compact" ? "icon-xs" : props.floatingStatus ? "icon-sm-pill" : "icon-sm"
           }
           variant={recording ? "secondary" : "ghost"}
           aria-label={label}

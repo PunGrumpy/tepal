@@ -38,15 +38,9 @@ import type {
 import {
   ChevronDownIcon,
   ChevronRightIcon,
-  Columns2Icon,
-  FlaskConicalOffIcon,
   FolderTreeIcon,
   InfoIcon,
   MessageSquareOffIcon,
-  PilcrowIcon,
-  Rows3Icon,
-  Settings2Icon,
-  TextWrapIcon,
   TriangleAlertIcon,
   ChevronsDownUpIcon,
   ChevronsUpDownIcon,
@@ -71,7 +65,7 @@ import { observeIntersection } from "~/lib/observeIntersection";
 import { isElementOfAnyWindow } from "~/lib/ownerWindow";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { useStableCallback } from "~/hooks/useStableCallback";
-import { useClientSettings, updateClientSettings } from "~/hooks/useSettings";
+import { useClientSettings } from "~/hooks/useSettings";
 import { useRenderedAppearance } from "~/hooks/useTheme";
 import { areAllDiffFilesCollapsed } from "~/lib/diffCollapse";
 import {
@@ -88,6 +82,7 @@ import { fileDiffRows } from "@t3tools/client-runtime/review-guide-tour";
 import { isTestChangedFile } from "@t3tools/shared/changedFileKind";
 import { orderDiffFilesForReview } from "@t3tools/client-runtime/diff-file-order";
 import { orderByTime } from "@t3tools/client-runtime/time-order";
+import { withheldDiffFile } from "@t3tools/client-runtime/withheld-diff-file";
 import { isWorkspaceImagePreviewPath } from "@t3tools/shared/mediaPreview";
 import {
   buildFileDiffContentVersion,
@@ -120,6 +115,7 @@ import { DiffPanelLoadingState } from "../DiffPanelShell";
 import { useDiffWorkerPool, useDiffWorkerPoolReady } from "../DiffWorkerPoolProvider";
 import { DiffCommentAnnotation } from "../diffs/DiffCommentAnnotation";
 import { DiffFileTree } from "../diffs/DiffFileTree";
+import { DiffOptionsMenu, HiddenTestFilesToggle } from "../diffs/DiffOptionsMenu";
 import { getDiffHeaderFileKey } from "../diffs/diffHeaderClick";
 import { FileExplorerPane } from "../files/FileExplorerPane";
 import { useCodeViewFileReveal } from "../diffs/useCodeViewFileReveal";
@@ -132,16 +128,14 @@ import { Checkbox } from "../ui/checkbox";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../ui/menu";
 import { toastManager } from "../ui/toast";
-import { Toggle, ToggleGroup } from "../ui/toggle-group";
+import { Toggle } from "../ui/toggle-group";
 import {
   explainUnanchoredReviewSelection,
   getReviewPositionAnchor,
@@ -252,6 +246,7 @@ function parseSlice(slice: DiffSlice, cacheKey: string, ignoreWhitespace: boolea
 type DiffModel = {
   readonly parsedSlices: ReadonlyArray<RenderablePatch | null>;
   readonly loadedFiles: ReadonlyArray<Extract<RenderablePatch, { kind: "files" }>["files"][number]>;
+  readonly sourceFiles: ReadonlyMap<string, FileDiffMetadata>;
   readonly sourceFileStats: ReadonlyMap<string, ReturnType<typeof getDiffLineStat>>;
 };
 const diffModels = new WeakMap<ReadonlyArray<DiffSlice>, Map<string, DiffModel>>();
@@ -275,24 +270,25 @@ function diffModel(
     // hash: a refreshed page reuses its cursor, so position alone would return a stale parse.
     return parseSlice(slice, `${keyPrefix}:${slice.cursor ?? "first"}:${hash}`, ignoreWhitespace);
   });
+  const sourceFiles = new Map(
+    parsedSlices.flatMap((parsed) =>
+      parsed?.kind === "files"
+        ? parsed.files.map(
+            (file, index) =>
+              [buildFileDiffRenderKey(file), parsed.sourceFiles[index] ?? file] as const,
+          )
+        : [],
+    ),
+  );
   const model: DiffModel = {
     parsedSlices,
     loadedFiles: orderDiffFilesForReview(
       parsedSlices.flatMap((parsed) => (parsed?.kind === "files" ? parsed.files : [])),
       resolveFileDiffPath,
     ),
+    sourceFiles,
     sourceFileStats: new Map(
-      parsedSlices.flatMap((parsed) =>
-        parsed?.kind === "files"
-          ? parsed.files.map(
-              (file, index) =>
-                [
-                  buildFileDiffRenderKey(file),
-                  getDiffLineStat([parsed.sourceFiles[index] ?? file]),
-                ] as const,
-            )
-          : [],
-      ),
+      [...sourceFiles].map(([key, file]) => [key, getDiffLineStat([file])] as const),
     ),
   };
   models.set(keyPrefix, model);
@@ -539,7 +535,7 @@ function PullRequestCodeTab({
     diffLayout: settings.diffLayout,
     wordWrap: settings.wordWrap,
   }));
-  const [lastViewedFileKey, setLastViewedFileKey] = useState<string | null>(null);
+  const [lastViewedFoldKey, setLastViewedFoldKey] = useState<string | null>(null);
   const [visibleCommitCount, setVisibleCommitCount] = useState(COMMIT_PAGE_SIZE);
   const diffLayout = settings.diffLayout;
   const [wordWrapOverride, setWordWrapOverride] = useState<boolean | null>(null);
@@ -596,7 +592,7 @@ function PullRequestCodeTab({
   ) => setFolds((current) => withPullRequestDiffFold(current, isTestChangedFile(path), update));
   if (stateScopeKey !== scopeKey) {
     setStateScopeKey(scopeKey);
-    setLastViewedFileKey(null);
+    setLastViewedFoldKey(null);
     setDraft(null);
     setSelectedLines(null);
     setFoldsState(foldsByScopeKey.get(scopeKey) ?? EMPTY_PULL_REQUEST_DIFF_FOLDS);
@@ -708,7 +704,7 @@ function PullRequestCodeTab({
   const [withheldLoads, setWithheldLoads] = useState<{
     readonly scope: string;
     readonly paths: ReadonlyArray<string>;
-    /** The fold key each loaded file was last shown under. */
+    /** The fold key each loaded file was last shown under, by its place in its path's answer. */
     readonly shownKeys: ReadonlyMap<string, string>;
   }>({ scope: "", paths: NO_PATHS, shownKeys: new Map() });
   const withheldPaths = withheldLoads.scope === scopeKey ? withheldLoads.paths : NO_PATHS;
@@ -768,6 +764,7 @@ function PullRequestCodeTab({
   const {
     parsedSlices,
     loadedFiles: pagedFiles,
+    sourceFiles,
     sourceFileStats,
   } = diffModel(loadedSlices, `pull-request:${scopeKey}:${ignoreWhitespace}`, ignoreWhitespace);
   const withheldResults = useAtomValue(
@@ -778,7 +775,7 @@ function PullRequestCodeTab({
   // A refetch keeps showing the last patch, whose lines may not exist at the new head.
   const withheldRefetching = withheldResults.some((result) => result.waiting);
   const withheldStatuses = new Map<string, WithheldFileStatus>();
-  const withheldFiles = new Map<string, (typeof pagedFiles)[number]>();
+  const withheldFiles = new Map<string, typeof pagedFiles>();
   const cutFiles = new Set<unknown>();
   withheldPaths.forEach((path, index) => {
     const result = withheldResults[index];
@@ -802,24 +799,31 @@ function PullRequestCodeTab({
       // Cut lines can match up to the cut and differ after it; hiding them would drop changes.
       false,
     );
-    const file = parsed?.kind === "files" ? parsed.files[0] : undefined;
-    if (file !== undefined && file.hunks.length > 0) {
-      withheldFiles.set(path, file);
-      if (hasCutLines(data.patch)) cutFiles.add(file);
-    } else withheldStatuses.set(path, "empty");
+    // Shown beside an entry the answer has no text for; the entries it has text for are replaced.
+    withheldStatuses.set(path, "empty");
+    if (parsed?.kind !== "files") return;
+    withheldFiles.set(path, parsed.files);
+    if (hasCutLines(data.patch)) for (const file of parsed.files) cutFiles.add(file);
   });
   // A withheld patch opens on first load and keeps its choice when its fold key changes.
-  const rekeyed = [...withheldFiles].flatMap(([path, file]) => {
-    const key = buildFileDiffFoldKey(file);
-    return withheldLoads.shownKeys.get(path) === key ? [] : [[path, key] as const];
-  });
+  const rekeyed = [...withheldFiles].flatMap(([path, loaded]) =>
+    loaded.flatMap((file, index) => {
+      if (file.hunks.length === 0) return [];
+      const slot = `${index}:${path}`;
+      const key = buildFileDiffFoldKey(file);
+      return withheldLoads.shownKeys.get(slot) === key ? [] : [{ path, slot, key }];
+    }),
+  );
   if (withheldLoads.scope === scopeKey && rekeyed.length > 0) {
     setWithheldLoads({
       ...withheldLoads,
-      shownKeys: new Map([...withheldLoads.shownKeys, ...rekeyed]),
+      shownKeys: new Map([
+        ...withheldLoads.shownKeys,
+        ...rekeyed.map(({ slot, key }) => [slot, key] as const),
+      ]),
     });
-    for (const [path, key] of rekeyed) {
-      const shown = withheldLoads.shownKeys.get(path);
+    for (const { path, slot, key } of rekeyed) {
+      const shown = withheldLoads.shownKeys.get(slot);
       setFoldChoices(path, (current) => {
         const collapsed = shown === undefined ? (current.get(key) ?? false) : current.get(shown);
         return collapsed === undefined ? current : withFileDiffFold(current, key, collapsed);
@@ -830,9 +834,15 @@ function PullRequestCodeTab({
     withheldFiles.size === 0
       ? pagedFiles
       : // A refreshed page may carry the file's patch itself now.
-        pagedFiles.map((file) =>
-          file.hunks.length === 0 ? (withheldFiles.get(resolveFileDiffPath(file)) ?? file) : file,
-        );
+        pagedFiles.map((file) => {
+          if (file.hunks.length > 0) return file;
+          const loaded = withheldDiffFile(
+            withheldFiles.get(resolveFileDiffPath(file)) ?? [],
+            file.type,
+            (entry) => entry.type,
+          );
+          return loaded !== undefined && loaded.hunks.length > 0 ? loaded : file;
+        });
   const loadWithheldFile = useStableCallback((path: string) => {
     // The read is keyed without the head, so even a first load must not reuse an older one.
     atomRegistry.refresh(withheldFileDiff(path));
@@ -869,12 +879,15 @@ function PullRequestCodeTab({
     : loadedFiles;
   const hiddenTestFileCount = loadedFiles.length - files.length;
   const nextCursor = loadedSlices.at(-1)?.nextCursor ?? null;
+  // Hiding whitespace rewrites a file's hunks, so a draft is checked against the unfiltered file.
+  const sourceContentVersion = (file: FileDiffMetadata) =>
+    buildFileDiffContentVersion(sourceFiles.get(buildFileDiffRenderKey(file)) ?? file);
   const draftFile =
     draft === null
       ? undefined
       : loadedFiles.find((file) => buildFileDiffIdentityKey(file) === draft.identityKey);
   const draftFileKey =
-    draftFile !== undefined && buildFileDiffContentVersion(draftFile) === draft?.fileVersion
+    draftFile !== undefined && sourceContentVersion(draftFile) === draft?.fileVersion
       ? buildFileDiffRenderKey(draftFile)
       : null;
   if (draft !== null && draftFileKey === null) {
@@ -1146,12 +1159,11 @@ function PullRequestCodeTab({
 
   const setFileViewed = useStableCallback(
     (fileKey: string, viewed: boolean, extendRange: boolean) => {
-      const range = getFileViewedRange(
-        annotatedFiles,
-        fileKey,
-        extendRange ? lastViewedFileKey : null,
-      );
-      setLastViewedFileKey(fileKey);
+      const anchor = extendRange
+        ? annotatedFiles.find((file) => file.foldKey === lastViewedFoldKey)
+        : undefined;
+      const range = getFileViewedRange(annotatedFiles, fileKey, anchor?.fileKey ?? null);
+      setLastViewedFoldKey(range.find((file) => file.fileKey === fileKey)?.foldKey ?? null);
       for (const file of range) {
         // A commit's diff names that commit's version of the file, not the head's.
         setViewed(file.path, viewed, commit === null ? file.fileDiff.newObjectId : undefined);
@@ -1221,7 +1233,7 @@ function PullRequestCodeTab({
     }
     setDraft({
       identityKey: buildFileDiffIdentityKey(file),
-      fileVersion: buildFileDiffContentVersion(file),
+      fileVersion: sourceContentVersion(file),
       path,
       oldPath: previousPath === path ? null : previousPath,
       ...anchor,
@@ -1556,7 +1568,6 @@ function PullRequestCodeTab({
       : null;
   const changeIgnoreWhitespace = (next: boolean) => {
     setIgnoreWhitespaceOverride(next);
-    setDraft(null);
     setSelectedLines(null);
   };
   const toolbar = (
@@ -1780,109 +1791,6 @@ function PullRequestCodeTab({
         </PullRequestMetaLine>
       </div>
       <div className="flex shrink-0 items-center gap-1">
-        <DropdownMenu>
-          <SharedTooltipTrigger
-            render={
-              <DropdownMenuTrigger
-                render={<Button size="icon-sm" variant="ghost" />}
-                className="@lg:hidden"
-                aria-label={gt`Diff options`}
-              />
-            }
-            label={
-              <>
-                <T>Diff options</T>
-              </>
-            }
-          >
-            <Settings2Icon className="size-3.5" />
-          </SharedTooltipTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuCheckboxItem
-              checked={ignoreWhitespace}
-              onCheckedChange={(checked) => changeIgnoreWhitespace(checked)}
-            >
-              <T>Hide whitespace changes</T>
-            </DropdownMenuCheckboxItem>
-            <DropdownMenuCheckboxItem
-              checked={wordWrap}
-              onCheckedChange={(checked) => setWordWrapOverride(checked)}
-            >
-              <T>Wrap lines</T>
-            </DropdownMenuCheckboxItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuRadioGroup
-              value={diffLayout}
-              onValueChange={(value) => {
-                if (value === "stacked" || value === "split") {
-                  updateClientSettings({ diffLayout: value });
-                }
-              }}
-            >
-              <DropdownMenuRadioItem value="stacked" closeOnClick>
-                <T context="diff layout">Stacked</T>
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="split" closeOnClick>
-                <T context="diff layout">Split</T>
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <div className="hidden items-center gap-1 @lg:flex">
-          <SharedTooltipTrigger
-            render={
-              <Toggle
-                aria-label={
-                  ignoreWhitespace ? gt`Show whitespace changes` : gt`Hide whitespace changes`
-                }
-                variant="ghost"
-                size="sm"
-                pressed={ignoreWhitespace}
-                onPressedChange={(pressed) => changeIgnoreWhitespace(Boolean(pressed))}
-              />
-            }
-            label={ignoreWhitespace ? gt`Show whitespace changes` : gt`Hide whitespace changes`}
-          >
-            <PilcrowIcon className="size-3.5" />
-          </SharedTooltipTrigger>
-          <ToggleGroup
-            aria-label={gt`Diff layout`}
-            className="shrink-0"
-            variant="segmented"
-            value={[diffLayout]}
-            onValueChange={(value) => {
-              const next = value[0];
-              if (next === "stacked" || next === "split") {
-                updateClientSettings({ diffLayout: next });
-              }
-            }}
-          >
-            <Toggle aria-label={gt`Stacked diff view`} value="stacked">
-              <Rows3Icon className="size-3.5" />
-            </Toggle>
-            <Toggle aria-label={gt`Split diff view`} value="split">
-              <Columns2Icon className="size-3.5" />
-            </Toggle>
-          </ToggleGroup>
-          <SharedTooltipTrigger
-            render={
-              <Toggle
-                aria-label={
-                  wordWrap ? gt`Disable diff line wrapping` : gt`Enable diff line wrapping`
-                }
-                variant="ghost"
-                size="sm"
-                pressed={wordWrap}
-                onPressedChange={(pressed) => {
-                  setWordWrapOverride(Boolean(pressed));
-                }}
-              />
-            }
-            label={wordWrap ? gt`Disable line wrapping` : gt`Enable line wrapping`}
-          >
-            <TextWrapIcon className="size-3.5" />
-          </SharedTooltipTrigger>
-        </div>
         {fileKeys.length > 0 ? (
           <SharedTooltipTrigger
             render={
@@ -1903,22 +1811,23 @@ function PullRequestCodeTab({
             )}
           </SharedTooltipTrigger>
         ) : null}
-        {testFileCount > 0 ? (
-          <SharedTooltipTrigger
-            render={
-              <Toggle
-                aria-label={gt`Hide test files`}
-                variant="ghost"
-                size="sm"
-                pressed={hideTestFiles}
-                onPressedChange={(pressed) => setHideTestFiles(Boolean(pressed))}
-              />
-            }
-            label={hideTestFiles ? gt`Show test files` : gt`Hide test files`}
-          >
-            <FlaskConicalOffIcon className="size-3.5" />
-          </SharedTooltipTrigger>
+        {hiddenTestFileCount > 0 ? (
+          <span className="contents @2xl:hidden">
+            <HiddenTestFilesToggle
+              count={hiddenTestFileCount}
+              onShow={() => setHideTestFiles(false)}
+            />
+          </span>
         ) : null}
+        <DiffOptionsMenu
+          ignoreWhitespace={ignoreWhitespace}
+          onIgnoreWhitespaceChange={changeIgnoreWhitespace}
+          wordWrap={wordWrap}
+          onWordWrapChange={setWordWrapOverride}
+          testFileCount={testFileCount}
+          hideTestFiles={hideTestFiles}
+          onHideTestFilesChange={setHideTestFiles}
+        />
         {fileKeys.length > 0 ? (
           <SharedTooltipTrigger
             render={
@@ -2295,4 +2204,5 @@ function WithheldFileNotice({
   );
 }
 
-export default PullRequestCodeTab;
+// Memoized: the panel re-renders whenever its header folds, also while this tab is hidden.
+export default memo(PullRequestCodeTab);

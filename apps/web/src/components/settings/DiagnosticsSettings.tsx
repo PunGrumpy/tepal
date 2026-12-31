@@ -96,7 +96,7 @@ export function StatBlock({
             render={
               <button
                 type="button"
-                className="cursor-pointer inline-flex size-3.5 shrink-0 items-center justify-center rounded-sm text-muted-foreground/60 hover:text-foreground"
+                className="cursor-pointer relative inline-flex size-3.5 shrink-0 items-center justify-center rounded-sm text-muted-foreground after:absolute after:-inset-1.5 hover:text-foreground"
                 aria-label={gt`${{ label }} details`}
               >
                 <InfoIcon className="size-3" />
@@ -108,9 +108,9 @@ export function StatBlock({
       </div>
       <div
         className={cn(
-          "mt-1 truncate font-mono text-lg font-semibold tabular-nums text-foreground",
+          "mt-1 truncate text-xl font-semibold tabular-nums text-foreground",
           tone === "warning" && "text-warning-foreground",
-          tone === "danger" && "text-destructive",
+          tone === "danger" && "text-destructive-foreground",
         )}
       >
         {value}
@@ -212,7 +212,7 @@ function TraceIdCell({ traceId }: { traceId: string }) {
     <div className="flex w-full min-w-0 max-w-full items-center gap-2">
       <SharedTooltipTrigger
         render={
-          <span className="min-w-0 flex-1 truncate font-mono text-2xs">
+          <span className="min-w-0 flex-1 truncate font-mono text-xs">
             {shortenTraceId(traceId)}
           </span>
         }
@@ -261,7 +261,7 @@ function ProcessNameCell({
 
   return (
     <div
-      className="grid min-w-0 grid-cols-[1.25rem_0.375rem_minmax(0,1fr)] items-center gap-2"
+      className="grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)] items-center gap-1.5"
       style={{ paddingLeft: `${Math.min(process.depth, 6) * 10}px` }}
     >
       {hasChildren ? (
@@ -280,7 +280,6 @@ function ProcessNameCell({
       ) : (
         <span className="size-5 shrink-0" aria-hidden="true" />
       )}
-      <span className="size-1.5 shrink-0 rounded-full bg-success/80" />
       <SharedTooltipTrigger
         render={
           <span dir="ltr" className="min-w-0 truncate font-medium text-foreground">
@@ -407,10 +406,10 @@ function ProcessDiagnosticsTable({
                     onToggle={toggleProcess}
                   />
                 </td>
-                <td className="px-3 py-2 text-right align-middle font-mono tabular-nums">
+                <td className="px-3 py-2 text-right align-middle tabular-nums">
                   {formatCpuPercent(process.cpuPercent)}%
                 </td>
-                <td className="px-3 py-2 text-right align-middle font-mono tabular-nums">
+                <td className="px-3 py-2 text-right align-middle tabular-nums">
                   {formatBytes(process.rssBytes)}
                 </td>
                 <td className="px-3 py-2 align-middle text-muted-foreground">
@@ -424,7 +423,7 @@ function ProcessDiagnosticsTable({
                     variant="code"
                   />
                 </td>
-                <td className="px-3 py-2 text-right align-middle font-mono tabular-nums text-muted-foreground">
+                <td className="px-3 py-2 text-right align-middle tabular-nums text-muted-foreground">
                   {process.pid}
                 </td>
                 <td className="truncate px-3 py-2 align-middle text-muted-foreground">
@@ -464,19 +463,13 @@ function ResourceHistoryProcessNameCell({
 
   return (
     <div
-      className="grid min-w-0 grid-cols-[1.25rem_0.375rem_minmax(0,1fr)] items-center gap-2"
+      className="grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)] items-center gap-1.5"
       style={{ paddingLeft: `${Math.min(visualDepth, 6) * 10}px` }}
       aria-label={
         process.isServerRoot ? gt`Root process ${{ name }}` : gt`Child process ${{ name }}`
       }
     >
       <span className="size-5 shrink-0" aria-hidden="true" />
-      <span
-        className={cn(
-          "size-1.5 shrink-0 rounded-full",
-          process.isServerRoot ? "bg-warning/90" : "bg-success/80",
-        )}
-      />
       <SharedTooltipTrigger
         render={
           <span dir="ltr" className="min-w-0 truncate font-medium text-foreground">
@@ -504,7 +497,7 @@ function ProcessResourceHistoryChart({
 
   return (
     <div className="border-t border-border/60 px-4 py-3 sm:px-5">
-      <div className="flex h-28 items-end gap-1 overflow-hidden rounded-sm bg-muted/10 p-2">
+      <div className="flex h-28 items-end gap-1 overflow-hidden">
         {buckets.map((bucket) => {
           const peakHeight = Math.max(2, (bucket.maxCpuPercent / maxCpuPercent) * 100);
           const averageHeight = Math.max(2, (bucket.avgCpuPercent / maxCpuPercent) * 100);
@@ -647,19 +640,19 @@ function ProcessResourceHistoryTable({
                     }
                   />
                 </td>
-                <td className="px-3 py-2 text-right align-middle font-mono tabular-nums">
+                <td className="px-3 py-2 text-right align-middle tabular-nums">
                   {formatCpuTime(process.cpuSecondsApprox, m)}
                 </td>
-                <td className="px-3 py-2 text-right align-middle font-mono tabular-nums">
+                <td className="px-3 py-2 text-right align-middle tabular-nums">
                   {formatCpuPercent(process.currentCpuPercent)}%
                 </td>
-                <td className="px-3 py-2 text-right align-middle font-mono tabular-nums">
+                <td className="px-3 py-2 text-right align-middle tabular-nums">
                   {formatCpuPercent(process.avgCpuPercent)}%
                 </td>
-                <td className="px-3 py-2 text-right align-middle font-mono tabular-nums">
+                <td className="px-3 py-2 text-right align-middle tabular-nums">
                   {formatCpuPercent(process.maxCpuPercent)}%
                 </td>
-                <td className="px-3 py-2 text-right align-middle font-mono tabular-nums">
+                <td className="px-3 py-2 text-right align-middle tabular-nums">
                   {formatBytes(process.maxRssBytes)}
                 </td>
                 <td className="px-3 py-2 align-middle text-muted-foreground">
@@ -673,7 +666,7 @@ function ProcessResourceHistoryTable({
                     variant="code"
                   />
                 </td>
-                <td className="px-3 py-2 text-right align-middle font-mono tabular-nums text-muted-foreground sm:pr-5">
+                <td className="px-3 py-2 text-right align-middle tabular-nums text-muted-foreground sm:pr-5">
                   {process.pid}
                 </td>
               </tr>
@@ -691,7 +684,7 @@ function DiagnosticsLastChecked({ checkedAt }: { checkedAt: DateTime.Utc | null 
 
   if (relative.status === "missing") {
     return (
-      <span className="text-2xs text-muted-foreground/50">
+      <span className="text-xs text-muted-foreground">
         <T>Checking</T>
       </span>
     );
@@ -699,18 +692,18 @@ function DiagnosticsLastChecked({ checkedAt }: { checkedAt: DateTime.Utc | null 
 
   if (relative.status === "invalid") {
     return (
-      <span className="text-2xs text-muted-foreground/50">
+      <span className="text-xs text-muted-foreground">
         <T>Checked unavailable</T>
       </span>
     );
   }
 
   return (
-    <span className="text-2xs text-muted-foreground/60">
+    <span className="text-xs text-muted-foreground">
       {relative.suffix ? (
         <T context="the time is an elapsed time such as 5m">
           Checked{" "}
-          <span className="font-mono tabular-nums">
+          <span className="tabular-nums">
             <Var>{relative.value}</Var>
           </span>{" "}
           ago
@@ -1225,10 +1218,10 @@ function DiagnosticsSettingsBody() {
                 <td className="max-w-[360px] px-4 py-3 align-top text-muted-foreground">
                   <ExpandableText text={failure.cause} />
                 </td>
-                <td className="px-4 py-3 align-top font-mono tabular-nums">
+                <td className="px-4 py-3 align-top tabular-nums">
                   {formatDiagnosticsDuration(failure.durationMs)}
                 </td>
-                <td className="whitespace-nowrap px-4 py-3 align-top font-mono tabular-nums text-muted-foreground last:sm:pr-5">
+                <td className="whitespace-nowrap px-4 py-3 align-top tabular-nums text-muted-foreground last:sm:pr-5">
                   <RelativeTimeNoWrap value={failure.endedAt} />
                 </td>
               </tr>
@@ -1252,13 +1245,13 @@ function DiagnosticsSettingsBody() {
                 <td className="px-4 py-3 align-top text-xs font-medium text-foreground first:sm:pl-5">
                   {failure.name}
                 </td>
-                <td className="px-4 py-3 align-top font-mono tabular-nums">
+                <td className="px-4 py-3 align-top tabular-nums">
                   {countFormat.format(failure.count)}
                 </td>
                 <td className="max-w-[360px] px-4 py-3 align-top text-muted-foreground">
                   <ExpandableText text={failure.cause} />
                 </td>
-                <td className="w-px whitespace-nowrap px-4 py-3 align-top font-mono tabular-nums text-muted-foreground last:sm:pr-5">
+                <td className="w-px whitespace-nowrap px-4 py-3 align-top tabular-nums text-muted-foreground last:sm:pr-5">
                   <RelativeTimeNoWrap value={failure.lastSeenAt} />
                 </td>
               </tr>
@@ -1285,10 +1278,10 @@ function DiagnosticsSettingsBody() {
                 <td className="px-4 py-3 align-top text-xs font-medium text-foreground first:sm:pl-5">
                   {span.name}
                 </td>
-                <td className="px-4 py-3 align-top font-mono tabular-nums">
+                <td className="px-4 py-3 align-top tabular-nums">
                   {formatDiagnosticsDuration(span.durationMs)}
                 </td>
-                <td className="w-px whitespace-nowrap px-4 py-3 align-top font-mono tabular-nums text-muted-foreground">
+                <td className="w-px whitespace-nowrap px-4 py-3 align-top tabular-nums text-muted-foreground">
                   <RelativeTimeNoWrap value={span.endedAt} />
                 </td>
                 <td className="min-w-0 whitespace-nowrap px-4 py-3 align-top text-muted-foreground last:sm:pr-5">
@@ -1344,13 +1337,11 @@ function DiagnosticsSettingsBody() {
                     key={`${event.traceId}:${event.spanId}:${DateTime.formatIso(event.seenAt)}:${event.message}`}
                     className="hover:bg-muted/15"
                   >
-                    <td className="whitespace-nowrap px-4 py-3 align-top font-mono tabular-nums text-muted-foreground sm:pl-5">
+                    <td className="whitespace-nowrap px-4 py-3 align-top tabular-nums text-muted-foreground sm:pl-5">
                       <RelativeTimeNoWrap value={event.seenAt} />
                     </td>
                     <td className="px-4 py-3 align-top">
-                      <span className="inline-flex rounded bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-foreground/80">
-                        {event.level}
-                      </span>
+                      <span className="text-foreground">{event.level}</span>
                     </td>
                     <td className="px-4 py-3 align-top">
                       <div className="truncate font-medium text-foreground">{event.spanName}</div>
@@ -1389,16 +1380,16 @@ function DiagnosticsSettingsBody() {
                 <td className="px-4 py-3 align-top text-xs font-medium text-foreground first:sm:pl-5">
                   {span.name}
                 </td>
-                <td className="whitespace-nowrap px-4 py-3 align-top font-mono tabular-nums">
+                <td className="whitespace-nowrap px-4 py-3 align-top tabular-nums">
                   {countFormat.format(span.count)}
                 </td>
-                <td className="whitespace-nowrap px-4 py-3 align-top font-mono tabular-nums">
+                <td className="whitespace-nowrap px-4 py-3 align-top tabular-nums">
                   {countFormat.format(span.failureCount)}
                 </td>
-                <td className="whitespace-nowrap px-4 py-3 align-top font-mono tabular-nums">
+                <td className="whitespace-nowrap px-4 py-3 align-top tabular-nums">
                   {formatDiagnosticsDuration(span.averageDurationMs)}
                 </td>
-                <td className="whitespace-nowrap px-4 py-3 align-top font-mono tabular-nums last:sm:pr-5">
+                <td className="whitespace-nowrap px-4 py-3 align-top tabular-nums last:sm:pr-5">
                   {formatDiagnosticsDuration(span.maxDurationMs)}
                 </td>
               </tr>

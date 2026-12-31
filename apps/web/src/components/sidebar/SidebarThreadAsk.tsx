@@ -12,6 +12,7 @@ import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { T, useGT, Var } from "gt-react";
 import { type MouseEvent, type ReactNode, type SyntheticEvent, useState } from "react";
+import { environmentPresentations } from "../../state/presentation";
 import { useEnvironmentScope } from "../../state/session";
 import {
   childThreadApprovalsAtom,
@@ -57,6 +58,7 @@ function AskFrame({
     <section
       aria-label={label}
       data-testid="sidebar-thread-ask"
+      data-thread-ask
       className="px-(--sidebar-row-content-inset) pb-2 text-xs"
       onClickCapture={dropRepeatedAnswer}
       // The list item starts row drags, and reading a command means selecting its text.
@@ -172,7 +174,7 @@ function QuestionAsk({
                 <Button
                   size="xs-multiline"
                   variant="outline"
-                  className="max-w-full"
+                  className="max-w-full text-start"
                   disabled={!canOperate || responding}
                   onClick={() => void answer(option.value ?? option.label)}
                 >
@@ -187,6 +189,29 @@ function QuestionAsk({
   );
 }
 
+// Four lines of question over one row of answers, which most questions fill.
+export function SidebarThreadAskSpace() {
+  return (
+    <div
+      aria-hidden
+      data-thread-ask
+      className="h-30 space-y-2.5 px-(--sidebar-row-content-inset) pt-1.5"
+    >
+      <div className="h-2.5 rounded-full bg-foreground/6" />
+      <div className="h-2.5 rounded-full bg-foreground/6" />
+      <div className="h-2.5 w-3/5 rounded-full bg-foreground/6" />
+    </div>
+  );
+}
+
+/** Whether the question is still on its way, not lost with its machine. */
+function useAskIsLoading(thread: ScopedThreadRef): boolean {
+  const phase = useAtomValue(environmentPresentations.connectionPhaseAtom(thread.environmentId));
+  const status = useAtomValue(environmentThreadDetails.statusAtom(thread));
+  const error = useAtomValue(environmentThreadDetails.errorAtom(thread));
+  return (phase === "connected" || phase === "connecting") && status !== "deleted" && !error;
+}
+
 function OwnAsk({
   thread,
   title,
@@ -197,13 +222,15 @@ function OwnAsk({
   onOpen: () => void;
 }) {
   const pending = useAtomValue(environmentThreadDetails.pendingRequestsAtom(thread));
-  const approval = pending?.approvals[0];
+  const loading = useAskIsLoading(thread);
+  if (pending === null) return loading ? <SidebarThreadAskSpace /> : null;
+  const approval = pending.approvals[0];
   if (approval) {
     return (
       <ApprovalAsk key={approval.requestId} thread={thread} title={title} approval={approval} />
     );
   }
-  const request = pending?.userInputs[0];
+  const request = pending.userInputs[0];
   return request ? (
     <QuestionAsk
       key={request.requestId}

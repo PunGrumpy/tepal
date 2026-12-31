@@ -624,31 +624,31 @@ function CleanupSection() {
             </Button>
           }
         />
+        {summaries.some(({ report }) => report !== null) && (
+          <FoldedSettingsSection
+            id="storage-cleanup-last-run"
+            title={gt`Last run`}
+            headerPlacement="row"
+            summary={lastRunSummary(
+              summaries.filter(({ report }) => report !== null),
+              connectedEnvironments.length,
+              messages,
+            )}
+          >
+            {summaries.map(
+              ({ environment, label, report }) =>
+                report && (
+                  <CleanupResults
+                    key={environment.environmentId}
+                    report={report}
+                    environmentId={environment.environmentId}
+                    environmentLabel={label}
+                  />
+                ),
+            )}
+          </FoldedSettingsSection>
+        )}
       </SettingsGroup>
-      {summaries.some(({ report }) => report !== null) && (
-        <FoldedSettingsSection
-          id="storage-cleanup-last-run"
-          title={gt`Last run`}
-          headerPlacement="inside"
-          summary={lastRunSummary(
-            summaries.filter(({ report }) => report !== null),
-            connectedEnvironments.length,
-            messages,
-          )}
-        >
-          {summaries.map(
-            ({ environment, label, report }) =>
-              report && (
-                <CleanupResults
-                  key={environment.environmentId}
-                  report={report}
-                  environmentId={environment.environmentId}
-                  environmentLabel={label}
-                />
-              ),
-          )}
-        </FoldedSettingsSection>
-      )}
     </SettingsSection>
   );
 }

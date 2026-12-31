@@ -29,10 +29,12 @@ import { T, useGT, useMessages } from "gt-react";
 import { AuthOrchestrationOperateScope, AuthSettingsWriteScope } from "@t3tools/contracts/auth";
 import type {
   KeybindingCommand,
+  KeybindingRule,
   KeybindingShortcut,
   KeybindingWhenNode,
 } from "@t3tools/contracts/keybindings";
 import type {
+  ServerConfigIssue,
   ServerRemoveKeybindingInput,
   ServerUpsertKeybindingInput,
 } from "@t3tools/contracts/server";
@@ -40,6 +42,10 @@ import {
   mergeWithDefaultKeybindings,
   parseKeybindingWhenExpression,
 } from "@t3tools/shared/keybindings";
+import {
+  keybindingIssueReason,
+  removableKeybindingIssueTarget,
+} from "@t3tools/client-runtime/keybinding-issues";
 import {
   omitUnsetWhenConditions,
   unsetWhenCondition,
@@ -105,6 +111,7 @@ import {
   whenAstToExpression,
   whenNodeRemoveLabel,
 } from "./KeybindingsSettings.logic";
+import { KEYBINDING_ISSUES_ANCHOR_ID } from "../KeybindingsUpdateToast.logic";
 import { SettingsGroup } from "./SettingsGroup";
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
 import { keybindingSearchAnchorId, useSearchableSetting } from "./settingsSearch";
@@ -134,9 +141,9 @@ function KeybindingsSearchInput({
 }) {
   const gt = useGT();
   return (
-    <InputGroup className="min-w-0 basis-full **:[input]:h-9 sm:basis-0 sm:flex-1 sm:**:[input]:h-8">
+    <InputGroup className="min-w-0 basis-full sm:basis-0 sm:flex-1">
       <InputGroupAddon>
-        <SearchIcon aria-hidden className="size-3.5" />
+        <SearchIcon aria-hidden />
       </InputGroupAddon>
       {/* Native search inputs clear on Escape even during IME composition. */}
       <InputGroupInput
@@ -157,7 +164,6 @@ function KeybindingsSearchInput({
         }}
         placeholder={gt`Search keybindings`}
         aria-label={gt`Search keybindings`}
-        size="sm"
       />
     </InputGroup>
   );
@@ -361,6 +367,19 @@ function WhenExpressionRemoveButton({
   );
 }
 
+/** Joins an entry to the one above it. The line ends at the last entry's first row. */
+function WhenExpressionBranch({ last }: { last: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "absolute -top-2 start-1.5 w-2.5 border-s border-border before:absolute before:inset-x-0 before:top-5.5 before:h-px before:bg-border",
+        last ? "h-5.5" : "bottom-0",
+      )}
+    />
+  );
+}
+
 function WhenExpressionNodeEditor({
   node,
   variables,
@@ -385,7 +404,7 @@ function WhenExpressionNodeEditor({
         : [condition.identifier];
 
     return (
-      <div className="flex items-center gap-2 rounded-md border border-border/70 bg-background/60 px-2 py-2">
+      <div className="flex items-center gap-2">
         <Toggle
           pressed={condition.negated}
           onPressedChange={(pressed) => onChange(setConditionNegated(node, pressed))}
@@ -418,12 +437,7 @@ function WhenExpressionNodeEditor({
 
   if (node.type === "not") {
     return (
-      <div
-        className={cn(
-          "space-y-2 rounded-lg border border-border/70 bg-muted/20 p-2",
-          depth > 0 && "border-border/50 bg-background/50",
-        )}
-      >
+      <div className="space-y-2">
         <div className="flex items-center gap-2">
           <Toggle
             pressed
@@ -443,9 +457,8 @@ function WhenExpressionNodeEditor({
             />
           ) : null}
         </div>
-        <div className="relative pl-4">
-          <span className="absolute top-0 bottom-0 left-1.5 w-px bg-border/70" aria-hidden />
-          <span className="absolute top-4 left-1.5 h-px w-2.5 bg-border/70" aria-hidden />
+        <div className="relative ps-4">
+          <WhenExpressionBranch last />
           <WhenExpressionNodeEditor
             node={node.node}
             variables={variables}
@@ -519,25 +532,25 @@ function WhenExpressionNodeEditor({
     if (nextNode) onChange(nextNode);
   };
 
+  const operatorLabels: Record<BooleanOperator, string> = {
+    and: gt({ context: "logical operator in a when clause" })`and`,
+    or: gt({ context: "logical operator in a when clause" })`or`,
+  };
+
   return (
-    <div
-      className={cn(
-        "space-y-2 rounded-lg border border-border/60 bg-muted/10 p-2",
-        depth > 0 && "border-border/70 bg-background/55",
-      )}
-    >
+    <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <Select value={operator} onValueChange={(value) => setOperator(value as BooleanOperator)}>
+        <Select
+          value={operator}
+          items={operatorLabels}
+          onValueChange={(value) => setOperator(value as BooleanOperator)}
+        >
           <SelectTrigger size="compact" className="w-24">
             <SelectValue />
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false} matchTriggerWidth={false}>
-            <SelectItem value="and">
-              {gt({ context: "logical operator in a when clause" })`and`}
-            </SelectItem>
-            <SelectItem value="or">
-              {gt({ context: "logical operator in a when clause" })`or`}
-            </SelectItem>
+            <SelectItem value="and">{operatorLabels.and}</SelectItem>
+            <SelectItem value="or">{operatorLabels.or}</SelectItem>
           </SelectContent>
         </Select>
         <Button type="button" variant="outline" size="compact" onClick={addCondition}>
@@ -557,22 +570,9 @@ function WhenExpressionNodeEditor({
         ) : null}
       </div>
       <div className="space-y-2">
-        {childEntries.map(({ child, key }) => (
-          <div key={key} className="relative pl-4">
-            <span
-              className={cn(
-                "absolute top-0 bottom-0 left-1.5 w-px",
-                depth === 0 ? "bg-border" : "bg-border/70",
-              )}
-              aria-hidden
-            />
-            <span
-              className={cn(
-                "absolute top-4 left-1.5 h-px w-2.5",
-                depth === 0 ? "bg-border" : "bg-border/70",
-              )}
-              aria-hidden
-            />
+        {childEntries.map(({ child, key }, index) => (
+          <div key={key} className="relative ps-4">
+            <WhenExpressionBranch last={index === childEntries.length - 1} />
             <WhenExpressionNodeEditor
               node={child}
               variables={variables}
@@ -640,7 +640,7 @@ function WhenExpressionBuilder({
   };
 
   return (
-    <div className="w-[min(34rem,calc(100vw-2rem))] space-y-3">
+    <div className="w-[min(34rem,calc(100vw-3rem))] space-y-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-sm font-medium text-foreground">
@@ -696,36 +696,23 @@ function WhenExpressionBuilder({
         ) : null}
       </div>
 
-      <div className="relative">
-        <div inert={hasParseError}>
-          {value ? (
+      {value ? (
+        <div className="relative">
+          <div inert={hasParseError}>
             <WhenExpressionNodeEditor
               node={value}
               variables={variables}
               onChange={updateExpressionValue}
               onRemove={() => updateExpressionValue(undefined)}
             />
-          ) : (
-            <div className="rounded-md border border-dashed border-border/80 bg-muted/15 p-3">
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" size="compact" onClick={addRootCondition}>
-                  <PlusIcon className="size-3.5" />
-                  {gt({ context: "button, adds a when-clause condition" })`Condition`}
-                </Button>
-                <Button type="button" variant="outline" size="compact" onClick={addRootGroup}>
-                  <PlusIcon className="size-3.5" />
-                  {gt({ context: "button, adds a group of when-clause conditions" })`Group`}
-                </Button>
-              </div>
-            </div>
-          )}
-        </div>
-        {parseError ? (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-lg border border-destructive/30 bg-background/75 p-4 text-center text-xs text-destructive backdrop-blur-xs">
-            <T>Fix the expression above to continue editing visually.</T>
           </div>
-        ) : null}
-      </div>
+          {parseError ? (
+            <div className="pointer-events-none absolute -inset-2 flex items-center justify-center rounded-md bg-background/75 p-4 text-center text-xs text-destructive backdrop-blur-xs">
+              <T>Fix the expression above to continue editing visually.</T>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -753,7 +740,7 @@ function keybindingRowDraftReducer(
   return { ...state, ...patch };
 }
 
-function rowKeybindingTarget(row: KeybindingRow): ServerRemoveKeybindingInput {
+function rowKeybindingTarget(row: KeybindingRow): KeybindingRule {
   return {
     command: row.command,
     key: row.key,
@@ -1095,7 +1082,7 @@ function KeybindingRowWhen({
   const m = useMessages();
   return (
     <span className="flex h-6 items-center gap-1.5">
-      <span className="text-xs leading-none text-muted-foreground/70">
+      <span className="text-xs leading-none text-muted-foreground">
         {gt({ context: "heading for keybinding conditions" })`When`}
       </span>
       <WhenClauseControl
@@ -1418,7 +1405,7 @@ function NewKeybindingSettingsRow(props: NewKeybindingProps) {
       title={gt`New keybinding`}
       description={
         <span className="flex h-6 items-center gap-1.5">
-          <span className="text-xs leading-none text-muted-foreground/70">
+          <span className="text-xs leading-none text-muted-foreground">
             {gt({ context: "heading for keybinding conditions" })`When`}
           </span>
           <NewKeybindingWhen draft={draft} variables={variables} />
@@ -1466,6 +1453,92 @@ function KeybindingsGroups(props: KeybindingsGroupsProps) {
       ))}
     </SettingsSection>
   ));
+}
+
+function KeybindingIssueRow({
+  issue,
+  isRemoving,
+  onRemove,
+}: {
+  issue: ServerConfigIssue;
+  isRemoving: boolean;
+  onRemove: (target: ServerRemoveKeybindingInput) => void;
+}) {
+  const gt = useGT();
+  const m = useMessages();
+  const entry = issue.kind === "keybindings.invalid-entry" ? issue.entry : undefined;
+  const target = removableKeybindingIssueTarget(issue);
+  const name =
+    issue.kind === "keybindings.malformed-config"
+      ? "keybindings.json"
+      : (entry?.command ?? gt`Entry ${{ position: issue.index + 1 }}`);
+  return (
+    <SettingsRow
+      className="rounded-none"
+      title={<span className="font-mono break-all">{name}</span>}
+      description={
+        <>
+          {m(keybindingIssueReason(issue))}
+          {entry?.when ? (
+            <span className="mt-0.5 block">
+              {gt({ context: "heading for keybinding conditions" })`When`}{" "}
+              <span className="font-mono break-all">{entry.when}</span>
+            </span>
+          ) : null}
+        </>
+      }
+      control={
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {entry?.key ? <Kbd>{entry.key}</Kbd> : null}
+          {target ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={isRemoving}
+              aria-label={gt`Remove ${{ name }}`}
+              onClick={() => onRemove(target)}
+            >
+              {gt({ context: "verb, removes a keybinding" })`Remove`}
+            </Button>
+          ) : null}
+        </div>
+      }
+    />
+  );
+}
+
+function KeybindingIssuesSection({
+  issues,
+  isRemoving,
+  onRemove,
+}: {
+  issues: ReadonlyArray<ServerConfigIssue>;
+  isRemoving: boolean;
+  onRemove: (target: ServerRemoveKeybindingInput) => void;
+}) {
+  const gt = useGT();
+  if (issues.length === 0) return null;
+  return (
+    <SettingsSection
+      id={KEYBINDING_ISSUES_ANCHOR_ID}
+      icon={<TriangleAlertIcon aria-hidden className="size-4 text-warning" />}
+      title={gt`Needs attention`}
+      description={
+        issues.some((issue) => issue.kind === "keybindings.invalid-entry")
+          ? gt`T3 Code ignores these entries in keybindings.json until they are fixed or removed.`
+          : undefined
+      }
+    >
+      {issues.map((issue) => (
+        <KeybindingIssueRow
+          key={issue.kind === "keybindings.invalid-entry" ? issue.index : issue.kind}
+          issue={issue}
+          isRemoving={isRemoving}
+          onRemove={onRemove}
+        />
+      ))}
+    </SettingsSection>
+  );
 }
 
 function KeybindingsGroupsSkeleton() {
@@ -1561,6 +1634,7 @@ export function KeybindingsSettingsPanel() {
   const [query, setQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [savingCommand, setSavingCommand] = useState<KeybindingCommand | null>(null);
+  const [isRemovingIssue, setIsRemovingIssue] = useState(false);
   const [isAddingBinding, setIsAddingBinding] = useState(false);
   const searchTargetId = useLocation({ select: (location) => location.hash.replace(/^#/, "") });
   const [handledSearchTargetId, setHandledSearchTargetId] = useState(searchTargetId);
@@ -1643,6 +1717,28 @@ export function KeybindingsSettingsPanel() {
     })();
   };
 
+  const removeFromEnvironments = async (
+    targets: typeof connectedEnvironments,
+    input: ServerRemoveKeybindingInput,
+  ) => {
+    const results = await Promise.all(
+      targets.map((target) =>
+        removeKeybindingMutation({ environmentId: target.environmentId, input }),
+      ),
+    );
+    const failed = results.find((result) => result._tag === "Failure");
+    if (failed?._tag !== "Failure" || isAtomCommandInterrupted(failed)) return;
+    const error = squashAtomCommandFailure(failed);
+    toastManager.add({
+      title: gt`Unable to remove keybinding`,
+      description:
+        error instanceof Error
+          ? (thrownErrorMessage(error, m) ?? error.message)
+          : gt`The keybinding was not removed.`,
+      type: "error",
+    });
+  };
+
   const removeKeybinding = (row: KeybindingRow) => {
     if (
       !primaryEnvironment ||
@@ -1652,29 +1748,20 @@ export function KeybindingsSettingsPanel() {
     )
       return;
     setSavingCommand(row.command);
-    void (async () => {
-      const results = await Promise.all(
-        connectedEnvironments.map((target) =>
-          removeKeybindingMutation({
-            environmentId: target.environmentId,
-            input: rowKeybindingTarget(row),
-          }),
-        ),
-      );
-      setSavingCommand(null);
-      const result = results.find((entry) => entry._tag === "Failure") ?? results[0];
-      if (result?._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-        const error = squashAtomCommandFailure(result);
-        toastManager.add({
-          title: gt`Unable to remove keybinding`,
-          description:
-            error instanceof Error
-              ? (thrownErrorMessage(error, m) ?? error.message)
-              : gt`The keybinding was not removed.`,
-          type: "error",
-        });
-      }
-    })();
+    void removeFromEnvironments(connectedEnvironments, rowKeybindingTarget(row)).then(() =>
+      setSavingCommand(null),
+    );
+  };
+
+  // The list shows one environment's file, so only that file changes.
+  const removeIssue = (target: ServerRemoveKeybindingInput) => {
+    if (
+      !primaryEnvironment ||
+      !readEnvironmentScope(primaryEnvironment.environmentId, AuthSettingsWriteScope)
+    )
+      return;
+    setIsRemovingIssue(true);
+    void removeFromEnvironments([primaryEnvironment], target).then(() => setIsRemovingIssue(false));
   };
 
   const unassignKeybinding = (row: KeybindingRow) => {
@@ -1717,8 +1804,9 @@ export function KeybindingsSettingsPanel() {
       <SettingsSection
         {...searchableSetting("keybindings")}
         headerAction={!isElectron ? <BrowserKeybindingNotice /> : null}
+        variant="plain"
       >
-        <div className="flex flex-wrap items-center gap-2 px-3 py-3 sm:px-4">
+        <div className="flex flex-wrap items-center gap-2">
           <KeybindingsSearchInput query={query} onChange={setQuery} inputRef={searchInputRef} />
           <Button
             type="button"
@@ -1765,6 +1853,11 @@ export function KeybindingsSettingsPanel() {
         </p>
       ) : null}
       <div inert={!canWriteSettings} className="flex flex-col gap-8">
+        <KeybindingIssuesSection
+          issues={primaryEnvironment?.serverConfig?.issues ?? []}
+          isRemoving={isRemovingIssue}
+          onRemove={removeIssue}
+        />
         {isAddingBinding ? (
           <SettingsGroup>
             <NewKeybindingSettingsRow

@@ -62,7 +62,7 @@ export function PullRequestDetailHeaderBody({
         </PullRequestMetaLine>
         <span className="ml-auto inline-flex shrink-0 items-baseline justify-end gap-2">
           <span className="inline-flex min-w-16 items-baseline justify-end gap-1.5 tabular-nums">
-            <FileDiffIcon aria-hidden className="size-3.5 self-center" />
+            <FileDiffIcon aria-hidden className="size-3.5 shrink-0 self-center" />
             {files}
           </span>
           {diffStat}

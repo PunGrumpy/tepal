@@ -3,7 +3,7 @@ import type { PullRequestDetailView, PullRequestDiffResult } from "@t3tools/cont
 import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
 import { cloneElement } from "react";
 import { expect, it, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
 import { __setClientSettingsForTests } from "../../hooks/useSettings";
@@ -80,7 +80,7 @@ const diffAtoms = await vi.hoisted(async () => {
     testFileDiffAtom: Atom.make(() =>
       AsyncResult.success({
         patch:
-          filePatch("early-0.ts") +
+          filePatch("early-0.ts").replace(" one()", "-one()\n+  one()") +
           filePatch("early-1.test.ts", "testOnly()") +
           filePatch("early-2.generated.ts") +
           (mocks.refreshed ? filePatch("early-3.ts") : ""),
@@ -440,10 +440,14 @@ it("scrolls to a file asked for as the tab opens", async () => {
 });
 
 // regression: #42199 an agent's push re-keyed every file and dropped the comment being typed
-it("keeps an unfinished inline comment when a background refresh changes another file", async () => {
+it("keeps an inline draft across whitespace toggles and background refreshes", async () => {
   const { environmentId } = setup({ paged: false });
   mocks.withTestFile = true;
-  __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, diffFilesCollapsed: false });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    diffFilesCollapsed: false,
+    diffIgnoreWhitespace: false,
+  });
   using _preferences = {
     [Symbol.dispose]() {
       __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
@@ -470,14 +474,27 @@ it("keeps an unfinished inline comment when a background refresh changes another
     />
   );
   const container = document.createElement("div");
-  container.className = "flex h-[700px] w-[900px]";
+  container.className = "flex flex-col h-[700px] w-[900px]";
   await using screen = await render(reviewTab(0), { container });
   const header = screen.getByText("early-0.ts", { exact: true }).first();
   await expect.element(header).toBeVisible();
   const root = header.element().getRootNode() as ShadowRoot;
-  await userEvent.click(root.querySelector<HTMLElement>('[data-column-number="1"]')!);
+  const addedLine = root.querySelector<HTMLElement>(
+    '[data-column-number="1"][data-line-type="change-addition"]',
+  );
+  await userEvent.click(addedLine!);
   const input = () => screen.getByRole("textbox", { name: "Comment on lines early-0.ts:1" });
   await input().fill("Unsent review note");
+
+  const hideWhitespace = page.getByRole("menuitemcheckbox", { name: "Hide whitespace changes" });
+  for (const checked of ["false", "true"]) {
+    await screen.getByRole("button", { name: "Diff options" }).click();
+    await expect.element(hideWhitespace).toHaveAttribute("aria-checked", checked);
+    await hideWhitespace.click();
+    // The redrawn comment takes the focus, so an open menu would hand it the Escape.
+    await expect.element(hideWhitespace).not.toBeInTheDocument();
+    await expect.element(input()).toHaveValue("Unsent review note");
+  }
 
   mocks.refreshed = true;
   await screen.rerender(reviewTab(1));

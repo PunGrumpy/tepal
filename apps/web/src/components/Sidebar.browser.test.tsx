@@ -21,7 +21,7 @@ import { IssueTrackerKind } from "@t3tools/contracts/issue";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
-import { resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
+import { isDefaultSidebarRowLayout, resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
 import { isMacPlatform } from "@t3tools/shared/keybindings";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -1554,11 +1554,13 @@ describe("sidebar thread row layout", () => {
       if (state === "working") {
         expect(line.textContent, "working: status in the time's place").toContain("Working");
       }
-      // The environment shows wherever the layout places it, as on main, even with one machine.
+      // The environment shows wherever the user's own layout places it, even with one machine.
       const resolved = resolveSidebarRowLayout(layout);
-      const placesEnvironment = (["top", "middle", "bottom"] as const).some((line) =>
-        resolved[line].some((token) => token.id === "environment"),
-      );
+      const placesEnvironment =
+        (environments === 2 || !isDefaultSidebarRowLayout(resolved)) &&
+        (["top", "middle", "bottom"] as const).some((line) =>
+          resolved[line].some((token) => token.id === "environment"),
+        );
       const environmentLabel = state === "long" && environments === 2 ? remoteLabel : "This Mac";
       const showsEnvironment =
         line.querySelector(`[aria-label="${environmentLabel}"]`) !== null ||
@@ -1737,10 +1739,67 @@ describe("sidebar thread group collapse", () => {
     await userEvent.click(heading("snoozed"));
     await expect.element(heading("snoozed")).toHaveAttribute("aria-expanded", "true");
     expect(heading("active").getAttribute("aria-expanded")).toBe("true");
+
+    // A bulk delete must spare selected rows the heading hides.
+    const selection = useThreadSelectionStore.getState();
+    stack.defer(() => selection.clearSelection());
+    const modifier = isMacPlatform(navigator.platform) ? "Meta" : "Control";
+    for (const id of ["active-1", "snoozed-1"]) {
+      await userEvent.click(screen.getByText(id, { exact: true }), { modifiers: [modifier] });
+    }
+    expect(useThreadSelectionStore.getState().selectedThreadKeys.size).toBe(2);
+    await userEvent.click(heading("snoozed"));
+    await expect.element(heading("snoozed")).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(screen.getByText("active-1", { exact: true }), { button: "right" });
+    await expect.element(page.getByText("Delete (1)", { exact: true })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
   });
 });
 
 describe("sidebar thread group rows", () => {
+  it("lists the thread a group is named after once, and folds the rest under it", async () => {
+    window.localStorage.removeItem("t3code:sidebar:collapsed-groups");
+    using stack = new DisposableStack();
+    stack.defer(() => window.localStorage.removeItem("t3code:sidebar:collapsed-groups"));
+    const proj = project("t3code");
+    const member = (title: string, minute: number) =>
+      makeThreadFixture({
+        environmentId: proj.environmentId,
+        projectId: proj.id,
+        id: ThreadId.make(title),
+        title,
+        createdAt: `2026-01-01T00:0${minute}:00.000Z`,
+        group: { id: "notes", name: "Publish the notes" },
+      });
+    vi.mocked(useProjects).mockReturnValue([proj]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([
+      member("Add search", 1),
+      member("Publish the notes", 0),
+    ]);
+    vi.mocked(useServerConfigEnvironmentIds).mockReturnValue(new Set([proj.environmentId]));
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+    const navigate = vi.spyOn(screen.router!, "navigate").mockResolvedValue(undefined);
+    const titles = () =>
+      [...screen.container.querySelectorAll('[data-testid="sidebar-row-outline"]')].map((row) =>
+        ["Publish the notes", "Add search"].find((title) => row.textContent?.includes(title)),
+      );
+    await expect.poll(titles).toEqual(["Publish the notes", "Add search"]);
+    expect(screen.getByText("Publish the notes").elements()).toHaveLength(1);
+
+    // The icon folds the group and leaves the thread closed. The lead's row stays.
+    const fold = screen.getByRole("button", { name: "Publish the notes", expanded: true });
+    await userEvent.click(fold);
+    await expect.poll(titles).toEqual(["Publish the notes"]);
+    expect(navigate).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByText("Publish the notes"));
+    await expect.poll(() => navigate.mock.calls.length).toBe(1);
+  });
+
   // regression: #62559 grouped rows drew the project icon after the layout hid it
   it("hides the project icon on a grouped row when the layout hides it", async () => {
     const previousSettings = getClientSettings();
