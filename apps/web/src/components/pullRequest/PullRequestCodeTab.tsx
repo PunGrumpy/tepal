@@ -38,15 +38,9 @@ import type {
 import {
   ChevronDownIcon,
   ChevronRightIcon,
-  Columns2Icon,
-  FlaskConicalOffIcon,
   FolderTreeIcon,
   InfoIcon,
   MessageSquareOffIcon,
-  PilcrowIcon,
-  Rows3Icon,
-  Settings2Icon,
-  TextWrapIcon,
   TriangleAlertIcon,
   ChevronsDownUpIcon,
   ChevronsUpDownIcon,
@@ -71,7 +65,7 @@ import { observeIntersection } from "~/lib/observeIntersection";
 import { isElementOfAnyWindow } from "~/lib/ownerWindow";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { useStableCallback } from "~/hooks/useStableCallback";
-import { useClientSettings, updateClientSettings } from "~/hooks/useSettings";
+import { useClientSettings } from "~/hooks/useSettings";
 import { useRenderedAppearance } from "~/hooks/useTheme";
 import { areAllDiffFilesCollapsed } from "~/lib/diffCollapse";
 import {
@@ -121,6 +115,7 @@ import { DiffPanelLoadingState } from "../DiffPanelShell";
 import { useDiffWorkerPool, useDiffWorkerPoolReady } from "../DiffWorkerPoolProvider";
 import { DiffCommentAnnotation } from "../diffs/DiffCommentAnnotation";
 import { DiffFileTree } from "../diffs/DiffFileTree";
+import { DiffOptionsMenu, HiddenTestFilesToggle } from "../diffs/DiffOptionsMenu";
 import { getDiffHeaderFileKey } from "../diffs/diffHeaderClick";
 import { FileExplorerPane } from "../files/FileExplorerPane";
 import { useCodeViewFileReveal } from "../diffs/useCodeViewFileReveal";
@@ -133,16 +128,14 @@ import { Checkbox } from "../ui/checkbox";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../ui/menu";
 import { toastManager } from "../ui/toast";
-import { Toggle, ToggleGroup } from "../ui/toggle-group";
+import { Toggle } from "../ui/toggle-group";
 import {
   explainUnanchoredReviewSelection,
   getReviewPositionAnchor,
@@ -1798,109 +1791,6 @@ function PullRequestCodeTab({
         </PullRequestMetaLine>
       </div>
       <div className="flex shrink-0 items-center gap-1">
-        <DropdownMenu>
-          <SharedTooltipTrigger
-            render={
-              <DropdownMenuTrigger
-                render={<Button size="icon-sm" variant="ghost" />}
-                className="@lg:hidden"
-                aria-label={gt`Diff options`}
-              />
-            }
-            label={
-              <>
-                <T>Diff options</T>
-              </>
-            }
-          >
-            <Settings2Icon className="size-3.5" />
-          </SharedTooltipTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuCheckboxItem
-              checked={ignoreWhitespace}
-              onCheckedChange={(checked) => changeIgnoreWhitespace(checked)}
-            >
-              <T>Hide whitespace changes</T>
-            </DropdownMenuCheckboxItem>
-            <DropdownMenuCheckboxItem
-              checked={wordWrap}
-              onCheckedChange={(checked) => setWordWrapOverride(checked)}
-            >
-              <T>Wrap lines</T>
-            </DropdownMenuCheckboxItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuRadioGroup
-              value={diffLayout}
-              onValueChange={(value) => {
-                if (value === "stacked" || value === "split") {
-                  updateClientSettings({ diffLayout: value });
-                }
-              }}
-            >
-              <DropdownMenuRadioItem value="stacked" closeOnClick>
-                <T context="diff layout">Stacked</T>
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="split" closeOnClick>
-                <T context="diff layout">Split</T>
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <div className="hidden items-center gap-1 @lg:flex">
-          <SharedTooltipTrigger
-            render={
-              <Toggle
-                aria-label={
-                  ignoreWhitespace ? gt`Show whitespace changes` : gt`Hide whitespace changes`
-                }
-                variant="ghost"
-                size="sm"
-                pressed={ignoreWhitespace}
-                onPressedChange={(pressed) => changeIgnoreWhitespace(Boolean(pressed))}
-              />
-            }
-            label={ignoreWhitespace ? gt`Show whitespace changes` : gt`Hide whitespace changes`}
-          >
-            <PilcrowIcon className="size-3.5" />
-          </SharedTooltipTrigger>
-          <ToggleGroup
-            aria-label={gt`Diff layout`}
-            className="shrink-0"
-            variant="segmented"
-            value={[diffLayout]}
-            onValueChange={(value) => {
-              const next = value[0];
-              if (next === "stacked" || next === "split") {
-                updateClientSettings({ diffLayout: next });
-              }
-            }}
-          >
-            <Toggle aria-label={gt`Stacked diff view`} value="stacked">
-              <Rows3Icon className="size-3.5" />
-            </Toggle>
-            <Toggle aria-label={gt`Split diff view`} value="split">
-              <Columns2Icon className="size-3.5" />
-            </Toggle>
-          </ToggleGroup>
-          <SharedTooltipTrigger
-            render={
-              <Toggle
-                aria-label={
-                  wordWrap ? gt`Disable diff line wrapping` : gt`Enable diff line wrapping`
-                }
-                variant="ghost"
-                size="sm"
-                pressed={wordWrap}
-                onPressedChange={(pressed) => {
-                  setWordWrapOverride(Boolean(pressed));
-                }}
-              />
-            }
-            label={wordWrap ? gt`Disable line wrapping` : gt`Enable line wrapping`}
-          >
-            <TextWrapIcon className="size-3.5" />
-          </SharedTooltipTrigger>
-        </div>
         {fileKeys.length > 0 ? (
           <SharedTooltipTrigger
             render={
@@ -1921,22 +1811,23 @@ function PullRequestCodeTab({
             )}
           </SharedTooltipTrigger>
         ) : null}
-        {testFileCount > 0 ? (
-          <SharedTooltipTrigger
-            render={
-              <Toggle
-                aria-label={gt`Hide test files`}
-                variant="ghost"
-                size="sm"
-                pressed={hideTestFiles}
-                onPressedChange={(pressed) => setHideTestFiles(Boolean(pressed))}
-              />
-            }
-            label={hideTestFiles ? gt`Show test files` : gt`Hide test files`}
-          >
-            <FlaskConicalOffIcon className="size-3.5" />
-          </SharedTooltipTrigger>
+        {hiddenTestFileCount > 0 ? (
+          <span className="contents @2xl:hidden">
+            <HiddenTestFilesToggle
+              count={hiddenTestFileCount}
+              onShow={() => setHideTestFiles(false)}
+            />
+          </span>
         ) : null}
+        <DiffOptionsMenu
+          ignoreWhitespace={ignoreWhitespace}
+          onIgnoreWhitespaceChange={changeIgnoreWhitespace}
+          wordWrap={wordWrap}
+          onWordWrapChange={setWordWrapOverride}
+          testFileCount={testFileCount}
+          hideTestFiles={hideTestFiles}
+          onHideTestFilesChange={setHideTestFiles}
+        />
         {fileKeys.length > 0 ? (
           <SharedTooltipTrigger
             render={

@@ -3,7 +3,7 @@ import type { PullRequestDetailView, PullRequestDiffResult } from "@t3tools/cont
 import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
 import { cloneElement } from "react";
 import { expect, it, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
 import { __setClientSettingsForTests } from "../../hooks/useSettings";
@@ -486,8 +486,13 @@ it("keeps an inline draft across whitespace toggles and background refreshes", a
   const input = () => screen.getByRole("textbox", { name: "Comment on lines early-0.ts:1" });
   await input().fill("Unsent review note");
 
-  for (const name of ["Hide whitespace changes", "Show whitespace changes"]) {
-    await screen.getByRole("button", { name }).click();
+  const hideWhitespace = page.getByRole("menuitemcheckbox", { name: "Hide whitespace changes" });
+  for (const checked of ["false", "true"]) {
+    await screen.getByRole("button", { name: "Diff options" }).click();
+    await expect.element(hideWhitespace).toHaveAttribute("aria-checked", checked);
+    await hideWhitespace.click();
+    // The redrawn comment takes the focus, so an open menu would hand it the Escape.
+    await expect.element(hideWhitespace).not.toBeInTheDocument();
     await expect.element(input()).toHaveValue("Unsent review note");
   }
 
