@@ -1,7 +1,10 @@
 import { BotIcon, type LucideProps } from "lucide-react";
 
-/** What the agent is doing now, or how it ended. `null` is an agent at rest, or one the user stopped. */
-export type AgentState = "working" | "asking" | "done" | "failed" | null;
+/**
+ * What the agent is doing now, or how it ended. `idle` is awake with nothing asked of it yet. `null`
+ * is an agent at rest, or one the user stopped.
+ */
+export type AgentState = "idle" | "working" | "asking" | "done" | "failed" | null;
 
 const BLINK: Keyframe[] = [
   { transform: "scaleY(1)", easing: "ease-out" },
@@ -20,6 +23,7 @@ const lookTo = (transform: string): Keyframe[] => [
 ];
 const ASIDE = lookTo("translateX(-4px)");
 const UP = lookTo("translate(-1.5px, -3px)");
+const DOWN = lookTo("translateY(1.5px)");
 const WIDE = lookTo("scaleY(1.45)");
 const SHAKE: Keyframe[] = [0, -3.5, 1.5, -3.5, 1.5, 0].map((x) => ({
   transform: `translateX(${x}px)`,
@@ -99,6 +103,10 @@ const work: Act = (icon, eyes) => {
   });
 };
 
+// Awake, not busy: a blink, and now and then a look down at what is being written.
+const idle: Act = (_icon, eyes) =>
+  nowAndThen(eyes, 5200, () => (Math.random() < 0.3 ? look(eyes, DOWN) : blink(eyes)));
+
 const ask: Act = (icon, eyes) => {
   wasActive.add(icon);
   const restingEyes = eyes.getAttribute("d") ?? "";
@@ -136,6 +144,7 @@ const refFor = (act: Act) => (icon: SVGSVGElement | null) => {
 };
 
 const ACTS = {
+  idle: refFor(idle),
   working: refFor(work),
   asking: refFor(ask),
   done: refFor(endWith(SMILING_EYES, HOP)),

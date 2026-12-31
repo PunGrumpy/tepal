@@ -439,6 +439,7 @@ import { useIncrementalTimelineEntries } from "../hooks/useIncrementalTimelineEn
 import { useRightPanelSurfaceClose } from "../hooks/useRightPanelSurfaceClose";
 import { ComposerBannerStack, type ComposerBannerStackItem } from "./chat/ComposerBannerStack";
 import { modelFallbackBannerItem } from "./chat/ComposerUsageLimits";
+import { ComposerAgentPeek } from "./chat/ComposerAgentPeek";
 import { ComposerSurface } from "./chat/ComposerSurface";
 import { hasAvailableCompactionProvider } from "./chat/compaction.logic";
 import {
@@ -2018,6 +2019,17 @@ export default function ChatView(props: ChatViewProps) {
     backgroundSubmissionPending,
     hasWorktreeSetupCard: worktreeSetup !== null,
   });
+  const composerAgentState = isDraftHeroState
+    ? "idle"
+    : activePendingApproval !== null || pendingUserInputs.length > 0
+      ? "asking"
+      : isWorking
+        ? "working"
+        : activeActivityRun?.status === "completed"
+          ? "done"
+          : activeActivityRun?.status === "failed"
+            ? "failed"
+            : null;
   const {
     transitionGroupRef: draftHeroTransitionGroupRef,
     composerAnchorRef: draftHeroComposerAnchorRef,
@@ -4500,8 +4512,9 @@ export default function ChatView(props: ChatViewProps) {
                   {isDraftHeroState ? (
                     <div className="absolute inset-x-0 bottom-full">
                       <div
-                        // The dictation level pill floats in the same spot, so the headline steps up for it.
-                        className="pb-4 group-has-data-[composer-shoulder-tab]/composer-stack:pb-0 group-has-data-[chat-composer-dictation-pill]/composer-stack:pb-14"
+                        // The agent's face stands on the composer's edge, and the dictation level pill
+                        // floats above it, so the headline steps up for each.
+                        className="pb-8 group-has-data-[composer-shoulder-tab]/composer-stack:pb-0 group-has-data-[chat-composer-dictation-pill]/composer-stack:pb-14"
                         style={
                           forceExpandedMobileComposer
                             ? { viewTransitionName: MOBILE_DRAFT_HEADLINE_VIEW_TRANSITION_NAME }
@@ -4531,6 +4544,7 @@ export default function ChatView(props: ChatViewProps) {
                     />
                     <div className="relative">
                       <ComposerSurface.Shell contextRow={showComposerContextStrip}>
+                        <ComposerAgentPeek key={activeThreadKey} state={composerAgentState} />
                         <ComposerSurface.Host
                           inert={queuedRunEdit.isSaving}
                           aria-busy={queuedRunEdit.isSaving}
