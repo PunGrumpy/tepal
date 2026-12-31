@@ -484,7 +484,7 @@ it("opens uncommitted changes from a pinned checkout under a plain folder", asyn
   try {
     await using _screen = await render(<Panel fixture={fixture} worktreePath={null} />);
     const row = page.getByRole("group", { name: "Repository tracks" });
-    await row.getByRole("button", { name: "tracks five-circuits", exact: true }).click();
+    await row.getByRole("button", { name: "Git actions for tracks" }).click();
     const changes = row.getByRole("button", { name: /^Changes/ });
     await expect.element(changes).toHaveAccessibleName(/84 additions, 2 deletions/);
     expect(
