@@ -61,7 +61,7 @@ function HiddenSettingsSection() {
         canHide ? (
           <Button
             size="xs"
-            variant="ghost-muted"
+            variant="outline"
             onClick={() => void updateClientSettings({ hiddenSettingsUnlocked: false })}
           >
             <T>Hide again</T>

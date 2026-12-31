@@ -1683,7 +1683,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
         headerAction={
           <div className="flex items-center gap-1">
             {savedServerUpdateTargets.length > 0 ? (
-              <ServerUpdatesAction targets={savedServerUpdateTargets} variant="ghost-muted" />
+              <ServerUpdatesAction targets={savedServerUpdateTargets} />
             ) : null}
             {/* Actions on several machines at once, such as linking several, go here. */}
             <AddEnvironmentDialog
