@@ -1082,7 +1082,7 @@ function KeybindingRowWhen({
   const m = useMessages();
   return (
     <span className="flex h-6 items-center gap-1.5">
-      <span className="text-xs leading-none text-muted-foreground/70">
+      <span className="text-xs leading-none text-muted-foreground">
         {gt({ context: "heading for keybinding conditions" })`When`}
       </span>
       <WhenClauseControl
@@ -1405,7 +1405,7 @@ function NewKeybindingSettingsRow(props: NewKeybindingProps) {
       title={gt`New keybinding`}
       description={
         <span className="flex h-6 items-center gap-1.5">
-          <span className="text-xs leading-none text-muted-foreground/70">
+          <span className="text-xs leading-none text-muted-foreground">
             {gt({ context: "heading for keybinding conditions" })`When`}
           </span>
           <NewKeybindingWhen draft={draft} variables={variables} />
