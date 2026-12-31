@@ -549,7 +549,7 @@ function AccountRowTrigger({
       >
         {credits ? (
           <span className="inline-flex items-center gap-1 text-foreground">
-            <TicketIcon className="size-3.5" aria-hidden />
+            <TicketIcon className="size-3.5 shrink-0" aria-hidden />
             {credits}
           </span>
         ) : null}
@@ -769,7 +769,7 @@ export function UsageLimitsPooled({
           divided={false}
           className="px-5 py-16 text-center text-sm text-muted-foreground"
         >
-          <p>
+          <p className="text-balance">
             <T>No provider on the selected environments reports subscription limits.</T>
           </p>
         </SettingsGroup>

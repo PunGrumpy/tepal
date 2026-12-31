@@ -1248,7 +1248,7 @@ function ResourceTelemetryDiagnosticsBody({
                 <div className="text-sm font-medium text-foreground">
                   <T>Desktop host signals not connected</T>
                 </div>
-                <p className="mt-0.5 max-w-sm text-xs leading-relaxed text-muted-foreground">
+                <p className="mt-0.5 max-w-sm text-pretty text-xs leading-relaxed text-muted-foreground">
                   <T>
                     Power, idle, lock, and thermal state are supplied by the desktop host. Process
                     telemetry remains fully active in this browser session.

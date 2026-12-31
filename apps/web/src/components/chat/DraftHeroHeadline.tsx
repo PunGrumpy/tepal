@@ -255,7 +255,7 @@ export function DraftHeroHeadline({
           {projectSelector}
         </DraftHeroProjectHeading>
       ) : (
-        <h1 className="w-full text-center font-semibold text-2xl text-foreground tracking-tight">
+        <h1 className="w-full text-balance text-center font-semibold text-2xl text-foreground tracking-tight">
           {isScratchDraft ? (
             <T>What should we work on?</T>
           ) : canChooseProject ? (

@@ -611,7 +611,7 @@ function UsageOverview({
           divided={false}
           className="px-5 py-16 text-center text-sm text-muted-foreground"
         >
-          <p>
+          <p className="text-balance">
             <T>No activity in this window.</T>
           </p>
         </SettingsGroup>
