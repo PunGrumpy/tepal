@@ -18,7 +18,8 @@ export function FoldedSettingsSection({
   readonly title: ReactNode;
   readonly summary?: string | null;
   readonly control?: ReactNode;
-  readonly headerPlacement?: "inside" | "outside";
+  /** `row` sits inside a group that already draws the card. */
+  readonly headerPlacement?: "inside" | "outside" | "row";
   readonly children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -65,7 +66,11 @@ export function FoldedSettingsSection({
 
   return (
     <section id={id} ref={targetRef} tabIndex={-1} className="outline-none">
-      <Collapsible open={open} onOpenChange={setOpen} render={<SettingsGroup divided={false} />}>
+      <Collapsible
+        open={open}
+        onOpenChange={setOpen}
+        render={headerPlacement === "row" ? undefined : <SettingsGroup divided={false} />}
+      >
         {/* Controls drop below the title once it and 2.5rem of summary no longer fit beside them. */}
         <div className="flex flex-wrap items-center gap-x-4 px-3 sm:px-4">
           <CollapsibleTrigger className="flex min-h-11 min-w-0 flex-1 basis-auto items-center gap-2 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring rounded-md">
