@@ -174,7 +174,7 @@ function QuestionAsk({
                 <Button
                   size="xs-multiline"
                   variant="outline"
-                  className="max-w-full"
+                  className="max-w-full text-start"
                   disabled={!canOperate || responding}
                   onClick={() => void answer(option.value ?? option.label)}
                 >
