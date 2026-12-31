@@ -63,33 +63,39 @@ export function ProjectsSettings() {
       ) : unavailable ? (
         unavailable
       ) : (
-        <SettingsPageContainer className="min-h-full">
-          <div className="flex flex-1 flex-col justify-center gap-4">
-            <PageEmptyState
-              icon={<FolderOpenIcon />}
-              title={gt`Choose a project`}
-              description={gt`Choose a project to manage its name, icon, checkouts and actions.`}
+        <SettingsPageContainer>
+          {projectScopeMenuGroups(groups, value).length > 0 ? (
+            <SettingsSection
+              title={gt`Your projects`}
+              variant="plain"
+              headerAction={<AddProjectButton />}
             >
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => openCommandPalette({ open: "add-project" })}
-              >
-                <FolderPlusIcon />
-                <T>Add project</T>
-              </Button>
+              <ProjectList />
+            </SettingsSection>
+          ) : (
+            <PageEmptyState
+              className="py-8"
+              icon={<FolderOpenIcon />}
+              title={gt`No projects yet`}
+              description={gt`Add a folder to run agents in it and set its name, icon and actions here.`}
+            >
+              <AddProjectButton />
             </PageEmptyState>
-            <ImportProjectsSection />
-            {projectScopeMenuGroups(groups, value).length > 0 ? (
-              <SettingsSection title={gt`Your projects`} variant="plain">
-                <ProjectList />
-              </SettingsSection>
-            ) : null}
-            <ProjectActionsSettings />
-          </div>
+          )}
+          <ImportProjectsSection />
+          <ProjectActionsSettings />
         </SettingsPageContainer>
       )}
     </div>
+  );
+}
+
+function AddProjectButton() {
+  return (
+    <Button size="xs" variant="outline" onClick={() => openCommandPalette({ open: "add-project" })}>
+      <FolderPlusIcon />
+      <T>Add project</T>
+    </Button>
   );
 }
 
