@@ -96,7 +96,7 @@ export function StatBlock({
             render={
               <button
                 type="button"
-                className="cursor-pointer inline-flex size-3.5 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground"
+                className="cursor-pointer relative inline-flex size-3.5 shrink-0 items-center justify-center rounded-sm text-muted-foreground after:absolute after:-inset-1.5 hover:text-foreground"
                 aria-label={gt`${{ label }} details`}
               >
                 <InfoIcon className="size-3" />
