@@ -123,6 +123,7 @@
     "./handoff-request": "./src/handoffRequest.ts",
     "./environment-access": "./src/environmentAccess.ts",
     "./qr-code-path": "./src/qrCodePath.ts",
+    "./environments-floor": "./src/environmentsFloor.ts",
     "./environments-map": "./src/environmentsMap.ts",
     "./link-batch": "./src/linkBatch.ts",
     "./cloud-environment-presentation": "./src/cloudEnvironmentPresentation.ts",
