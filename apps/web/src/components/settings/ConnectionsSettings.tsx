@@ -421,7 +421,9 @@ function ConnectionsSettingsContent({
     setAddPrefill(target);
   };
   // The map is the page's main view where there is room; the list is its equivalent everywhere.
-  const roomForMap = useMediaQuery("md");
+  const wideEnough = useMediaQuery("md");
+  const [mapFailed, setMapFailed] = useState(false);
+  const roomForMap = wideEnough && !mapFailed;
   const [pickedEnvironmentsView, setPickedEnvironmentsView] = useState<"map" | "list" | null>(null);
   const environmentsView = roomForMap ? (pickedEnvironmentsView ?? "map") : "list";
   const [removingSavedEnvironmentId, setRemovingSavedEnvironmentId] =
@@ -1702,6 +1704,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
         {environmentsView === "map" ? (
           <EnvironmentsMap
             footerId={searchableSetting("linked-environments").id}
+            onUnavailable={() => setMapFailed(true)}
             onAddEnvironment={openAddEnvironment}
             renderSavedEnvironment={(environment) =>
               listedEnvironments.some(

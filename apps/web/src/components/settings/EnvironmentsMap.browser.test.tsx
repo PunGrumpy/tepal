@@ -8,6 +8,7 @@ import { page } from "vite-plus/test/browser";
 
 import "~/index.css";
 import { render } from "../../../test/render";
+import { EnvironmentsMap } from "./EnvironmentsMap";
 import { FleetDetails } from "./EnvironmentsMapDetails";
 import {
   buildFleetGraph,
@@ -17,7 +18,7 @@ import {
 } from "@t3tools/client-runtime/environments-map";
 
 vi.mock("../chat/GlobalVoiceInputIndicator", () => ({ GlobalVoiceInputIndicator: () => null }));
-// One linked machine on the map, so a search can reach a node that is not this browser.
+// One machine beside this browser.
 vi.mock(import("../../state/environments"), async (original) => ({
   ...(await original()),
   useEnvironments: () => ({
@@ -119,5 +120,24 @@ describe("EnvironmentsMap", () => {
       label: "vm-1",
       host: "https://vm.example.ts.net",
     });
+  });
+
+  it("asks for the list instead where the browser cannot draw the map", async () => {
+    using _canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    using _console = vi.spyOn(console, "error").mockImplementation(() => {});
+    const onUnavailable = vi.fn();
+    await using screen = await render(
+      <EnvironmentsMap
+        onUnavailable={onUnavailable}
+        onAddEnvironment={() => {}}
+        renderSavedEnvironment={() => null}
+        renderConnectMachine={() => null}
+      />,
+    );
+    // Until the list is up, every machine is a button all the same.
+    await expect
+      .element(screen.getByRole("button", { name: /^Desk, Connected/ }))
+      .toBeInTheDocument();
+    await vi.waitFor(() => expect(onUnavailable).toHaveBeenCalledOnce());
   });
 });

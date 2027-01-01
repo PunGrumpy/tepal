@@ -50,7 +50,7 @@ const ACCESS_LEVELS = AuthMcpClientAccess.literals;
 const accessLevel = (access: AuthMcpClientAccess) => ACCESS_LEVELS.indexOf(access);
 
 /** Colour says how a link is doing; a healthy one stays neutral so trouble stands out. */
-export function healthTone(health: PeerLinkHealth): string {
+function healthTone(health: PeerLinkHealth): string {
   if (health.kind === "expired" || health.kind === "failing") return "text-destructive";
   if (health.kind === "unreachable") return "text-muted-foreground";
   return health.expiresInDays === null ? "text-foreground/70" : "text-warning";
@@ -104,7 +104,7 @@ export function AccessMeter({
   );
 }
 
-export function HealthGlyph({ health }: { health: PeerLinkHealth }) {
+function HealthGlyph({ health }: { health: PeerLinkHealth }) {
   const tone = healthTone(health);
   if (health.kind === "expired") return <XIcon aria-hidden className={cn("size-3", tone)} />;
   if (health.kind === "failing") {
